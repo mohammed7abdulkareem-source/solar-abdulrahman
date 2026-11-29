@@ -53,7 +53,7 @@ do $$declare r jsonb;row jsonb;before_count bigint;begin
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003610',true);
  r:=public.solar_quick_search('احمد');if jsonb_array_length(r->'customers')<>2 then raise exception 'admin missing customer';end if;
  r:=public.solar_quick_search('QS-001');row:=r->'products'->0;
- if(row->>'qty')::numeric<>16 or jsonb_array_length(row->'warehouses')<>2 or(row->'lastSale'->>'amount')::numeric<>9900 then raise exception 'admin totals or latest price wrong %',r;end if;
+ if(row->>'qty')::numeric<>16 or jsonb_array_length(row->'warehouses')<>jsonb_array_length(public.solar_inventory('context')->'warehouses') or(row->'lastSale'->>'amount')::numeric<>9900 then raise exception 'admin totals or latest price wrong %',r;end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003613',true);
  r:=public.solar_quick_search('البحث');
  if jsonb_array_length(r->'customers')<>0 or jsonb_array_length(r->'suppliers')<>0 or jsonb_array_length(r->'products')<>2 then raise exception 'warehouse financial search leaked or no stock';end if;
@@ -89,6 +89,59 @@ set local role authenticated;
 do $$begin
  begin perform public.solar_quick_search('البحث');raise exception 'inactive account searched';exception when insufficient_privilege then null;end;
 end$$;
+reset role;
+-- The same material must reproduce the authorized stock view at every entry point.
+insert into profiles(id,display_name,is_admin,user_type,permissions) values
+ ('00000000-0000-0000-0000-000000414001','قراءة المخزون',false,'admin_staff','{"stock":true,"sale":true}'),
+ ('00000000-0000-0000-0000-000000414002','بيع فقط',false,'admin_staff','{"sale":true}'),
+ ('00000000-0000-0000-0000-000000414003','تسعير شخصي',false,'admin_staff','{"stock":true,"profitUsesWholesalePrice":true}'),
+ ('00000000-0000-0000-0000-000000414004','تجهيز مفوض',false,'admin_staff','{"warehouse":true}'),
+ ('00000000-0000-0000-0000-000000414005','حركة فقط',false,'admin_staff','{"stockMovement":true}'),
+ ('00000000-0000-0000-0000-000000414006','تعريف فقط',false,'admin_staff','{"products":true}'),
+ ('00000000-0000-0000-0000-000000414007','منظومات',false,'admin_staff','{"system":true,"profitUsesWholesalePrice":true}'),
+ ('00000000-0000-0000-0000-000000414008','شراء وبيع',false,'admin_staff','{"purchase":true,"sale":true}');
+insert into solar_private.warehouse_access(user_id,warehouse_ids)
+ select id,array[1]::bigint[] from profiles where id between '00000000-0000-0000-0000-000000414001' and '00000000-0000-0000-0000-000000414008';
+insert into solar_private.wholesale_product_prices(product_id,minimum_price,enabled) values(-361001,1777,true);
+set local role authenticated;
+do $$
+declare r jsonb; material jsonb; inventory jsonb; row_id uuid; price_fields text[]:=array['cost','materialPrice','priceSource','salePrice','salePriceSource','lastSale','cost_basis','bookCost','companyQty'];
+begin
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003610',true);
+ material:=public.solar_quick_search('QS-001','products')->'products'->0;
+ select v into strict inventory from jsonb_array_elements(public.solar_inventory('stock',null,'{"adminSalePrices":true,"byWarehouse":true}')->'products')v where (v->>'id')::bigint=-361001;
+ assert material->'cost'=inventory->'cost' and material->'salePrice'=inventory->'salePrice' and material->>'salePriceSource'='configured';
+ foreach row_id in array array['00000000-0000-0000-0000-000000414001'::uuid,'00000000-0000-0000-0000-000000414008'::uuid] loop
+  perform set_config('request.jwt.claim.sub',row_id::text,true);
+  r:=public.solar_quick_search('QS-001','products');material:=r->'products'->0;
+  assert r->>'viewerId'=row_id::text;
+  assert (material->>'cost')::numeric=1000 and not (material ?| array['materialPrice','salePrice','bookCost','cost_basis']);
+  assert (material->>'qty')::numeric=12 and (material->>'reserved')::numeric=2 and (material->>'bookQty')::numeric=14;
+  assert jsonb_array_length(material->'warehouses')=1 and (material->'warehouses'->0->>'bookQty')::numeric=14;
+ end loop;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414002',true);
+ material:=public.solar_quick_search('QS-001','products')->'products'->0;
+ assert (material->>'materialPrice')::numeric=1777 and material->>'priceSource'='configured';
+ assert not (material ?| array['cost','bookCost','cost_basis','salePrice','lastSale']);
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414003',true);
+ material:=public.solar_quick_search('QS-002','products')->'products'->0;
+ select v into strict inventory from jsonb_array_elements(public.solar_inventory('stock',null,'{"inventoryMaterialPrices":true}')->'products')v where (v->>'id')::bigint=-361002;
+ assert material->'materialPrice'=inventory->'cost' and material->>'priceSource'='cost' and material->'cost'='null'::jsonb;
+ assert not (material ?| array['cost_basis','bookCost','companyQty','lastSale','salePrice']);
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414007',true);
+ material:=public.solar_quick_search('QS-001','products')->'products'->0;
+ assert (material->>'materialPrice')::numeric=1777 and material->>'personalPriceBasis'='true';
+ foreach row_id in array array['00000000-0000-0000-0000-000000003613'::uuid,'00000000-0000-0000-0000-000000414004'::uuid,'00000000-0000-0000-0000-000000414005'::uuid] loop
+  perform set_config('request.jwt.claim.sub',row_id::text,true);
+  material:=public.solar_quick_search('QS-001','products')->'products'->0;
+  assert (material->>'qty')::numeric=12 and not (material ?| price_fields);
+ end loop;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414006',true);
+ r:=public.solar_quick_search('QS-001','products');
+ assert r->'products'='[]'::jsonb and not (r->'available' ? 'products');
+ assert not has_function_privilege('authenticated','solar_private.quick_material_results(public.profiles,text,integer)','EXECUTE');
+end;
+$$;
 reset role;
 do $$begin
  if has_function_privilege('anon','public.solar_quick_search(text,text)','execute') then raise exception 'anonymous search exposed';end if;

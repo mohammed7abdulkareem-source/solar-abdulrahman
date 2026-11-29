@@ -65,3 +65,36 @@ body.premiumSolar .smoothFrame .workspaceHomeDirectory .workspaceHomeTabs button
 @media (max-width: 390px) {
   .workspaceHomeDirectory .workspaceHomeTabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+.dashboardFinderControls { display: grid; gap: 6px; min-width: 0; }
+.dashboardSearchMode { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; align-items: center; gap: 4px; }
+body.premiumSolar .smoothFrame .appContent .dashboardSearchMode button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px;
+  background: transparent; color: #deefec; border: 1px solid transparent; border-radius: 10px;
+}
+body.premiumSolar .smoothFrame .appContent .dashboardSearchMode button[aria-pressed=true] {
+  background: #d9efea; color: #164c4a; border-color: #b8d9d0;
+}
+.homeMaterialResults { min-width: 0; padding: clamp(13px,2vw,20px); border: 1px solid #d4e2e5; border-radius: 15px; background: #fff; }
+.homeMaterialResults > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 10px; }
+.homeMaterialResults h2 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 19px; color: #164b51; }
+.homeMaterialResults > header p, .homeMaterialNarrow { margin: 2px 0 0; color: #4c6972; font-size: 14px; }
+.homeMaterialResults > header > span { white-space: nowrap; color: #42676d; font-size: 13px; }
+.homeMaterialStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px; margin: 0; background: #f1f6f6; color: #355861; border-radius: 9px; }
+.homeMaterialStatus p { margin: 0; }
+body.premiumSolar .smoothFrame .appContent :is(.homeMaterialStatus button,.dashboardFindMaterial) {
+  display: inline-flex; justify-self: start; align-items: center; gap: 6px; min-height: 44px;
+  padding: 5px 13px; border: 1px solid #a4c9bf; border-radius: 10px; background: #eef7f2; color: #155e56;
+}
+.homeMaterialList { display: grid; gap: 7px; }
+.homeMaterialList .materialSearchResult { margin: 0; }
+.materialSearchResult .quickSearchProductName small { display: flex; flex-wrap: wrap; gap: 0 7px; }
+.materialSearchResult .quickSearchProductName small span { overflow-wrap: anywhere; }
+.materialSearchResult .quickSearchPrices { grid-template-columns: repeat(auto-fit,minmax(min(100%,105px),1fr)); }
+.materialSearchResult .quickSearchPrices > span:last-child { border: none; padding: 0; }
+.materialSearchResult .quickSearchPrices b, .materialSearchResult .quickSearchProductDetail b { overflow-wrap: anywhere; }
+.materialSearchResult .quickSearchProductDetail .materialSearchBooked { margin-block: 9px 0; color: #395e64; }
+.materialSearchResult .quickSearchProductDetail > div { flex-wrap: wrap; gap: 1px 10px; }
+.homeMaterialNarrow { display: block; margin-block-start: 8px; }
+@media(min-width:850px) {
+  .homeMaterialList { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+}

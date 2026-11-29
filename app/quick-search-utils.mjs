@@ -1,5 +1,6 @@
 import {canAccessSupplier,canOpenPage,isAdministrator,isEngineer,isWarehouse} from './access-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
+import {usesPersonalSalePrices} from './inventory-valuation.mjs';
 
 export function searchCategories(profile){
  if(!profile?.active)return ['all'];
@@ -12,12 +13,48 @@ export function searchCategories(profile){
 export function scopedSearchResults(profile,category,response){
  const allowed=searchCategories(profile);
  const visible={customers:[],products:[],suppliers:[],more:{}};
+ if(response?.viewerId!=null&&String(response.viewerId)!==String(profile?.id))return visible;
  for(const key of allowed){
   if(key==='all'||(category!=='all'&&key!==category)||!Array.isArray(response?.[key]))continue;
-  visible[key]=key==='suppliers'?response[key].filter(row=>canAccessSupplier(profile,row)):response[key];
+  if(Array.isArray(response.available)&&!response.available.includes(key))continue;
+  if(key==='products'){
+   visible.products=response.products.filter(row=>row?.id!=null).map(row=>projectSearchProduct(row,profile));
+  }else{
+   visible[key]=key==='suppliers'?response[key].filter(row=>canAccessSupplier(profile,row)):response[key];
+  }
   visible.more[key]=response.more?.[key]===true;
  }
  return visible;
+}
+function searchQuantity(value){
+ return searchBalanceAmount(value)===null?null:value;
+}
+function projectSearchProduct(row,profile){
+ const material={
+  id:row.id,name:row.name,code:row.code,brand:row.brand,category:row.category,
+  qty:searchQuantity(row.qty),reserved:searchQuantity(row.reserved),bookQty:searchQuantity(row.bookQty),
+  warehouses:Array.isArray(row.warehouses)?row.warehouses.filter(w=>w?.id!=null).map(w=>({
+   id:w.id,name:w.name,active:w.active,qty:searchQuantity(w.qty),
+   reserved:searchQuantity(w.reserved),bookQty:searchQuantity(w.bookQty)
+  })):[]
+ };
+ if(isWarehouse(profile)||isEngineer(profile))return material;
+ const admin=isAdministrator(profile),stock=canOpenPage(profile,'stock'),purchase=canOpenPage(profile,'purchase');
+ const personal=usesPersonalSalePrices(profile);
+ const canUseCost=!personal&&(admin||stock||purchase);
+ if(canUseCost&&row.personalPriceBasis!==true&&Object.hasOwn(row,'cost')){
+  material.cost=searchBalanceAmount(row.cost);
+ }
+ if(!canUseCost&&(canOpenPage(profile,'sale')||canOpenPage(profile,'system')||(personal&&stock))&&Object.hasOwn(row,'materialPrice')){
+  material.materialPrice=searchBalanceAmount(row.materialPrice);
+  material.personalPriceBasis=personal;
+  if(['cost','configured'].includes(row.priceSource))material.priceSource=row.priceSource;
+ }
+ if(admin&&Object.hasOwn(row,'salePrice')){
+  material.salePrice=searchBalanceAmount(row.salePrice);
+  if(['cost','configured'].includes(row.salePriceSource))material.salePriceSource=row.salePriceSource;
+ }
+ return material;
 }
 const sectionAliases={
  cash:'القاصة القاصات',

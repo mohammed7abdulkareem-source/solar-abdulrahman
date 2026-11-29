@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {searchCategories,searchSections,balanceCaption,searchBalanceAmount} from '../app/quick-search-utils.mjs';
+import {searchCategories,searchSections,balanceCaption,searchBalanceAmount,scopedSearchResults} from '../app/quick-search-utils.mjs';
+import {createSearchReader} from '../app/search-request.mjs';
 
 test('quick search categories follow live role capabilities even with stale administrator flags',()=>{
  const p={active:true,user_type:'admin_staff',is_admin:false,permissions:{cash:true}};
@@ -59,4 +60,58 @@ test('an unavailable balance is distinguishable from a settled account',()=>{
  }
  assert.equal(searchBalanceAmount('0'),0);
  assert.equal(balanceCaption('0'),'الحساب مسدد');
+});
+
+test('all and materials share the permitted quantities and price columns',()=>{
+ const office={id:'viewer',active:true,user_type:'admin_staff',permissions:{}};
+ const row={id:7,name:'16KW',qty:'0.001',reserved:2,bookQty:'2.001',cost:150,materialPrice:200,priceSource:'configured',
+  lastSale:{amount:235},salePrice:225,salePriceSource:'cost',bookCost:125,
+  warehouses:[{id:4,name:'المخزن',active:true,qty:'0.001',reserved:2,bookQty:'2.001',cost:125}]};
+ for(const category of ['all','products']){
+  const result=(profile,product=row)=>scopedSearchResults(profile,category,{viewerId:profile.id,products:[product]}).products[0];
+  for(const viewer of [{...office,user_type:'warehouse',is_admin:true},{...office,permissions:{warehouse:true}},{...office,permissions:{stockMovement:true}}]){
+   const item=result(viewer);
+   assert.equal(item.qty,'0.001');assert.equal(item.warehouses[0].reserved,2);
+   assert.deepEqual(['cost','materialPrice','salePrice','lastSale','bookCost'].filter(field=>Object.hasOwn(item,field)),[]);
+   assert.equal(Object.hasOwn(item.warehouses[0],'cost'),false);
+  }
+  const staff=permissions=>({...office,permissions});
+  const sale=result(staff({sale:true}));
+  assert.equal(sale.materialPrice,200);assert.equal(sale.priceSource,'configured');
+  assert.equal(Object.hasOwn(sale,'cost'),false);assert.equal(Object.hasOwn(sale,'salePrice'),false);
+  const stock=result(staff({stock:true}));
+  assert.equal(stock.cost,150);assert.equal(Object.hasOwn(stock,'materialPrice'),false);
+  for(const access of [{stock:true,sale:true},{purchase:true,system:true}]){
+   const item=result(staff(access));assert.equal(item.cost,150);assert.equal(Object.hasOwn(item,'materialPrice'),false);
+  }
+  assert.equal(result(staff({purchase:true})).cost,150);
+  const personal=result(staff({stock:true,profitUsesWholesalePrice:true}),{...row,personalPriceBasis:true,materialPrice:null});
+  assert.equal(personal.materialPrice,null);assert.equal(Object.hasOwn(personal,'cost'),false);
+  assert.equal(Object.hasOwn(result(staff({sale:true}),{id:1,cost:200,lastSale:{amount:180}}),'materialPrice'),false);
+  assert.equal(result(staff({system:true}),{...row,materialPrice:0}).materialPrice,0);
+  const admin=result({...office,is_admin:true});
+  assert.equal(admin.salePrice,225);assert.equal(admin.cost,150);assert.equal(Object.hasOwn(admin,'lastSale'),false);
+ }
+});
+test('a mismatched viewer or category cannot surface result rows or counts',()=>{
+ const viewer={id:'new',active:true,user_type:'admin_staff',is_admin:true};
+ const reply={viewerId:'old',products:[{id:1}],customers:[{id:2}],more:{products:true,customers:true}};
+ assert.deepEqual(scopedSearchResults(viewer,'all',reply),{customers:[],products:[],suppliers:[],more:{}});
+ assert.deepEqual(scopedSearchResults(viewer,'products',{...reply,viewerId:'new',available:['customers']}),{customers:[],products:[],suppliers:[],more:{}});
+});
+test('simultaneous scoped searches share one read and cancellation affects only its subscribers',async()=>{
+ const calls=[];
+ const search=createSearchReader((params,signal)=>new Promise(resolve=>calls.push({params,signal,resolve})));
+ const home=search('alice|products|16',{term:'16'}),modal=search('alice|products|16',{term:'16'});
+ const other=search('bob|products|16',{term:'16'});
+ await Promise.resolve();
+ assert.equal(calls.length,2);assert.equal(home.promise,modal.promise);
+ home.release();home.release();assert.equal(calls[0].signal.aborted,false);
+ modal.release();assert.equal(calls[0].signal.aborted,true);assert.equal(calls[1].signal.aborted,false);
+ const retry=search('alice|products|16',{term:'16'});
+ calls[0].resolve('old');calls[1].resolve('bob');
+ await Promise.resolve();calls[2].resolve('new');
+ assert.deepEqual(await Promise.all([home.promise,other.promise,retry.promise]),['old','bob','new']);
+ const fresh=search('alice|products|16',{term:'16'});await Promise.resolve();assert.equal(calls.length,4);
+ calls[3].resolve('latest');assert.equal(await fresh.promise,'latest');
 });

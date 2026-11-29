@@ -10,7 +10,9 @@ import GeneralSectionDirectory from './general-section-directory';
 import SectionLayoutEditor,{useSectionLayout} from './section-layout';
 import {orderedSections} from './section-layout-utils.mjs';
 import {sectionGroups,sections} from './section-directory.mjs';
-import {matchesSectionQuery} from './quick-search-utils.mjs';
+import {matchesSectionQuery,searchCategories} from './quick-search-utils.mjs';
+import {normalizeSearch} from './party-search-utils.mjs';
+import HomeMaterialResults from './home-material-results';
 import AppIcon from './app-icons';
 import SalesTrend from './sales-trend';
 import {canOpenPage,canSeeCash,isAdministrator} from './access-utils.mjs';
@@ -18,7 +20,7 @@ import {capitalAccounts} from './capital-reports.mjs';
 import {formatMoney as money} from './money-format.mjs';
 import {dateKey} from './supplier-utils.mjs';
 import {usesPersonalSalePrices} from './inventory-valuation.mjs';
-function DashboardHeading({profile,query,onQuery,onRefresh,refreshing}) {
+function DashboardHeading({profile,query,onQuery,onRefresh,refreshing,canFindMaterials,materials,onMode}) {
   const input = useRef(null);
   function clear() {
     onQuery('');
@@ -26,15 +28,21 @@ function DashboardHeading({profile,query,onQuery,onRefresh,refreshing}) {
   }
   return <header className="dashboardSectionFinder">
     <div className="dashboardDirectoryWelcome">
-      <div><p>أهلًا {userDisplayName(profile)}</p><h1>أقسام البرنامج</h1></div>
+      <div><p>أهلًا {userDisplayName(profile)}</p><h1>{materials ? 'بحث المواد' : 'أقسام البرنامج'}</h1></div>
       <button type="button" className="dashboardRefresh" onClick={onRefresh} disabled={refreshing} aria-busy={refreshing}>
         <AppIcon name="refresh" size={18}/><span>{refreshing ? 'جاري التحديث…' : 'تحديث'}</span>
       </button>
     </div>
-    <div className="dashboardSectionSearch" role="search" aria-label="بحث الأقسام">
+    <div className="dashboardFinderControls">
+      {canFindMaterials && <div className="dashboardSearchMode" role="group" aria-label="نوع البحث في الرئيسية">
+        <button type="button" aria-pressed={!materials} onClick={()=>onMode('sections')}><AppIcon name="grid" size={16}/>الأقسام</button>
+        <button type="button" aria-pressed={materials} onClick={()=>onMode('products')}><AppIcon name="products" size={16}/>المواد</button>
+      </div>}
+      <div className="dashboardSectionSearch" role="search" aria-label={materials ? 'بحث المواد' : 'بحث الأقسام'}>
       <AppIcon name="search" size={20}/>
-      <input ref={input} aria-label="البحث في الأقسام" placeholder="ابحث عن قسم…" value={query} onChange={event => onQuery(event.target.value)}/>
-      {query && <button type="button" aria-label="مسح البحث في الأقسام" onClick={clear}><AppIcon name="close" size={17}/></button>}
+      <input ref={input} aria-label={materials ? 'البحث في المواد' : 'البحث في الأقسام'} placeholder={materials ? 'اسم المادة أو الموديل أو الكود أو البراند…' : 'ابحث عن قسم…'} maxLength={100} autoComplete="off" value={query} onChange={event => onQuery(event.target.value)}/>
+      {query && <button type="button" aria-label={materials ? 'مسح البحث في المواد' : 'مسح البحث في الأقسام'} onClick={clear}><AppIcon name="close" size={17}/></button>}
+      </div>
     </div>
   </header>;
 }
@@ -67,6 +75,8 @@ function ColumnSummary({profile,ready,tx,products,customers,cash,onNavigate}) {
 }
 export default function PremiumDashboard({profile,ready,tx,products,customers,cash,onNavigate,onRefresh,refreshing=false}){
  const admin=isAdministrator(profile),can=id=>canOpenPage(profile,id);
+ const [searchMode,setSearchMode]=useState('sections');
+ const canFindMaterials=searchCategories(profile).includes('products'),materials=canFindMaterials && searchMode==='products';
  const [sectionQuery,setSectionQuery]=useState(''),[editingLayout,setEditingLayout]=useState(false),[layoutMessage,setLayoutMessage]=useState('');
  const {layout,setLayout,error:layoutError,loading:layoutLoading}=useSectionLayout(profile.id);
  useEffect(()=>{setEditingLayout(false);},[layout.mode]);
@@ -75,10 +85,17 @@ export default function PremiumDashboard({profile,ready,tx,products,customers,ca
  const labelById=new Map(allowed),matches=([id,label])=>matchesSectionQuery(id,label,sectionQuery);
  const grouped=sectionGroups.map(group=>[group.title,group.ids.filter(id=>labelById.has(id)).map(id=>[id,labelById.get(id)]).filter(matches)]).filter(([,rows])=>rows.length);
  const visible=layout.order?.length?[['أقسامي',orderedSections(allowed,layout.order).filter(matches)]].filter(([,rows])=>rows.length):grouped;
+ const needle=normalizeSearch(sectionQuery);
+ const crossSearch=canFindMaterials && needle.length>=2 && !allowed.some(matches) &&
+   !sectionGroups.some(group=>normalizeSearch(group.title).includes(needle) && group.ids.some(id=>labelById.has(id)));
  return <section className={'premiumDashboard clarityDashboard'+(layout.mode==='general'?' generalDashboard':'')}>
- <DashboardHeading profile={profile} query={sectionQuery} onQuery={setSectionQuery} onRefresh={onRefresh} refreshing={refreshing}/>
+ <DashboardHeading profile={profile} query={sectionQuery} onQuery={setSectionQuery} onRefresh={onRefresh} refreshing={refreshing}
+   canFindMaterials={canFindMaterials} materials={materials} onMode={setSearchMode}/>
+ {materials ? <HomeMaterialResults profile={profile} query={sectionQuery}/> : <>
  {layout.mode==='columns'&&<div className="sectionDesignToolbar">{editable&&<button type="button" className="sectionCustomizeOpen" disabled={layoutLoading} onClick={()=>{setEditingLayout(v=>!v);setLayoutMessage('');}}><AppIcon name="grid" size={17}/>ترتيب الأقسام وعدد الأعمدة</button>}</div>}{layoutMessage&&<p className="workflowSuccess" role="status">{layoutMessage}</p>}{layoutError&&<p role="alert">{layoutError}</p>}{layout.mode==='columns'&&editingLayout&&editable&&<SectionLayoutEditor key={layout.revision} layout={layout} rows={allowed} onCancel={()=>setEditingLayout(false)} onSaved={next=>{setLayout(next);setEditingLayout(false);setLayoutMessage('تم حفظ ترتيب أقسامك.');}}/>}
  {layout.mode==='general'?<GeneralSectionDirectory profile={profile} order={layout.order} query={sectionQuery} onNavigate={onNavigate}/>:layout.mode==='premium'?<PremiumCommandDirectory profile={profile} query={sectionQuery} onNavigate={onNavigate}/>:layout.mode==='solar'?<SolarHorizonDirectory profile={profile} query={sectionQuery} onNavigate={onNavigate}/>:layout.mode==='groups'?<GroupedSectionDirectory profile={profile} query={sectionQuery} onNavigate={onNavigate}/>:layout.mode==='desk'?<AlternativeSectionDirectory mode={layout.mode} profile={profile} query={sectionQuery} onNavigate={onNavigate}/>:<nav className="sectionDirectory customLayout" data-mobile-columns={layout.mobileColumns} style={{'--section-mobile-columns':layout.mobileColumns,'--section-desktop-columns':layout.desktopColumns}} aria-label="كل أقسام البرنامج">{visible.map(([title,rows],groupIndex)=><section key={title}><h2>{title}</h2><div className="sectionTileGrid">{rows.map(([id,label],index)=><a key={id} className={'sectionTile '+(colors[id]||['blue','purple','teal','orange','green','pink'][(index+groupIndex)%6])} href={'/?section='+id} onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();onNavigate(id);}}><span><AppIcon name={id} size={25}/></span><b>{label}</b></a>)}</div></section>)}{!visible.length&&<p className="uiEmpty">لا يوجد قسم بهذا الاسم.</p>}</nav>}
+ {crossSearch && <button type="button" className="dashboardFindMaterial" onClick={()=>setSearchMode('products')}><AppIcon name="search" size={17}/>بحث في المواد</button>}
  {layout.mode==='columns'&&<ColumnSummary {...{profile,ready,tx,products,customers,cash,onNavigate}}/>}
+ </>}
  </section>;
 }
