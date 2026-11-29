@@ -10,6 +10,16 @@ export async function loadExchangeRate(){
   if(error)throw error;
   return data;
 }
+export async function setExchangeRateAutomation(enabled, revision, city) {
+  const {data,error} = await supabase.rpc('solar_exchange_rate_auto_set', {
+    enabled,
+    expected_auto_revision: revision,
+    source_city: city
+  });
+  if (error) throw error;
+  publishValuation(data);
+  return data;
+}
 export async function saveExchangeRate(rate,revision){
   const {data,error}=await supabase.rpc('solar_exchange_rate_set',{rate:Number(rate),expected_revision:revision});
   if(error)throw error;

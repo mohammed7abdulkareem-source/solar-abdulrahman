@@ -1,0 +1,45 @@
+.exchangeRatePage.fxRateSettings {
+  display: grid; gap: 12px; width: 100%; max-width: 760px; margin-inline: auto;
+  color: #183e48; text-align: start;
+}
+.fxRateSettings .fxRateHeading, .fxRateSettings .fxRateSource { display: flex; align-items: center; gap: 11px; }
+.fxRateSettings .fxRateHeading { justify-content: space-between; }
+.fxRateSettings :is(h2,h3,p,dl,dd) { margin: 0; }
+.fxRateSettings h2 { font-size: clamp(22px,3.4vw,28px); }
+.fxRateSettings h3 { font-size: 18px; }
+.fxRateSettings :is(.fxRateHeading,.fxRateSource) p, .fxRateSettings :is(small,dt,.fxRateTime) { color: #4c6772; }
+.fxRateSettings .fxRateRefresh { display: inline-flex; align-items: center; gap: 6px; flex: none; border: 1px solid #ccdadd; border-radius: 10px; background: #fff; color: #24575e; min-height: 44px; padding: 7px 13px; }
+.fxRateSettings .fxRateQuote { display: grid; grid-template-columns: 1.2fr 1fr; min-width: 0; border-radius: 15px; border: 1px solid #16585b; color: #fff; background: linear-gradient(110deg,#176864,#123e4c); padding: clamp(14px,3vw,22px); }
+.fxRateSettings .fxRateQuote > div { min-width: 0; }
+.fxRateSettings .fxRateQuote > div + div { padding-inline-start: clamp(14px,3vw,24px); border-inline-start: 1px solid #78a4a2; }
+.fxRateSettings .fxRateQuote span { display: block; color: #d9eeec; }
+.fxRateSettings .fxRateQuote strong { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; font-size: clamp(22px,4vw,32px); font-variant-numeric: tabular-nums; line-height: 1.7; }
+.fxRateSettings .fxRateQuote > div + div strong { font-size: clamp(19px,3.2vw,25px); }
+.fxRateSettings .fxRateQuote small { font-size: 14px; color: #e2f2ee; }
+.fxRateSettings .fxRateTime { font-size: 13px; }
+.fxRateSettings .fxRateTime time { margin-inline-start: 6px; }
+.fxRateSettings .fxRatePanel { min-width: 0; border: 1px solid #d6e3e6; background: #fff; padding: clamp(13px,2.5vw,20px); border-radius: 14px; }
+.fxRateSettings .fxRateSourceIcon { width: 39px; height: 39px; border-radius: 11px; display: grid; place-items: center; flex: none; background: #e5f3ed; color: #166e60; }
+.fxRateSettings .fxRateSource p { font-size: 14px; overflow-wrap: anywhere; }
+.fxRateSettings .fxRateToggle { display: flex; align-items: center; gap: 9px; min-height: 44px; padding-block: 4px; margin-block-start: 8px; font-weight: 700; cursor: pointer; }
+.premiumSolar .fxRateSettings .fxRateToggle span { color: #244b52; font-size: 16px; line-height: 1.8; }
+.fxRateSettings .fxRateToggle input[type=checkbox] { flex: none; width: 21px; height: 21px; min-height: 0; margin: 0; accent-color: #08786c; }
+.fxRateSettings .fxRateToggle:has(input:disabled) { cursor: default; }
+.fxRateSettings .fxRateSync { border-block-start: 1px solid #e1e9eb; padding-block-start: 9px; margin-block-start: 7px; }
+.fxRateSettings .fxRateSync > p { font-weight: 700; color: #425f6b; }
+.fxRateSettings .fxRateSync [data-status=ok] { color: #176749; }
+.fxRateSettings .fxRateSync [data-status=error] { color: #954927; }
+.fxRateSettings .fxRateSync dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr)); gap: 6px 15px; margin-block-start: 6px; }
+.fxRateSettings .fxRateSync dt { font-size: 13px; }
+.fxRateSettings .fxRateSync dd { font-variant-numeric: tabular-nums; }
+.fxRateSettings .fxRateManual { display: grid; gap: 6px; }
+.fxRateSettings .fxRateManual label { font-size: 15px; font-weight: 600; }
+.fxRateSettings .fxRateManual input { max-width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+.fxRateSettings .fxRateReview { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #fcf3e4; padding: 8px 12px; border-radius: 9px; }
+.fxRateSettings .fxRateReview button { background: transparent; color: #76521e; border: 0; text-decoration: underline; }
+.fxRateSettings .fxRateSave { justify-self: start; padding-inline: 18px; margin-block-start: 5px; min-height: 44px; background: #0a7767; color: #fff; border: 0; border-radius: 10px; }
+.fxRateSettings .fxRateCity { display: grid; gap: 4px; margin-block-start: 12px; }
+.fxRateSettings .fxRateCity label { font-weight: 600; }
+.fxRateSettings .fxRateCity > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.fxRateSettings .fxRateCity select { flex: 1 1 150px; max-width: 310px; min-width: 0; }
+.fxRateSettings .fxRateCity button { flex: none; padding-inline: 13px; min-height: 44px; color: #145a56; background: #edf7f1; border: 1px solid #a6cbbd; border-radius: 10px; }
