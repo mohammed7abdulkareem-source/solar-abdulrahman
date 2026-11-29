@@ -32,7 +32,7 @@ function renderPage(doc,body,styles,top,height,width){
  root.setAttribute('width',String(width));root.setAttribute('height',String(height));root.setAttribute('viewBox','0 0 '+width+' '+height);
  const background=svg.createElementNS(SVG_NS,'rect');background.setAttribute('width','100%');background.setAttribute('height','100%');background.setAttribute('fill','#fff');root.appendChild(background);
  const foreign=svg.createElementNS(SVG_NS,'foreignObject');foreign.setAttribute('width',String(width));foreign.setAttribute('height',String(height));root.appendChild(foreign);
- const container=svg.createElementNS(XHTML_NS,'div');container.setAttribute('xmlns',XHTML_NS);container.setAttribute('dir',doc.documentElement.dir||'rtl');container.setAttribute('style','width:'+width+'px;height:'+body.height+'px;overflow:visible;transform:translateY(-'+top+'px);transform-origin:top left;padding:38px 0;box-sizing:border-box;background:#fff;color:#17364b;font-family:Tahoma,Arial,sans-serif;');foreign.appendChild(container);
+ const container=svg.createElementNS(XHTML_NS,'div');container.setAttribute('xmlns',XHTML_NS);container.setAttribute('dir',doc.documentElement.dir||'rtl');container.setAttribute('style','width:'+width+'px;height:'+body.height+'px;overflow:visible;transform:translateY(-'+top+'px);transform-origin:top left;padding:38px 0;box-sizing:border-box;background:#fff;color:#17364b;font-family:Solar Naskh,Tahoma,serif;');foreign.appendChild(container);
  for(const css of styles){const style=svg.createElementNS(XHTML_NS,'style');style.textContent=css.textContent||'';container.appendChild(style);}
  const cloned=svg.importNode(body,true);cloned.setAttribute('xmlns',XHTML_NS);cloned.style.setProperty('width','190mm','important');cloned.setAttribute('dir',doc.documentElement.dir||'rtl');cloned.style.minHeight='0';container.appendChild(cloned);
  return new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'});
@@ -107,6 +107,47 @@ export function reportPages(sheet,doc){
  return pages;
 }
 
+// A foreignObject loaded as an image cannot read external font URLs. Inline
+// the same local files used by HTML print before measuring and rasterizing.
+const localFontData=new Map();
+function embeddedFont(url){
+ if(!localFontData.has(url)){
+  const request=fetch(url,{cache:'force-cache'}).then(async response=>{
+   if(!response.ok)throw new Error('تعذر تحميل خط المستند.');
+   const bytes=await response.arrayBuffer();
+   if(new TextDecoder().decode(bytes.slice(0,4))!=='wOFF')throw new Error('ملف خط المستند غير صالح.');
+   return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsDataURL(new Blob([bytes],{type:'font/woff'}));
+   });
+  }).catch(error=>{localFontData.delete(url);throw error;});
+  localFontData.set(url,request);
+ }
+ return localFontData.get(url);
+}
+
+export async function prepareDocumentFonts(doc){
+ const style=doc.querySelector('style[data-document-font]');
+ if(style){
+  const css=style.textContent;
+  const assets=[...css.matchAll(/url\("([^"]+)"\)/g)];
+  const files=await Promise.all(assets.map(match=>{
+   const url=new URL(match[1],window.location.origin);
+   if(url.origin!==window.location.origin||!/^\/fonts\/[a-z0-9-]+\.woff$/.test(url.pathname))throw new Error('مسار خط المستند غير صالح.');
+   return embeddedFont(url.pathname);
+  }));
+  let embedded=css;
+  assets.forEach((match,i)=>{embedded=embedded.replace(match[0],'url("'+files[i]+'")');});
+  style.textContent=embedded;
+  if(doc.fonts){
+   await Promise.all([400,700].map(weight=>doc.fonts.load(weight+' 16px "Solar Naskh"','العربية')));
+  }
+ }
+ await doc.fonts?.ready;
+}
+
 export async function createPdfDocument(html){
  if(typeof document==='undefined')throw new Error('إنشاء PDF متاح من داخل البرنامج');
  const frame=document.createElement('iframe');frame.setAttribute('aria-hidden','true');frame.title='تجهيز ملف PDF';
@@ -115,7 +156,7 @@ export async function createPdfDocument(html){
  try{
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('استغرق تجهيز الصفحة وقتاً طويلاً')),20000);frame.onload=()=>{clearTimeout(timer);resolve();};frame.srcdoc=html;});
   const doc=frame.contentDocument;if(!doc)throw new Error('تعذر قراءة صفحة الوصل');
-  await doc.fonts?.ready;
+  await prepareDocumentFonts(doc);
   doc.querySelectorAll('.previewNav,.actions').forEach(node=>node.remove());
   const sheets=[...doc.querySelectorAll('.sheet')];if(!sheets.length)sheets.push(doc.body);
   // SVG foreignObject has no HTML body ancestor. Freeze inherited typography

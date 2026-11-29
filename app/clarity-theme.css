@@ -1,5 +1,6 @@
-/* Clear section tiles, native device typography, compact operational screens. */
-.premiumSolar{--p-font: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-family:var(--p-font)!important;color:#183345}
+:root{--p-font:"Solar Naskh",Tahoma,Arial,serif}
+/* Clear section tiles, Arabic typesetting, compact operational screens. */
+.premiumSolar{font-family:var(--p-font)!important;color:#183345}
 .premiumSolar :is(button,input,select,textarea,h1,h2,h3,h4,table){font-family:var(--p-font)!important}
 .premiumSolar .appContent{margin-inline-start:0}
 .premiumSolar .appContent>main{max-width:1440px!important;margin-inline:auto;padding:24px 28px 38px!important}

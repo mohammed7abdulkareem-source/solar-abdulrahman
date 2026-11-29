@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {printFixtureServer} from './print-fixture-server.mjs';
+import {writeFile,mkdir} from 'node:fs/promises';
 import {a4} from '../app/document-template.mjs';
 import {cashStatementDocument} from '../app/cash-statement-report.mjs';
 const {chromium}=await import(process.env.SOLAR_PLAYWRIGHT_MODULE||'playwright-core');
-const module=await readFile(new URL('../app/pdf-share.mjs',import.meta.url),'utf8');
-const server=createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/pdf-share.mjs'?'application/javascript':'text/html');res.end(req.url==='/pdf-share.mjs'?module:'<!doctype html><title>Cash statement fixture</title>');});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+const server=await printFixtureServer();
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']}),page=await browser.newPage({viewport:{width:794,height:1123}}),dir='/workspace/solar-review/v378/print';await mkdir(dir,{recursive:true});
 const rows=Array.from({length:65},(_,i)=>({id:'entry:'+i,created_at:'2026-10-21T10:00Z',kind:'installation_payout',delta:-1000,balance:100000-i*1000,party:'الزبون أحمد عبدالكريم',note:'ملاحظات الحركة '+i,actor_name:'المستخدم المسؤول',receipt_no:4}));
 rows[2].note='ملاحظات طويلة للحركة تشمل جميع التفاصيل دون اختصار. '.repeat(80);

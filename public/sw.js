@@ -1,5 +1,5 @@
-const CACHE='abdulrahman-solar-v4-1-37';
-const CORE=['/manifest.webmanifest','/icon-192.png','/icon-512.png','/apple-touch-icon.png'];
+const CACHE='abdulrahman-solar-v4-1-38';
+const CORE=['/manifest.webmanifest','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/fonts/noto-naskh-arabic-regular.woff','/fonts/noto-naskh-arabic-bold.woff'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('abdulrahman-solar-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 // Never cache authenticated data or HTML; an offline screen must not show stale accounts.

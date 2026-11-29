@@ -25,7 +25,7 @@ function DashboardHeading({profile,query,onQuery,onRefresh,refreshing}) {
     input.current?.focus();
   }
   return <header className="dashboardSectionFinder">
-    <div className="dashboardWelcome">
+    <div className="dashboardDirectoryWelcome">
       <div><p>أهلًا {userDisplayName(profile)}</p><h1>أقسام البرنامج</h1></div>
       <button type="button" className="dashboardRefresh" onClick={onRefresh} disabled={refreshing} aria-busy={refreshing}>
         <AppIcon name="refresh" size={18}/><span>{refreshing ? 'جاري التحديث…' : 'تحديث'}</span>

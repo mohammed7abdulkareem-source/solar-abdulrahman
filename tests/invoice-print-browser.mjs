@@ -1,15 +1,14 @@
 // Document HTML → real browser layout → production PDF rasterizer → scannable QR.
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {printFixtureServer} from './print-fixture-server.mjs';
+import {writeFile,mkdir} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 const jpeg=createRequire(import.meta.url)('jpeg-js');
 import jsQR from 'jsqr';
 import {a4} from '../app/document-template.mjs';
 import {salesDocument} from '../app/sales-document.mjs';
 const {chromium}=await import(process.env.SOLAR_PLAYWRIGHT_MODULE||'playwright-core');
-const module=await readFile(new URL('../app/pdf-share.mjs',import.meta.url),'utf8');
-const server=createServer((req,res)=>{res.setHeader('Content-Type',req.url==='/pdf-share.mjs'?'application/javascript':'text/html');res.end(req.url==='/pdf-share.mjs'?module:'<!doctype html><title>Local invoice print verification</title>');});
+const server=await printFixtureServer();
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:794,height:1123}});const errors=[];page.on('pageerror',e=>errors.push(e.message));

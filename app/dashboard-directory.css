@@ -10,11 +10,11 @@
   background: linear-gradient(115deg, #135c60, #103e4c 78%);
   color: #fff;
 }
-.smoothFrame .premiumDashboard .dashboardWelcome { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 14px; width: 100%; min-width: 0; }
-.dashboardWelcome > div { min-width: 0; }
-.dashboardWelcome h1 { margin: 2px 0 0; color: #fff; font-size: clamp(1.45rem, 2.5vw, 1.92rem); line-height: 1.35; }
-.dashboardWelcome p { margin: 0; color: #c9e5e3; font-size: .88rem; overflow-wrap: anywhere; }
-body.premiumSolar .smoothFrame .dashboardWelcome .dashboardRefresh {
+.smoothFrame .premiumDashboard .dashboardDirectoryWelcome { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 14px; width: 100%; min-width: 0; }
+.dashboardDirectoryWelcome > div { min-width: 0; }
+.dashboardDirectoryWelcome h1 { margin: 2px 0 0; color: #fff; font-size: clamp(1.45rem, 2.5vw, 1.92rem); line-height: 1.65; }
+.dashboardDirectoryWelcome p { margin: 0; color: #c9e5e3; font-size: .88rem; overflow-wrap: anywhere; }
+body.premiumSolar .smoothFrame .dashboardDirectoryWelcome .dashboardRefresh {
   display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px;
   padding: 6px 11px; min-height: 44px; border-radius: 11px; border: 1px solid #75a2a5;
   background: #ffffff0b; color: #fff;

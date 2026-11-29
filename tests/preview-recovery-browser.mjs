@@ -5,7 +5,7 @@ import {a4} from '../app/document-template.mjs';
 const {chromium}=await import(process.env.SOLAR_PLAYWRIGHT_MODULE||'playwright-core');
 const dir='/workspace/solar-review/v386/preview';await mkdir(dir,{recursive:true});
 const server=createServer(async(req,res)=>{try{
- if(req.url==='/fail/pdf-share.mjs'){res.setHeader('Content-Type','application/javascript');res.end("export async function createPdfDocument(){throw new Error('simulated raster failure')} export function downloadPdf(){}");return;}
+ if(req.url==='/fail/pdf-share.mjs'){res.setHeader('Content-Type','application/javascript');res.end("export async function createPdfDocument(){throw new Error('simulated raster failure')} export function downloadPdf(){} export {prepareDocumentFonts} from '/pdf-share.mjs';");return;}
  const path=req.url.split('?')[0];
  if(path.endsWith('.mjs')){res.setHeader('Content-Type','application/javascript');res.end(await readFile(new URL('../app/'+path.split('/').at(-1),import.meta.url)));return;}
  if(path.startsWith('/fonts/')){res.setHeader('Content-Type','font/woff');res.end(await readFile(new URL('../public'+path,import.meta.url)));return;}
@@ -27,7 +27,11 @@ try{
   }else{
    assert.ok(await view.locator('.pdfPage img').count()>0);await view.evaluate(()=>window.print=()=>{window.__printed=true});await view.locator('#pdfPrint').click();assert.equal(await view.evaluate(()=>window.__printed),true);
   }
-  await (scenario==='popup'?view:page).screenshot({path:dir+'/'+scenario+'.png'});await view.locator('#pdfClose').click();
+  await (scenario==='popup'?view:page).screenshot({path:dir+'/'+scenario+'.png'});if(scenario==='popup'){
+   const closed=view.waitForEvent('close');
+   await view.locator('#pdfClose').click({noWaitAfter:true}).catch(error=>{if(!view.isClosed())throw error;});
+   await closed;
+  }else await view.locator('#pdfClose').click();
   if(scenario!=='popup'){assert.equal(await page.locator('.inlineDocumentPreview').count(),0);assert.equal(await page.locator('#open').evaluate(x=>x.inert),false);assert.equal(await page.evaluate(()=>document.body.style.overflow),'');}
   results.push({scenario,preview:true,printInvoked:true,closeRestoresApp:true});await context.close();
  }

@@ -1,13 +1,13 @@
 // Real document renderer and preview controls, without any database connection.
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
+import {printFixtureServer} from './print-fixture-server.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {newQuote,calculateQuote,quoteDocument,money} from '../app/tahseel-utils.mjs';
 import {a4} from '../app/document-template.mjs';
 const {chromium}=await import(process.env.SOLAR_PLAYWRIGHT_MODULE||'playwright-core');
 const dir=process.env.SOLAR_ARTIFACT_DIR||'/workspace/solar-review/v393/print';await mkdir(dir,{recursive:true});
-const modules=new Map(await Promise.all(['pdf-share.mjs','pdf-preview.mjs','premium-pdf.mjs','ui-icons.mjs'].map(async name=>['/'+name,await readFile(new URL('../app/'+name,import.meta.url),'utf8')])));
-const server=createServer((req,res)=>{res.setHeader('Content-Type',modules.has(req.url)?'application/javascript':'text/html');res.end(modules.get(req.url)||'<!doctype html><title>Quotation print verification</title>');});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+const server=await printFixtureServer(['pdf-share.mjs','pdf-preview.mjs','premium-pdf.mjs','ui-icons.mjs','document-font.mjs']);
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']}),context=await browser.newContext({viewport:{width:794,height:1123}}),page=await context.newPage();
 const form={...newQuote(15),customer:'محمد فرات',day:'67',night:'50',batteryCapacity:'25',inverterQty:'2',panel:{id:1,name:'600W',brand:'FULLMAX',cost:'120000'},battery:{id:2,name:'25KW',brand:'FULLMAX',cost:'3500000'},inverter:{id:3,name:'8.6KW/IP66/HYBRID',brand:'FULLMAX',cost:'2100000'}};
 const htmlFor=(form,internal=false)=>{const q=calculateQuote(form);return a4(internal?'التحصيل — تفاصيل الكلفة':'عرض سعر منظومة',quoteDocument(form,internal,q),money(q.price)+' د.ع','٢٠٢٦/١١/١');};

@@ -1,4 +1,4 @@
-import {createPdfDocument,downloadPdf} from './pdf-share.mjs';
+import {createPdfDocument,downloadPdf,prepareDocumentFonts} from './pdf-share.mjs';
 import {previewMarkup} from './premium-pdf.mjs';
 
 const pendingDownloads=new Set();
@@ -6,7 +6,7 @@ export async function savePdf(html,name='مستند'){
  const key=name+'\n'+html;if(pendingDownloads.has(key))return;
  pendingDownloads.add(key);
  const notice=document.createElement('div');notice.setAttribute('role','status');notice.textContent='جاري تجهيز ملف PDF…';
- notice.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:10000;background:#174d67;color:white;padding:12px 22px;border-radius:8px;font:14px Tahoma,Arial,sans-serif;box-shadow:0 4px 20px #0003;';document.body.appendChild(notice);
+ notice.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:10000;background:#174d67;color:white;padding:12px 22px;border-radius:8px;font:14px Solar Naskh,Tahoma,serif;box-shadow:0 4px 20px #0003;';document.body.appendChild(notice);
  try{await downloadPdf(name,html)}catch(error){console.error('PDF download',error);alert('تعذر تجهيز ملف PDF. حاول مرة أخرى.')}finally{pendingDownloads.delete(key);notice.remove()}
 }
 
@@ -32,6 +32,8 @@ export async function previewPdf(html,name,prepared,{autoPrint=false,variant}={}
  const doc=popup.document,title=name||new DOMParser().parseFromString(html,'text/html').title||'مستند';
  const displayTitle=variant==='warehouse'?title.replace(/-/g,' '):title;
  doc.title=displayTitle+' — معاينة PDF';doc.getElementById('pdfTitle').textContent=displayTitle;
+ // The popup can start in about:blank. Load its faces through the opener.
+ const toolbarFonts=prepareDocumentFonts(doc).catch(()=>{});
  doc.getElementById('pdfClose').onclick=()=>{cleanup();host.close()};
  doc.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();cleanup();host.close()}});
  const zoom=doc.getElementById('pdfZoom');
@@ -77,6 +79,7 @@ export async function previewPdf(html,name,prepared,{autoPrint=false,variant}={}
     }
    }finally{share.disabled=false;}
   };
+  await toolbarFonts;if(host.closed())return;
   const print=doc.getElementById('pdfPrint');print.disabled=false;print.onclick=()=>{popup.focus();popup.print()};
   if(autoPrint){try{print.click()}catch{ /* The preview keeps its print button when a browser blocks automatic printing. */ }}
   doc.getElementById('pdfClose').focus();
@@ -85,7 +88,7 @@ export async function previewPdf(html,name,prepared,{autoPrint=false,variant}={}
   // Native HTML remains viewable and printable if PDF rasterization fails.
   const pages=doc.querySelector('.pdfPages');pages.replaceChildren();
   const frame=doc.createElement('iframe');frame.title='المستند للطباعة المباشرة';frame.className='nativeDocumentPreview';frame.style.cssText='display:block;width:100%;min-height:1123px;border:0;background:#fff;';pages.append(frame);
-  frame.onload=()=>{try{const original=frame.contentDocument;original.querySelectorAll('.previewNav,.actions').forEach(n=>n.remove());frame.style.height=Math.max(1123,original.documentElement.scrollHeight)+'px';const print=doc.getElementById('pdfPrint');print.disabled=false;print.onclick=()=>{frame.contentWindow.focus();frame.contentWindow.print()};if(autoPrint)print.click();}catch{}};
+  frame.onload=async()=>{try{const original=frame.contentDocument;await prepareDocumentFonts(original).catch(()=>{});if(host.closed())return;original.querySelectorAll('.previewNav,.actions').forEach(n=>n.remove());frame.style.height=Math.max(1123,original.documentElement.scrollHeight)+'px';const print=doc.getElementById('pdfPrint');print.disabled=false;print.onclick=()=>{frame.contentWindow.focus();frame.contentWindow.print()};if(autoPrint)print.click();}catch{}};
   frame.srcdoc=html;
   const notice=doc.getElementById('pdfNotice');notice.textContent='يمكنك معاينة المستند وطباعته مباشرة. تعذر تجهيز PDF؛ أعد المحاولة للحفظ والمشاركة.';notice.hidden=false;
   const retry=doc.createElement('button');retry.type='button';retry.id='pdfRetry';retry.textContent='إعادة تجهيز PDF';retry.onclick=()=>{cleanup();host.close();void previewPdf(html,name,undefined,{autoPrint,variant})};doc.querySelector('.pdfSideActions').append(retry);doc.getElementById('pdfClose').focus();

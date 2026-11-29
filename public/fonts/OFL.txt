@@ -1,5 +1,7 @@
 Noto Sans Arabic
 Copyright 2010-2020 Google Inc. / Google LLC.
+Noto Naskh Arabic
+Copyright 2019-2020 Google LLC. All Rights Reserved.
 License: OFL-1.1
 PREAMBLE
 
