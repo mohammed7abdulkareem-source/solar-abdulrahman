@@ -4,6 +4,8 @@ import {usesPersonalSalePrices} from './inventory-valuation.mjs';
 import {materialQuantity} from './material-quantity.mjs';
 import {stockUnitPrice} from './inventory-balance-report.mjs';
 
+export const noAvailableMaterials='لا توجد مواد متاحة تطابق بحثك في المخازن المسموحة لك. جرّب اسماً أو كوداً آخر.';
+
 function Price({label,value,precise=true}) {
   return <span><small>{label}</small><b><bdi>{stockUnitPrice(value,precise)}</bdi> د.ع</b></span>;
 }
@@ -22,7 +24,7 @@ export default function MaterialSearchResult({row,profile}) {
         <small>{row.code && <span>كود <bdi>{row.code}</bdi></span>}
           {attributes.map((item,index)=><span key={index} dir="auto">{item}</span>)}</small>
       </span>
-      <span className={Number(row.qty)>0 ? 'quickSearchStock' : 'quickSearchOut'}><small>المتوفر</small><strong><bdi>{materialQuantity(row.qty)}</bdi></strong></span>
+      <span className="quickSearchStock"><small>المتوفر</small><strong><bdi>{materialQuantity(row.qty)}</bdi></strong></span>
       <AppIcon name="chevron" size={16}/>
       {showPrices && <span className="quickSearchPrices">
         {cost && <Price label="كلفة الوحدة" value={row.cost} precise={salePrice}/>}
@@ -36,7 +38,7 @@ export default function MaterialSearchResult({row,profile}) {
         <span>{warehouse.name}{warehouse.active===false && <small> · متوقف</small>}</span>
         <b><bdi>{materialQuantity(warehouse.qty)}</bdi> متاح
           {Number(warehouse.reserved)>0 && <small> · <bdi>{materialQuantity(warehouse.reserved)}</bdi> محجوز للنقل</small>}</b>
-      </div>) : <p>لا تتوفر تفاصيل مخازن لهذه المادة ضمن صلاحياتك.</p>}
+      </div>) : <p>لا تتوفر تفاصيل المخازن ذات الرصيد المتاح لهذه المادة.</p>}
     </div>
   </details>;
 }

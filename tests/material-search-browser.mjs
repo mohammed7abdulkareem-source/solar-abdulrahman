@@ -5,12 +5,17 @@ import {createHarness,db,rpc,sql} from './version4-browser-support.mjs';
 assert.match(db,/^solar_[a-z0-9_]+_browser$/);
 const stamp=Date.now();
 const brand='QAModel'+stamp;
+const pageTerm='QAShelf'+stamp;
 const items=[
  {id:stamp,name:'16 KW / HYBRID',code:'QH-'+stamp,cost:876543.21,sale:1135789,a:12,b:31},
  {id:stamp+1,name:'16KW PRO',code:'QP-'+stamp,cost:312123.75,sale:312123.75,a:4,b:7},
- {id:stamp+2,name:'160 KW / HYBRID',code:'QD-'+stamp,cost:11500,sale:11500,a:1,b:2}
+ {id:stamp+2,name:'160 KW / HYBRID',code:'QD-'+stamp,cost:11500,sale:11500,a:1,b:2},
+ {id:stamp+3,name:'بطارية نافدة',code:'EMPTY-'+stamp,cost:100,sale:100,a:0,b:0},
+ {id:stamp+4,name:'بطارية محجوزة بالكامل',code:'HELD-'+stamp,cost:200,sale:200,a:3,b:0},
+ {id:stamp+5,name:'كابل برصيد جزئي',code:'PART-'+stamp,cost:300,sale:300,a:2,b:0.375}
 ];
 const first=items[0],automatic=items[1];
+const empty=items[3],fullyReserved=items[4],otherWarehouse=items[5];
 const warehouseA={id:stamp+10,name:'مخزن البحث الشرقي '+stamp},warehouseB={id:stamp+11,name:'مخزن البحث الغربي '+stamp};
 const accounts={approved:randomUUID(),standard:randomUUID(),seller:randomUUID(),warehouse:randomUUID(),definitions:randomUUID()};
 const stock=(who,payload)=>rpc(who,'solar_inventory',{action:'stock',payload});
@@ -31,9 +36,11 @@ async function seed() {
  ('${accounts.definitions}','مسؤول تعريف المواد التجريبي',true,false,'admin_staff','07700000404','{"products":true}');
  insert into solar_private.warehouse_access(user_id,warehouse_ids) values
  ('${accounts.approved}',array[${warehouseA.id}]::bigint[]),('${accounts.standard}',array[${warehouseA.id}]::bigint[]),('${accounts.seller}',array[${warehouseA.id}]::bigint[]),('${accounts.warehouse}',array[${warehouseA.id}]::bigint[]);
- ${items.map(p=>`insert into products(id,code,name,brand_id,category,qty,cost) values(${p.id},'${p.code}','${p.name}',${stamp},'انفيرتر',${p.a+p.b},${p.cost});
+ ${items.map(p=>`insert into products(id,code,name,brand_id,category,qty,cost) values(${p.id},'${p.code}','${p.name}',${stamp},'${p===first?pageTerm:'انفيرتر'}',${p.a+p.b},${p.cost});
  update solar_private.warehouse_stocks set qty=0 where product_id=${p.id};
  insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values(${warehouseA.id},${p.id},${p.a}),(${warehouseB.id},${p.id},${p.b});`).join('\n')}
+ insert into products(id,code,name,category,qty,cost)
+ select ${stamp}+100+n,'PAGE-${stamp}-'||n,'000 نافد '||n,'${pageTerm}',0,100 from generate_series(1,21) n;
  commit;`);
  const prices=await rpc('admin','solar_wholesale_pricing',{action:'state'});
  await rpc('admin','solar_wholesale_pricing',{action:'configure',request_id:randomUUID(),payload:{enabled:true,mode:'selected',userIds:[accounts.standard,accounts.seller,accounts.approved],expectedRevision:prices.revision}});
@@ -41,10 +48,20 @@ async function seed() {
  const policy=await rpc('admin','solar_profit_basis_users',{action:'state'});
  await rpc('admin','solar_profit_basis_users',{action:'save',request_id:randomUUID(),payload:{token:policy.token,changes:[{id:accounts.approved,enabled:true}]}});
  const local=await stock('admin',{warehouseId:warehouseA.id});
- await rpc('admin','solar_inventory',{action:'transfer',request_id:randomUUID(),payload:{fromId:warehouseA.id,toId:warehouseB.id,note:'حجز طلب نقل تجريبي',items:[{productId:first.id,qty:2,revision:byId(local.products,first.id).stockRevision}]}});
+ const heldLines=[[first,2],[fullyReserved,3],[otherWarehouse,2]].map(([p,qty])=>({productId:p.id,qty,revision:byId(local.products,p.id).stockRevision}));
+ await rpc('admin','solar_inventory',{action:'transfer',request_id:randomUUID(),payload:{fromId:warehouseA.id,toId:warehouseB.id,note:'حجز طلب نقل تجريبي',items:heldLines}});
 }
 
 async function checkApi(){
+ for(const category of ['all','products']){
+  const result=await search('admin',pageTerm,category);
+  assert.deepEqual(result.products.map(p=>p.id),[first.id],'in-stock results must survive the '+category+' page limit');
+  assert.equal(result.more.products,false,'empty matches cannot add a next page');
+  for(const p of [empty,fullyReserved])assert.deepEqual((await search('admin',p.code,category)).products,[],p.name);
+  const other=byId((await search('admin',otherWarehouse.code,category)).products,otherWarehouse.id);
+  assert.equal(other.qty,0.375);assert.equal(other.reserved,2);
+  assert.deepEqual((await search(accounts.approved,otherWarehouse.code,category)).products,[]);
+ }
  for(const term of ['16kw','١٦ KW','۱۶kw','16 KW']){
   const r=await search('admin',term+' '+brand);
   assert.deepEqual(r.products.map(x=>x.id).sort(),[first.id,automatic.id].sort(),term);
@@ -75,6 +92,15 @@ const materialBox=p=>p.getByRole('textbox',{name:'البحث في المواد',
 const materialCard=(part,p)=>part.locator('details.quickSearchProduct').filter({hasText:p.code});
 const numberOn=async locator=>Number((await locator.innerText()).replaceAll(',','').trim());
 const priceOn=(card,label)=>card.locator('.quickSearchPrices > span').filter({has:card.page().getByText(label,{exact:true})}).locator('bdi');
+async function enterSearch(page,box,term,category){
+ const response=page.waitForResponse(r=>r.url().includes('/rpc/solar_quick_search')&&r.request().postDataJSON()?.term===term&&r.request().postDataJSON()?.category===category);
+ await box.fill(term);assert.ok((await response).ok());
+}
+async function expectEmptyHome(page,fixture){
+ await enterSearch(page,materialBox(page),fixture.code,'products');
+ await region(page).getByText(/لا توجد مواد/).waitFor();
+ assert.equal(await region(page).locator('details.quickSearchProduct').count(),0);
+}
 async function find(page,term,fixture){
  await materialBox(page).fill(term);const card=materialCard(region(page),fixture);await card.waitFor();return card;
 }
@@ -92,10 +118,24 @@ try{
  assert.equal(await numberOn(card.locator('.quickSearchStock strong')),first.a+first.b-2);
  assert.equal(await numberOn(priceOn(card,'كلفة الوحدة')),first.cost);
  assert.equal(await numberOn(priceOn(card,'سعر البيع')),first.sale);
+ const partial=await find(admin,otherWarehouse.code,otherWarehouse);await partial.locator('summary').click();
+ await partial.getByText(warehouseB.name,{exact:true}).waitFor();
+ assert.equal(await partial.getByText(warehouseA.name,{exact:true}).count(),0,'warehouse with fully reserved stock');
+ assert.equal(await numberOn(partial.locator('.quickSearchStock strong')),0.375);
+ assert.equal(await numberOn(partial.locator('.materialSearchBooked bdi').last()),2);
+ await h.layout(admin,'positive-warehouses',partial);
+ await expectEmptyHome(admin,fullyReserved);
+ await admin.screenshot({path:h.dir+'/fully-reserved-empty.png'});
  await find(admin,automatic.code,automatic);await materialCard(region(admin),first).waitFor({state:'detached'});
  await materialBox(admin).fill('XYZZY'+stamp);await region(admin).getByText(/لا توجد مواد/).waitFor();
  const groups=admin.getByRole('group',{name:'نوع البحث في الرئيسية'});await groups.getByRole('button',{name:'الأقسام',exact:true}).click();
  assert.equal(await admin.getByRole('textbox',{name:'البحث في الأقسام'}).inputValue(),'XYZZY'+stamp);
+ await admin.keyboard.press('Control+k');
+ const dialog=admin.getByRole('dialog',{name:'البحث السريع'}),globalBox=dialog.getByRole('textbox',{name:'البحث العام'});
+ await enterSearch(admin,globalBox,fullyReserved.code,'all');await dialog.locator('.quickSearchBody[aria-busy="false"]').waitFor();
+ assert.equal(await dialog.locator('details.quickSearchProduct').count(),0);
+ await enterSearch(admin,globalBox,otherWarehouse.code,'all');await materialCard(dialog,otherWarehouse).waitFor();
+ await admin.keyboard.press('Escape');
  for(const role of ['approved','standard','seller','warehouse']){
   const {page}=await h.open(accounts[role]);await page.getByRole('group',{name:'نوع البحث في الرئيسية'}).getByRole('button',{name:'المواد',exact:true}).click();
   const row=await find(page,first.code,first);await row.locator('summary').click();
@@ -113,11 +153,13 @@ try{
    assert.equal(await numberOn(priceOn(automaticRow,'سعر المادة المعتمد')),automatic.cost);
   }
   await h.layout(page,role+'-catalog');
+  if(role==='approved')await expectEmptyHome(page,otherWarehouse);
  }
  const {page:definitions}=await h.open(accounts.definitions);
  await definitions.getByRole('textbox',{name:'البحث في الأقسام'}).fill('16kw');
  assert.equal(await definitions.getByRole('group',{name:'نوع البحث في الرئيسية'}).count(),0);
  assert.equal(await definitions.getByRole('button',{name:'بحث في المواد',exact:true}).count(),0);
  h.checks.stockParity={adminBoth:true,approvedFallback:true,warehouseQuantityOnly:true,definitionOnlyExcluded:true,reservation:2};
+ h.checks.positiveStock={zeroExcluded:true,fullyReservedExcluded:true,warehouseScoped:true,fractional:0.375,unavailableBeforeLimit:21};
  await h.finish();console.log('Material lookup, model matching, permitted warehouse balances and role-specific prices passed.');
 }catch(e){await h.fail(e);throw e;}finally{await h.close();}

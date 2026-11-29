@@ -2,7 +2,7 @@
 import PhoneActions from './phone-actions';
 import {useEffect,useRef,useState} from 'react';
 import useScopedSearch from './use-scoped-search';
-import MaterialSearchResult from './material-search-result';
+import MaterialSearchResult,{noAvailableMaterials} from './material-search-result';
 import AppIcon from './app-icons';
 import {canOpenPage} from './access-utils.mjs';
 import {sections} from './section-directory.mjs';
@@ -54,9 +54,9 @@ export default function QuickSearch({open,onClose,profile,onNavigate,onOpenAccou
    {ready&&sectionRows.length>0&&<section className="quickSearchGroup" aria-label="نتائج الأقسام"><h3><AppIcon name="grid" size={17}/>أقسام البرنامج</h3><div className="quickSearchSections">{sectionRows.map(([id,label])=><button key={id} type="button" onClick={()=>navigate(id)}><AppIcon name={id} size={18}/>{label}</button>)}</div></section>}
    {loading&&<p className="quickSearchState" role="status">جاري البحث…</p>}
    {error&&<div className="quickSearchError" role="alert">{error}<button type="button" onClick={retry}>إعادة المحاولة</button></div>}
-   {ready&&!loading&&!error&&count===0&&<p className="quickSearchState" role="status">لا توجد نتائج ضمن صلاحياتك. جرّب اسماً آخر.</p>}
+   {ready&&!loading&&!error&&count===0&&<p className="quickSearchState" role="status">{category==='products'?noAvailableMaterials:category==='all'&&allowed.includes('products')?'لا توجد نتائج ضمن صلاحياتك. يشمل بحث المواد الأرصدة المتاحة فقط.':'لا توجد نتائج ضمن صلاحياتك. جرّب اسماً آخر.'}</p>}
    {result.customers.length>0&&<section className="quickSearchGroup" aria-label="نتائج العملاء"><h3><AppIcon name="customers" size={17}/>العملاء <small>{result.customers.length}{result.more.customers?'+':''}</small></h3>{result.customers.map(row=><PartyResult key={row.id} row={row} onOpen={()=>account('customers',row)}/>)}{result.more.customers&&<button type="button" className="quickSearchMore" onClick={()=>more('customers')}>{category==='customers'?'توجد نتائج أخرى؛ أكمل الاسم أو رقم الهاتف':'المزيد من العملاء'}</button>}</section>}
-   {result.products.length>0&&<section className="quickSearchGroup" aria-label="نتائج المواد"><h3><AppIcon name="products" size={17}/>المواد <small>{result.products.length}{result.more.products?'+':''}</small></h3><p className="quickSearchScope">الكميات المتاحة في المخازن المسموحة لك</p>{result.products.map(row=><MaterialSearchResult key={row.id} row={row} profile={profile}/>)}{result.more.products&&<button type="button" className="quickSearchMore" onClick={()=>more('products')}>{category==='products'?'توجد نتائج أخرى؛ أكمل الاسم أو كود المادة':'المزيد من المواد'}</button>}</section>}
+   {result.products.length>0&&<section className="quickSearchGroup" aria-label="نتائج المواد"><h3><AppIcon name="products" size={17}/>المواد <small>{result.products.length}{result.more.products?'+':''}</small></h3><p className="quickSearchScope">المواد المتوفرة في المخازن المسموحة لك</p>{result.products.map(row=><MaterialSearchResult key={row.id} row={row} profile={profile}/>)}{result.more.products&&<button type="button" className="quickSearchMore" onClick={()=>more('products')}>{category==='products'?'توجد نتائج أخرى؛ أكمل الاسم أو كود المادة':'المزيد من المواد'}</button>}</section>}
    {result.suppliers.length>0&&<section className="quickSearchGroup" aria-label="نتائج الموردين"><h3><AppIcon name="suppliers" size={17}/>الموردون <small>{result.suppliers.length}{result.more.suppliers?'+':''}</small></h3>{result.suppliers.map(row=><PartyResult key={row.id} row={row} supplier onOpen={canOpenPage(profile,'supplierStatement')?()=>account('suppliers',row):undefined}/>)}{result.more.suppliers&&<button type="button" className="quickSearchMore" onClick={()=>more('suppliers')}>{category==='suppliers'?'توجد نتائج أخرى؛ أكمل اسم المورد':'المزيد من الموردين'}</button>}</section>}
   </div>
  </dialog>;

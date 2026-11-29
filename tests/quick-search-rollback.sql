@@ -14,7 +14,8 @@ insert into solar_private.warehouse_access(user_id,warehouse_ids) values
 insert into brands(id,name) values(-361001,'FULLMAX');
 insert into products(id,code,name,brand_id,category,qty,cost) values
 (-361001,'QS-001','إنفيرتر البحث',-361001,'انفيرتر',20,1000),
-(-361002,'QS-002','بطارية البحث الصفرية',-361001,'بطارية',0,800);
+(-361002,'QS-002','بطارية البحث الصفرية',-361001,'بطارية',0,800),
+(-361003,'QS-003','بطارية البحث بسعر الكلفة',-361001,'بطارية',1,800);
 update solar_private.warehouse_stocks set qty=15 where product_id=-361001 and warehouse_id=1;
 insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values(2,-361001,5);
 insert into customers(id,name,phone,customer_type,owner_id) values
@@ -46,7 +47,7 @@ do $$declare r jsonb;row jsonb;before_count bigint;begin
  if jsonb_array_length(r->'products')<>1 or(row->>'qty')::numeric<>12 or(row->>'reserved')::numeric<>2 or(row->>'cost')::numeric<>1000 then raise exception 'stock/cost incorrect %',r;end if;
  if jsonb_array_length(row->'warehouses')<>1 or row->'warehouses'->0->>'id'<>'1' then raise exception 'other warehouse leaked';end if;
  if(row->'lastSale'->>'amount')::numeric<>1200 then raise exception 'latest sale leaked other user price or mislabeled cost %',row;end if;
- r:=public.solar_quick_search('الصفرية');if(r->'products'->0->>'qty')::numeric<>0 or r->'products'->0->'lastSale'<>'null'::jsonb then raise exception 'zero stock or no-sale distinction failed';end if;
+ r:=public.solar_quick_search('الصفرية');if r->'products' is distinct from '[]'::jsonb or r->'more'->'products' is distinct from 'false'::jsonb then raise exception 'zero available stock entered quick results';end if;
  r:=public.solar_quick_search('مورد البحث');if(r->'suppliers'->0->>'balance')::numeric<>1000 then raise exception 'supplier own balance wrong %',r;end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003612',true);
  r:=public.solar_quick_search('مورد البحث');if(r->'suppliers'->0->>'balance')::numeric<>0 then raise exception 'supplier other owner debt leaked';end if;
@@ -69,7 +70,7 @@ do $$declare r jsonb;row jsonb;before_count bigint;begin
  if(select count(*) from transactions)<>before_count then raise exception 'read-only lookup changed records';end if;
 end$$;
 -- Bounded result sets and live revocation, without changing any business history.
-insert into products(id,code,name,qty,cost) select -361010-i,'LIMIT-'||i,'حدود البحث '||i,0,0 from generate_series(1,25) i;
+insert into products(id,code,name,qty,cost) select -361010-i,'LIMIT-'||i,'حدود البحث '||i,1,0 from generate_series(1,25) i;
 set local role authenticated;
 do $$declare r jsonb;begin
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003611',true);
@@ -124,8 +125,8 @@ begin
  assert (material->>'materialPrice')::numeric=1777 and material->>'priceSource'='configured';
  assert not (material ?| array['cost','bookCost','cost_basis','salePrice','lastSale']);
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414003',true);
- material:=public.solar_quick_search('QS-002','products')->'products'->0;
- select v into strict inventory from jsonb_array_elements(public.solar_inventory('stock',null,'{"inventoryMaterialPrices":true}')->'products')v where (v->>'id')::bigint=-361002;
+ material:=public.solar_quick_search('QS-003','products')->'products'->0;
+ select v into strict inventory from jsonb_array_elements(public.solar_inventory('stock',null,'{"inventoryMaterialPrices":true}')->'products')v where (v->>'id')::bigint=-361003;
  assert material->'materialPrice'=inventory->'cost' and material->>'priceSource'='cost' and material->'cost'='null'::jsonb;
  assert not (material ?| array['cost_basis','bookCost','companyQty','lastSale','salePrice']);
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414007',true);

@@ -18,13 +18,19 @@ export function scopedSearchResults(profile,category,response){
   if(key==='all'||(category!=='all'&&key!==category)||!Array.isArray(response?.[key]))continue;
   if(Array.isArray(response.available)&&!response.available.includes(key))continue;
   if(key==='products'){
-   visible.products=response.products.filter(row=>row?.id!=null).map(row=>projectSearchProduct(row,profile));
+   const available=response.products.filter(hasAvailableStock);
+   visible.products=available.map(row=>projectSearchProduct(row,profile));
+   // A legacy response may have counted unavailable rows toward its limit.
+   visible.more.products=response.more?.products===true && available.length>0 && available.length===response.products.length;
   }else{
    visible[key]=key==='suppliers'?response[key].filter(row=>canAccessSupplier(profile,row)):response[key];
+   visible.more[key]=response.more?.[key]===true;
   }
-  visible.more[key]=response.more?.[key]===true;
  }
  return visible;
+}
+function hasAvailableStock(row){
+ return row?.id!=null && searchBalanceAmount(row.qty)>0;
 }
 function searchQuantity(value){
  return searchBalanceAmount(value)===null?null:value;
@@ -33,7 +39,7 @@ function projectSearchProduct(row,profile){
  const material={
   id:row.id,name:row.name,code:row.code,brand:row.brand,category:row.category,
   qty:searchQuantity(row.qty),reserved:searchQuantity(row.reserved),bookQty:searchQuantity(row.bookQty),
-  warehouses:Array.isArray(row.warehouses)?row.warehouses.filter(w=>w?.id!=null).map(w=>({
+  warehouses:Array.isArray(row.warehouses)?row.warehouses.filter(hasAvailableStock).map(w=>({
    id:w.id,name:w.name,active:w.active,qty:searchQuantity(w.qty),
    reserved:searchQuantity(w.reserved),bookQty:searchQuantity(w.bookQty)
   })):[]

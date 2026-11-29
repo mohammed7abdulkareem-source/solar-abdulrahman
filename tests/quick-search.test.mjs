@@ -87,7 +87,7 @@ test('all and materials share the permitted quantities and price columns',()=>{
   assert.equal(result(staff({purchase:true})).cost,150);
   const personal=result(staff({stock:true,profitUsesWholesalePrice:true}),{...row,personalPriceBasis:true,materialPrice:null});
   assert.equal(personal.materialPrice,null);assert.equal(Object.hasOwn(personal,'cost'),false);
-  assert.equal(Object.hasOwn(result(staff({sale:true}),{id:1,cost:200,lastSale:{amount:180}}),'materialPrice'),false);
+  assert.equal(Object.hasOwn(result(staff({sale:true}),{id:1,qty:1,cost:200,lastSale:{amount:180}}),'materialPrice'),false);
   assert.equal(result(staff({system:true}),{...row,materialPrice:0}).materialPrice,0);
   const admin=result({...office,is_admin:true});
   assert.equal(admin.salePrice,225);assert.equal(admin.cost,150);assert.equal(Object.hasOwn(admin,'lastSale'),false);
@@ -114,4 +114,29 @@ test('simultaneous scoped searches share one read and cancellation affects only 
  assert.deepEqual(await Promise.all([home.promise,other.promise,retry.promise]),['old','bob','new']);
  const fresh=search('alice|products|16',{term:'16'});await Promise.resolve();assert.equal(calls.length,4);
  calls[3].resolve('latest');assert.equal(await fresh.promise,'latest');
+});
+
+test('product results include only strictly positive available quantities within the viewer’s warehouse scope',()=>{
+ const viewer={id:'seller',active:true,user_type:'admin_staff',permissions:{sale:true,customers:true}};
+ const unavailable=[0,-1,null,'',false,'broken',Infinity,undefined];
+ const unavailableRows=unavailable.map((qty,i)=>({id:i+10,qty,reserved:8,bookQty:8}));
+ const product={id:5,name:'16KW',qty:'0.00001',reserved:'8',bookQty:'8.00001',
+  warehouses:[{id:42,name:'A',qty:'0.00001',reserved:0,bookQty:'0.00001'},...unavailableRows]};
+ const customer={id:1,name:'16KW',balance:0};
+ for(const category of ['products','all']){
+  const reply={products:[...unavailableRows,product],customers:[customer],more:{products:true}};
+  const projected=scopedSearchResults(viewer,category,reply);
+  assert.deepEqual(projected.products.map(r=>r.id),[5]);
+  assert.deepEqual(projected.products[0].warehouses.map(w=>w.id),[42]);
+  assert.equal(projected.products[0].qty,'0.00001');
+  assert.equal(projected.products[0].reserved,'8');
+  assert.equal(projected.products[0].bookQty,'8.00001');
+  assert.equal(projected.more.products,false);
+  assert.deepEqual(projected.customers,category==='all'?[customer]:[]);
+  const none=scopedSearchResults(viewer,category,{products:unavailableRows,more:{products:true}});
+  assert.deepEqual(none.products,[]);
+  assert.equal(none.more.products,false);
+  const page=scopedSearchResults(viewer,category,{products:[product],more:{products:true}});
+  assert.equal(page.more.products,true);
+ }
 });
