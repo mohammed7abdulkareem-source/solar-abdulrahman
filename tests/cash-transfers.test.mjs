@@ -8,6 +8,12 @@ test('customer search matches Arabic forms, partial names and phone digits',()=>
  assert.equal(filterParties(rows,'0750123')[0].id,1);
  assert.equal(filterParties(rows,'غير موجود').length,0);
 });
+test('formatted phone searches match one continuous number, including Arabic digits',()=>{
+ const rows=[{id:1,name:'أحمد',phone:'٠٧٥٠-١٢٣-٤٥٦٧ / ٠٧٧٠-٩٩٩-٨٨٨٨'}];
+ assert.equal(filterParties(rows,'(٠٧٥٠) ١٢٣.٤٥٦٧').length,1);
+ assert.equal(filterParties(rows,'احمد ٩٩٩-٨٨٨٨').length,1);
+ for(const term of ['٤٥٦٧ ٠٧٧٠','٠٧٥٠ ٨٨٨٨','()'])assert.equal(filterParties(rows,term).length,0);
+});
 test('pending transfer empties sender, does not credit receiver or lose company assets',()=>{
  const rows=[{cash:true,createdBy:'sender',kind:'cash_income',total:1000},{cash:true,cashboxUserId:'sender',kind:'handover_expense',cashDelta:-100},{cash:true,cashboxUserId:'sender',kind:'transfer_out',cashDelta:-900},{cash:true,kind:'transfer_transit',cashDelta:900}];
  assert.equal(cashBalance(rows,'sender'),0);assert.equal(cashBalance(rows,'receiver'),0);assert.equal(cashBalance(rows,null,true),900);

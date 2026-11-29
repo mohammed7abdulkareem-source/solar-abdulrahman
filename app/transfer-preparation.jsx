@@ -5,8 +5,10 @@ import {materialQuantity} from './material-movement-utils.mjs';
 import WarehouseReceiptActions from './warehouse-receipt-actions';
 import {inventoryCall,useInventoryRequest,WarehouseField} from './warehouse-data';
 import WarehouseQueueRow,{QueueStates} from './warehouse-queue-row';
+import {beginWarehouseQueueRead} from './warehouse-queue-read.mjs';
 import {quantity,warehouseDate} from './warehouse-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
+import {recordPage} from './record-browser-utils.mjs';
 import {transferStatus} from './inventory-workspace';
 
 const states=[['pending','بانتظار التجهيز'],['resolved','محسومة'],['','كل الطلبات']];
@@ -15,25 +17,29 @@ const outcomes=[['posted','مجهّزة'],['cancelled','ملغاة قبل الت
 export default function TransferPreparation({inventory,a4,onChanged,refreshVersion=0,selectedTransfer='',onClearSelection}){
  const [query,setQuery]=useState(''),[search,setSearch]=useState(''),[state,setState]=useState(selectedTransfer?'':'pending'),[offset,setOffset]=useState(0);
  const [loaded,setLoaded]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[working,setWorking]=useState(false);
- const send=useInventoryRequest(),generation=useRef(0),actionLock=useRef(false);
+ const send=useInventoryRequest(),generation=useRef(0),actionLock=useRef(false),readSlot=useRef(null);
  const scope=JSON.stringify([inventory.warehouseId,search,state,offset,selectedTransfer]);
  const result=loaded?.scope===scope?loaded.result:null;
  useEffect(()=>{if(selectedTransfer){inventory.setWarehouse('');setQuery('');setState('');setOffset(0);setSearch('');}},[selectedTransfer,inventory.setWarehouse]);
  useEffect(()=>setOffset(0),[inventory.warehouseId]);
- const load=useCallback(async()=>{
+ const load=useCallback(async({background=false}={})=>{
+  const request=beginWarehouseQueueRead(readSlot,{background});
+  if(!request)return;
   const id=++generation.current;setLoading(true);
   try{
-   const data=await inventoryCall('transfer_queue',{warehouseId:inventory.warehouseId?Number(inventory.warehouseId):null,search,state,offset,...(selectedTransfer?{id:selectedTransfer}:{})});
+   const data=await inventoryCall('transfer_queue',{warehouseId:inventory.warehouseId?Number(inventory.warehouseId):null,search,state,offset,...(selectedTransfer?{id:selectedTransfer}:{})},null,request.signal);
    if(id!==generation.current)return;
    if(!Array.isArray(data?.rows))throw new Error('تعذّر قراءة طلبات النقل.');
+   const page=recordPage(offset,data.count);
+   if(page.offset<offset){setOffset(page.offset);return;}
    setLoaded({scope,result:data});setError('');
   }catch(e){if(id===generation.current){setLoaded(null);setError(e.message||'تعذر تحميل طلبات النقل.');}}
-  finally{if(id===generation.current)setLoading(false);}
+  finally{request.finish();if(id===generation.current)setLoading(false);}
  },[inventory.warehouseId,search,state,offset,selectedTransfer,scope]);
  useEffect(()=>{
-  load();const refresh=()=>{if(document.visibilityState==='visible'&&!actionLock.current)load();};
+  load();const refresh=()=>{if(document.visibilityState==='visible'&&!actionLock.current)load({background:true});};
   const timer=setInterval(refresh,10000);window.addEventListener('solar-notification',refresh);window.addEventListener('focus',refresh);
-  return()=>{++generation.current;clearInterval(timer);window.removeEventListener('solar-notification',refresh);window.removeEventListener('focus',refresh);};
+  return()=>{++generation.current;readSlot.current?.abort();clearInterval(timer);window.removeEventListener('solar-notification',refresh);window.removeEventListener('focus',refresh);};
  },[load,refreshVersion]);
  async function prepare(t){
   if(actionLock.current||t.status!=='pending'||!t.canPrepare||!confirm('تأكيد تجهيز جميع مواد طلب النقل #'+t.receiptNo+' من '+t.fromName+' إلى '+t.toName+'؟'))return;

@@ -2,6 +2,11 @@ import {phoneContactDocument} from './phone-contact-utils.mjs';
 import {formatMoney as money,currencyUnit as unit} from './money-format.mjs';
 import {escapeHtml as e} from './supplier-utils.mjs';
 import {cashTransferDecisionLabel,cashTransferFacts} from './cash-ledger-display.mjs';
+// Split notes before pagination. A single PDF table row must fit on one page.
+export function cashNoteChunks(text){
+ const chars=Array.from(text);
+ return Array.from({length:Math.ceil(chars.length/260)},(_,i)=>chars.slice(i*260,(i+1)*260).join(''));
+}
 export const cashDate=value=>new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Baghdad'});
 export function cashLedgerRows(rows=[]){
  const seen=new Set();

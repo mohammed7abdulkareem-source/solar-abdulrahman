@@ -10,6 +10,6 @@ export const sectionGroups=[
  {id:'purchases',title:'المشتريات والموردون',description:'المشتريات وحسابات الموردين',icon:'truck',color:'blue',fixedOrder:true,ids:['purchase','purchasesHub','supplierPayment','suppliers','supplierStatement','supplierBalances']},
  {id:'inventory',title:'المخزون والمواد',description:'المواد والمخازن والحركة والتنصيبات',icon:'warehouse',color:'orange',ids:['products','stock','stockMovement','warehouse','installations','brands']},
  {id:'finance',title:'المالية والحسابات',description:'الصندوق والقاصات والتقارير المالية',icon:'coins',color:'violet',ids:['cash','capital','cashTransfers','profit','exchangeRate']},
- {id:'reports',title:'التقارير والإدارة',description:'التحصيل والضمان',icon:'chart',color:'rose',ids:['tahseel','warranty']},
+ {id:'reports',title:'التحصيل والضمان',description:'عروض المنظومات وفحص ضمان الفواتير',icon:'chart',color:'rose',ids:['tahseel','warranty']},
  {id:'settings',title:'الإعدادات والنظام',description:'المستخدمون والتحديثات',icon:'settings',color:'slate',ids:['users','userActivity','operationControl','wholesalePricing','updates']}
 ];

@@ -22,3 +22,14 @@ export function cashTransferFacts(kind,transfer,full=false){
 }
 
 export const cashBalanceLabel=row=>row.owner_id===null&&!row.receiptRestricted?'رصيد قيد التسليم بعد الحركة':'رصيد القاصة بعد الحركة';
+
+// Keep currencies independent, including fractional dinars on older movements.
+export function cashMovementTotals(rows){
+ const sums={periodIQDIn:0,periodIQDOut:0,periodUSDIn:0,periodUSDOut:0};
+ for(const row of rows){
+  const delta=Number(row.delta);
+  const key='period'+row.currency+(delta<0?'Out':'In');
+  sums[key]+=Math.round(Math.abs(delta)*100);
+ }
+ return Object.fromEntries(Object.entries(sums).map(([key,cents])=>[key,cents/100]));
+}

@@ -1,0 +1,67 @@
+/* The home directory shares a single search control across display modes. */
+.dashboardSectionFinder {
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) minmax(15rem, .9fr);
+  align-items: center;
+  gap: clamp(1rem, 4vw, 4rem);
+  padding: clamp(16px, 2.4vw, 28px);
+  border: 1px solid #1c5960;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #135c60, #103e4c 78%);
+  color: #fff;
+}
+.smoothFrame .premiumDashboard .dashboardWelcome { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 14px; width: 100%; min-width: 0; }
+.dashboardWelcome > div { min-width: 0; }
+.dashboardWelcome h1 { margin: 2px 0 0; color: #fff; font-size: clamp(1.45rem, 2.5vw, 1.92rem); line-height: 1.35; }
+.dashboardWelcome p { margin: 0; color: #c9e5e3; font-size: .88rem; overflow-wrap: anywhere; }
+body.premiumSolar .smoothFrame .dashboardWelcome .dashboardRefresh {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px;
+  padding: 6px 11px; min-height: 44px; border-radius: 11px; border: 1px solid #75a2a5;
+  background: #ffffff0b; color: #fff;
+}
+.dashboardSectionSearch { display: flex; min-width: 0; align-items: center; gap: 8px; padding-inline: 13px 5px; border: 1px solid #b9d8d4; border-radius: 12px; background: #fff; color: #3c696c; }
+.dashboardSectionSearch:focus-within { outline: 3px solid #85e3cb; outline-offset: 2px; }
+body.premiumSolar .smoothFrame .appContent .dashboardSectionSearch input:not([type=checkbox]):not([type=radio]):not([type=hidden]) {
+  flex: 1; min-width: 0; width: 100%; padding: 6px 0; margin: 0; height: 46px;
+  border: 0!important; background: transparent!important; color: #163d49; box-shadow: none!important; outline: none; text-align: start;
+}
+.dashboardSectionSearch input::placeholder { color: #647d85; opacity: 1; }
+body.premiumSolar .smoothFrame .dashboardSectionSearch button {
+  display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; background: transparent; color: #42646f; border: 0;
+}
+.dashboardShortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 18px; }
+.dashboardShortcuts .workspaceQuickHeading { color: #385b66; margin: 0; font-size: .875rem; }
+.dashboardShortcuts .workspaceHomeQuick { display: flex; flex-wrap: wrap; margin: 0; gap: 7px; }
+.smoothFrame .dashboardShortcuts .workspaceHomeQuick > a {
+  flex-direction: row; min-height: 44px; padding: 7px 12px; gap: 7px; border: 1px solid #c9dfdc; border-radius: 10px;
+  background: #fff; color: #145b57; box-shadow: none; font-size: .86rem;
+}
+.smoothFrame .dashboardShortcuts .workspaceHomeQuick > a:hover { background: #edf8f4; border-color: #8abab1; }
+.workspaceHomeDirectory :where(.workspaceHomeTabs button,.workspaceHomeGroup) { --category-ink: #116658; --category-soft: #e4f5ee; }
+.workspaceHomeDirectory .blue { --category-ink: #255c91; --category-soft: #e8f2fc; }
+.workspaceHomeDirectory .orange { --category-ink: #895b17; --category-soft: #fbf1df; }
+.workspaceHomeDirectory .violet { --category-ink: #634a87; --category-soft: #f2edfa; }
+.workspaceHomeDirectory .rose { --category-ink: #8a4362; --category-soft: #f9ebf1; }
+.workspaceHomeDirectory .slate { --category-ink: #496775; --category-soft: #ecf2f5; }
+body.premiumSolar .smoothFrame .workspaceHomeDirectory .workspaceHomeTabs button {
+  flex-direction: row; gap: 8px; min-height: 48px!important; padding: 7px 8px;
+  border-radius: 10px!important; color: #42646f; background: #fff;
+}
+.workspaceHomeDirectory .workspaceHomeTabs button svg { color: var(--category-ink); flex: none; }
+body.premiumSolar .smoothFrame .workspaceHomeDirectory .workspaceHomeTabs button[aria-pressed=true] { background: var(--category-soft); color: var(--category-ink); border-color: var(--category-ink); }
+.workspaceHomeDirectory .workspaceHomeGroup { border-block-start: 3px solid var(--category-ink); }
+.workspaceHomeDirectory .workspaceHomeGroup + .workspaceHomeGroup { margin-block-start: 14px; }
+.workspaceHomeDirectory .workspaceHomeGroup p { color: #587580; }
+.workspaceHomeDirectory .workspaceHomeLinks > a { background: #fff; }
+.workspaceHomeDirectory .workspaceHomeLinks > a:hover { border-color: var(--category-ink); background: var(--category-soft); }
+@media (max-width: 720px) {
+  .dashboardSectionFinder { grid-template-columns: minmax(0,1fr); gap: 12px; border-radius: 15px; }
+  .dashboardShortcuts { display: block; margin-block-end: 13px; }
+  .dashboardShortcuts .workspaceQuickHeading { margin-block-end: 6px; }
+  .smoothFrame .dashboardShortcuts .workspaceHomeQuick > a { padding: 5px 9px; font-size: .8rem; }
+  body.premiumSolar .smoothFrame .workspaceHomeDirectory .workspaceHomeTabs button { gap: 5px; }
+  .smoothFrame .workspaceHomeDirectory .workspaceHomeLinks > a { min-height: 60px; }
+}
+@media (max-width: 390px) {
+  .workspaceHomeDirectory .workspaceHomeTabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

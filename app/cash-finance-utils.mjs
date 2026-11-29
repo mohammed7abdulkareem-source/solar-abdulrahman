@@ -1,3 +1,4 @@
+import {cashMovementTotals} from './cash-ledger-display.mjs';
 import {cashKind} from './cash-utils.mjs';
 export const baghdadDay=(date=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
 export const monthStart=()=>baghdadDay().slice(0,8)+'01';
@@ -13,7 +14,27 @@ export function cashPage(data,type='all',offset=0,limit=50){
  if(type==='all')return {...data,rows:data.rows.map(cashVisibleMovement)};
  if(data.count>5000)throw new Error('الحركات كثيرة؛ حدد فترة أقصر لتصفية نوع الحركة كاملة.');
  const rows=data.rows.filter(r=>matchesCashType(r,type));
- return {...data,count:rows.length,rows:rows.slice(offset,offset+limit).map(cashVisibleMovement),offset,limit};
+ return {...data,count:rows.length,matchingTotals:cashMovementTotals(rows),rows:rows.slice(offset,offset+limit).map(cashVisibleMovement),offset,limit};
+}
+// The RPC caps each read at 5,000. Overlap pages and check their boundary
+// before exporting so a changed ledger cannot silently skip or repeat a row.
+export async function readCashLedgerReport(filters,type,readPage){
+ const limit=5000;
+ const first=await readPage({...filters,offset:0,limit});
+ const rows=[...first.rows];
+ const changed=()=>new Error('تغيرت الحركات أثناء تجهيز الكشف. حدّث الحركات وأعد المحاولة.');
+ while(rows.length<first.count){
+  if(rows.length<limit)throw changed();
+  const last=rows.at(-1);
+  const next=await readPage({...filters,offset:rows.length-1,limit});
+  const boundary=next.rows[0];
+  if(next.count!==first.count||next.ownerId!==first.ownerId||next.rows.length<2||
+     boundary.id!==last.id||boundary.ownerBalance!==last.ownerBalance||boundary.balance!==last.balance)throw changed();
+  rows.push(...next.rows.slice(1));
+ }
+ if(rows.length!==first.count||new Set(rows.map(row=>row.id)).size!==rows.length)throw changed();
+ const visible=rows.filter(row=>matchesCashType(row,type)).map(cashVisibleMovement);
+ return {...first,rows:visible,count:visible.length};
 }
 export function statementByType(data,type='all'){
  if(type==='all')return data;

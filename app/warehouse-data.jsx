@@ -5,8 +5,9 @@ import {VALUATION_EVENT,watchStockPriceChanges} from './valuation-events.mjs';
 
 const emptyRows=[];
 
-export async function inventoryCall(action,payload={},requestId=null){
- const {data,error}=await supabase.rpc('solar_inventory',{action,payload,request_id:requestId});
+export async function inventoryCall(action,payload={},requestId=null,signal){
+ const request=supabase.rpc('solar_inventory',{action,payload,request_id:requestId});
+ const {data,error}=await (signal?request.abortSignal(signal):request);
  if(error)throw error;return data;
 }
 export function useInventoryRequest(){

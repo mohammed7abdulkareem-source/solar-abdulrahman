@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLatestLoader,refreshAfterSave} from '../app/data-refresh.mjs';
+import {createLatestLoader,refreshAfterSave,watchWorkspaceRefresh} from '../app/data-refresh.mjs';
 import {fullPaymentAmount} from '../app/payment-amount.mjs';
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 test('concurrent cloud readers share one request, writes invalidate an older snapshot',async()=>{
@@ -12,6 +12,45 @@ test('concurrent cloud readers share one request, writes invalidate an older sna
 test('different users do not share results and a failed refresh can be retried',async()=>{
  let calls=0;const load=createLatestLoader(async uid=>{if(++calls===1)throw Error('offline');return uid;});
  await assert.rejects(load('alice'));assert.equal(await load('bob'),'bob');assert.equal(await load('alice'),'alice');
+});
+test('a requested new snapshot survives a disconnected older read',async()=>{
+ const requests=[];
+ const load=createLatestLoader(()=>{const request=deferred();requests.push(request);return request.promise;});
+ const first=load('seller');
+ const resumed=load('seller',{fresh:true});
+ requests[0].reject(new Error('earlier connection was lost'));
+ await Promise.resolve();
+ assert.equal(requests.length,2);
+ requests[1].resolve(1750);
+ assert.deepEqual(await Promise.all([first,resumed]),[1750,1750]);
+});
+test('a resumed workspace catches up once and drops pending reads on account change',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const browser=new EventTarget(),page=new EventTarget();
+ browser.navigator={onLine:true};page.visibilityState='visible';
+ let calls=0;
+ const watcher=watchWorkspaceRefresh(()=>calls++,browser,page);
+ watcher.subscriptionChanged('SUBSCRIBED');
+ browser.dispatchEvent(new Event('pageshow'));
+ t.mock.timers.tick(250);assert.equal(calls,0);
+ watcher.subscriptionChanged('CHANNEL_ERROR');
+ watcher.subscriptionChanged('SUBSCRIBED');
+ t.mock.timers.tick(250);assert.equal(calls,1);
+ page.visibilityState='hidden';browser.dispatchEvent(new Event('online'));
+ t.mock.timers.tick(250);assert.equal(calls,1);
+ page.visibilityState='visible';browser.navigator.onLine=false;
+ page.dispatchEvent(new Event('visibilitychange'));
+ t.mock.timers.tick(250);assert.equal(calls,1);
+ browser.navigator.onLine=true;
+ browser.dispatchEvent(new Event('online'));page.dispatchEvent(new Event('visibilitychange'));
+ watcher.schedule();
+ t.mock.timers.tick(250);assert.equal(calls,2);
+ browser.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
+ t.mock.timers.tick(250);assert.equal(calls,3);
+ watcher.schedule();
+ watcher.stop();
+ browser.dispatchEvent(new Event('online'));watcher.subscriptionChanged('SUBSCRIBED');
+ t.mock.timers.tick(250);assert.equal(calls,3);
 });
 test('background refresh failure is separate from committed saving',async()=>{
  const d=deferred();let failure;assert.equal(refreshAfterSave(()=>d.promise,e=>failure=e.message),undefined);d.reject(Error('refresh failed'));await new Promise(r=>setImmediate(r));assert.equal(failure,'refresh failed');

@@ -1,7 +1,7 @@
 import {escapeHtml as e} from './supplier-utils.mjs';
 import {formatMoney as money,currencyUnit as unit} from './money-format.mjs';
 import {cashKind} from './cash-utils.mjs';
-import {cashDate,paymentMode,cashTransferDocumentLines} from './cash-movement-utils.mjs';
+import {cashDate,paymentMode,cashTransferDocumentLines,cashNoteChunks} from './cash-movement-utils.mjs';
 
 export const statementDate=value=>value?value.split('-').reverse().join('/'):'—';
 export function cashStatementDetails(r){
@@ -26,8 +26,7 @@ export function cashStatementNotes(r){
  if(r.receiptRestricted)return 'أثر حسابي';
  return [...new Set([r.note,r.transfer?.note,r.transfer_note,r.transfer?.expenseNote,r.expense_note,r.reconciliation?.note].filter(Boolean))].join('\n');
 }
-// Keep long notes complete without making a single PDF row taller than a page.
-export const cashStatementNoteParts=r=>{const chars=Array.from(cashStatementNotes(r)||'—');return Array.from({length:Math.ceil(chars.length/260)},(_,i)=>chars.slice(i*260,(i+1)*260).join(''));};
+export const cashStatementNoteParts=r=>cashNoteChunks(cashStatementNotes(r)||'—');
 export const cashStatementKind=r=>r.receiptRestricted?'أثر حسابي':r.kind==='installation_payout'&&Number(r.current_expenses)===0&&r.current_paid!=null&&Number(r.current_paid)===0?'صرف تنصيب مُلغى — أُعيد للقاصة':r.reconciliation?.mode==='zero'?'تصفير القاصة':cashKind(r.kind);
 export const cashStatementCurrencyName=currency=>currency==='USD'?'الدولار الأمريكي · USD':'الدينار العراقي · IQD';
 export function cashStatementCurrencyTotals(data,currency='all'){

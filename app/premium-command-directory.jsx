@@ -4,11 +4,12 @@ import AppIcon from './app-icons';
 import {sections,sectionGroups} from './section-directory.mjs';
 import {canOpenPage} from './access-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
+import {matchesSectionQuery} from './quick-search-utils.mjs';
 const labels=new Map(sections.flatMap(([,rows])=>rows));
 const quickChoices={installer:['installations'],warehouse:['warehouse','stock','stockMovement'],default:['sale','system','salesHistory','cash','installations','purchase','customers','tahseel','warranty']};
 export default function PremiumCommandDirectory({profile,query='',onNavigate}){
- const [picked,setPicked]=useState('sales'),needle=normalizeSearch(query),groups=sectionGroups.map(g=>({...g,rows:g.ids.filter(id=>canOpenPage(profile,id)&&normalizeSearch(labels.get(id)).includes(needle))})).filter(g=>g.rows.length),active=groups.find(g=>g.id===picked)||groups[0];
- const quick=(quickChoices[profile.user_type]||quickChoices.default).filter(id=>canOpenPage(profile,id)&&normalizeSearch(labels.get(id)).includes(needle)).slice(0,3),count=groups.reduce((n,g)=>n+g.rows.length,0);
+ const [picked,setPicked]=useState('sales'),needle=normalizeSearch(query),groups=sectionGroups.map(g=>({...g,rows:g.ids.filter(id=>canOpenPage(profile,id)&&matchesSectionQuery(id,labels.get(id),needle))})).filter(g=>g.rows.length),active=groups.find(g=>g.id===picked)||groups[0];
+ const quick=(quickChoices[profile.user_type]||quickChoices.default).filter(id=>canOpenPage(profile,id)&&matchesSectionQuery(id,labels.get(id),needle)).slice(0,3),count=groups.reduce((n,g)=>n+g.rows.length,0);
  function go(event,id){event.preventDefault();onNavigate(id);}
  function selectGroup(id){setPicked(id);}
  return <section className="premiumSectionDirectory premiumCommandDirectory" aria-label="مساحة بريميوم"><div className="premiumCommandHero"><div className="premiumHeroCopy"><div className="premiumEdition"><span/> PREMIUM WORKSPACE</div><h2>مساحة عملك،<br/><em>بأسلوب بريميوم.</em></h2><p>كل قسم بمكانه. وخطوتك الجاية أقرب.</p><div className="premiumHeroMeta"><span><b>{String(count).padStart(2,'0')}</b> قسم متاح لك</span><span><b>{String(groups.length).padStart(2,'0')}</b> مسارات عمل</span></div></div><div className="premiumOrbit" aria-hidden="true"><span className="premiumOrbitLine orbitOne"/><span className="premiumOrbitLine orbitTwo"/><span className="premiumOrbSun"/><span className="premiumOrbitDot"/><div>SOLAR<br/><b>PREMIUM</b></div></div></div>

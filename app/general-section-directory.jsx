@@ -5,6 +5,7 @@ import {sections,sectionGroups} from './section-directory.mjs';
 import {orderedSections} from './section-layout-utils.mjs';
 import {canOpenPage} from './access-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
+import {matchesSectionQuery} from './quick-search-utils.mjs';
 
 const labels=new Map(sections.flatMap(([,rows])=>rows));
 const tones={sale:'blue',system:'teal',salesHistory:'indigo',deletionRequests:'rose',customerCreate:'sky',customerPayment:'emerald',systemPayment:'teal',customerDebts:'amber',customerStatement:'cyan',customers:'violet',purchase:'blue',suppliers:'violet',supplierPayment:'amber',supplierStatement:'cyan',supplierBalances:'indigo',products:'sky',stock:'teal',stockMovement:'blue',warehouse:'amber',installations:'violet',brands:'rose',cash:'emerald',capital:'indigo',cashTransfers:'cyan',profit:'teal',paymentHistory:'blue',exchangeRate:'amber',tahseel:'amber',warranty:'teal',users:'violet',userActivity:'blue',operationControl:'rose',updates:'slate'};
@@ -14,7 +15,7 @@ const tones={sale:'blue',system:'teal',salesHistory:'indigo',deletionRequests:'r
 export default function GeneralSectionDirectory({profile,order=[],query='',onNavigate,compact=false,page='home'}){
  const prefix='general-'+useId().replace(/:/g,''),needle=normalizeSearch(query);
  const groups=sectionGroups.map(group=>({...group,rows:orderedSections(group.ids.map(id=>[id,labels.get(id)]).filter(([id])=>canOpenPage(profile,id)),group.fixedOrder?[]:order)
-  .filter(([,label])=>!needle||normalizeSearch(label+' '+group.title).includes(needle))})).filter(group=>group.rows.length);
+  .filter(([id,label])=>normalizeSearch(group.title).includes(needle)||matchesSectionQuery(id,label,needle))})).filter(group=>group.rows.length);
  const total=groups.reduce((sum,group)=>sum+group.rows.length,0);
  function go(event,id){if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();onNavigate(id);}
  function jump(event,id){event.preventDefault();document.getElementById(prefix+'-'+id)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}

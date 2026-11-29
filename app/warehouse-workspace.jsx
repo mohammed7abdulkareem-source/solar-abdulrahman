@@ -4,6 +4,7 @@ import AppIcon from './app-icons';
 import {materialQuantity} from './material-movement-utils.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import WarehouseQueueRow,{QueueStates} from './warehouse-queue-row';
+import {beginWarehouseQueueRead} from './warehouse-queue-read.mjs';
 import WarehouseReceiptActions from './warehouse-receipt-actions';
 import './warehouse-queue.css';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -15,6 +16,7 @@ import {WarehouseAlerts} from './notification-center';
 import {supabase} from './supabase';
 import {downloadPdf} from './pdf-share.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
+import {recordPage} from './record-browser-utils.mjs';
 import {quantity,filteredStock,warehouseDate,quantityDocument} from './warehouse-utils.mjs';
 
 function useStock(){const [rows,setRows]=useState([]),[error,setError]=useState(''),[loading,setLoading]=useState(true);const refresh=useCallback(async()=>{setLoading(true);const {data,error}=await supabase.rpc('solar_stock_quantities');setError(error?'تعذر تحميل أرصدة المواد. أعد المحاولة.':'');if(!error)setRows(data||[]);setLoading(false)},[]);useEffect(()=>{refresh()},[refresh]);return {rows,error,loading,refresh};}
@@ -49,24 +51,28 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
   if(canPrepare&&stock.pendingTransferCount>0&&result.statusCounts?.pending===0)setPane('transfers');
  },[stock.ready,stock.pendingTransferCount,loadedScope,scope,error,canPrepare,result.statusCounts]);
  function choosePane(value){queueSeeded.current=true;setPane(value);}
- const loadId=useRef(0);
- const load=useCallback(async()=>{
+ const loadId=useRef(0),readSlot=useRef(null);
+ const load=useCallback(async({background=false}={})=>{
+  const request=beginWarehouseQueueRead(readSlot,{background});
+  if(!request)return;
   const id=++loadId.current;setLoading(true);
   try{
-   const data=await inventoryCall('orders',{warehouseId:stock.warehouseId?Number(stock.warehouseId):null,search,state,offset});
+   const data=await inventoryCall('orders',{warehouseId:stock.warehouseId?Number(stock.warehouseId):null,search,state,offset},null,request.signal);
    if(id!==loadId.current)return;
    if(!Array.isArray(data?.rows))throw new Error('تعذّر قراءة قائمة التجهيز.');
+   const page=recordPage(offset,data.count);
+   if(page.offset<offset){setOffset(page.offset);return;}
    setError('');setResult(data);setLoadedScope(scope);
   }catch{if(id===loadId.current){setError('تعذر تحميل فواتير التجهيز. أعد المحاولة.');setLoadedScope(null);}}
-  finally{if(id===loadId.current)setLoading(false);}
+  finally{request.finish();if(id===loadId.current)setLoading(false);}
  },[search,state,offset,stock.warehouseId,scope]);
  useEffect(()=>{setOffset(0)},[stock.warehouseId]);
  useEffect(()=>{
   load();
-  const refresh=()=>{if(document.visibilityState==='visible'&&!actionLock.current)load();};
+  const refresh=()=>{if(document.visibilityState==='visible'&&!actionLock.current)load({background:true});};
   window.addEventListener('solar-notification',refresh);window.addEventListener('focus',refresh);
   const timer=setInterval(refresh,10000);
-  return()=>{++loadId.current;window.removeEventListener('solar-notification',refresh);window.removeEventListener('focus',refresh);clearInterval(timer);};
+  return()=>{++loadId.current;readSlot.current?.abort();window.removeEventListener('solar-notification',refresh);window.removeEventListener('focus',refresh);clearInterval(timer);};
  },[load]);
  async function action(row,action,lines=null,note=row.note||''){
   if(actionLock.current)return;

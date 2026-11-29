@@ -19,12 +19,34 @@ export function scopedSearchResults(profile,category,response){
  }
  return visible;
 }
+const sectionAliases={
+ cash:'القاصة القاصات',
+ cashTransfers:'تحويل القاصة تحويلات القاصات',
+ stock:'المخزن المخازن أرصدة المواد',
+ stockMovement:'حركة المخزون',
+ warehouse:'تجهيز المخازن',
+ customers:'دليل الزبائن زبون',
+ customerCreate:'إضافة عميل جديد',
+ customerStatement:'كشف حساب زبون',
+ customerDebts:'ديون الزبائن',
+ salesHistory:'فواتير البيع وصولات البيع',
+ installations:'تركيب المنظومات'
+};
+export function matchesSectionQuery(id,label,query){
+ const text=normalizeSearch(label+' '+(sectionAliases[id]||''));
+ return normalizeSearch(query).split(/\s+/).filter(Boolean).every(word=>text.includes(word));
+}
 export function searchSections(sections,profile,query){
- const words=normalizeSearch(query).split(/\s+/).filter(Boolean);
- if(!words.length)return [];
- return sections.flatMap(([,rows])=>rows).filter(([id,label])=>canOpenPage(profile,id)&&words.every(w=>normalizeSearch(label).includes(w)));
+ if(!normalizeSearch(query))return [];
+ return sections.flatMap(([,rows])=>rows).filter(([id,label])=>canOpenPage(profile,id)&&matchesSectionQuery(id,label,query));
+}
+export function searchBalanceAmount(balance){
+ if(typeof balance!=='number'&&(typeof balance!=='string'||!balance.trim()))return null;
+ const amount=Number(balance);
+ return Number.isFinite(amount)?amount:null;
 }
 export function balanceCaption(balance,supplier=false){
- const n=Number(balance||0);
+ const n=searchBalanceAmount(balance);
+ if(n===null)return 'الرصيد غير متاح';
  return n===0?'الحساب مسدد':supplier?(n>0?'مستحق للمورد':'رصيدنا عند المورد'):(n>0?'مطلوب من الزبون':'رصيد للزبون');
 }

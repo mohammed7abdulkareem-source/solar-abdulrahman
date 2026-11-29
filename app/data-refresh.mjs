@@ -7,8 +7,49 @@ export function createLatestLoader(read){
   if(!job){job={revision:0,promise:null};jobs.set(key,job);}
   if(fresh)job.revision++;
   if(job.promise)return job.promise;
-  job.promise=(async()=>{for(;;){const revision=job.revision,result=await read(key);if(revision===job.revision)return result;}})().finally(()=>{if(jobs.get(key)===job)jobs.delete(key);});
+  job.promise=(async()=>{
+   for(;;){
+    const revision=job.revision;
+    try{
+     const result=await read(key);
+     if(revision===job.revision)return result;
+    }catch(error){
+     if(revision===job.revision)throw error;
+    }
+   }
+  })().finally(()=>{if(jobs.get(key)===job)jobs.delete(key);});
   return job.promise;
+ };
+}
+
+// Postgres changes missed while disconnected are not replayed on rejoin.
+export function watchWorkspaceRefresh(refresh,browser=window,page=document,delay=250){
+ let timer,stopped=false,receivedChannelStatus=false;
+ function schedule(){
+  if(stopped)return;
+  clearTimeout(timer);
+  timer=setTimeout(refresh,delay);
+ }
+ function resume(){
+  if(page.visibilityState==='visible'&&browser.navigator.onLine!==false)schedule();
+ }
+ function onPageShow(event){if(event.persisted)resume();}
+ browser.addEventListener('online',resume);
+ browser.addEventListener('pageshow',onPageShow);
+ page.addEventListener('visibilitychange',resume);
+ return {
+  schedule,
+  subscriptionChanged(status){
+   if(receivedChannelStatus&&status==='SUBSCRIBED')resume();
+   receivedChannelStatus=true;
+  },
+  stop(){
+   stopped=true;
+   clearTimeout(timer);
+   browser.removeEventListener('online',resume);
+   browser.removeEventListener('pageshow',onPageShow);
+   page.removeEventListener('visibilitychange',resume);
+  }
  };
 }
 // Saving is confirmed by the protected RPC; refreshing other sections must not

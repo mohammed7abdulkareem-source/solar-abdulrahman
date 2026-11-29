@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {searchCategories,searchSections,balanceCaption} from '../app/quick-search-utils.mjs';
+import {searchCategories,searchSections,balanceCaption,searchBalanceAmount} from '../app/quick-search-utils.mjs';
 
 test('quick search categories follow live role capabilities even with stale administrator flags',()=>{
  const p={active:true,user_type:'admin_staff',is_admin:false,permissions:{cash:true}};
@@ -42,4 +42,21 @@ test('supplier search filters protected records while retaining an unprotected n
  const reply={suppliers:[{id:1,name:'عبدالرحمن',admin_only:true},{id:2,name:'عبدالرحمن'}]};
  assert.deepEqual(scopedSearchResults(staff,'suppliers',reply).suppliers,[reply.suppliers[1]]);
  assert.deepEqual(scopedSearchResults({...staff,is_admin:true},'suppliers',reply).suppliers,reply.suppliers);
+});
+
+test('familiar Iraqi terms find only accessible destinations',()=>{
+ const groups=[['أقسام',[['cash','الصندوق'],['customers','العملاء'],['stock','المخزون']]]];
+ const admin={active:true,is_admin:true,user_type:'admin_staff'};
+ assert.deepEqual(searchSections(groups,admin,'قاصة'),[['cash','الصندوق']]);
+ assert.deepEqual(searchSections(groups,admin,'زبائن'),[['customers','العملاء']]);
+ assert.deepEqual(searchSections(groups,admin,'مخازن'),[['stock','المخزون']]);
+ assert.deepEqual(searchSections(groups,{active:true,user_type:'installer'},'قاصة'),[]);
+});
+test('an unavailable balance is distinguishable from a settled account',()=>{
+ for(const value of [null,undefined,'','  ','bad',Infinity]){
+  assert.equal(searchBalanceAmount(value),null);
+  assert.equal(balanceCaption(value),'الرصيد غير متاح');
+ }
+ assert.equal(searchBalanceAmount('0'),0);
+ assert.equal(balanceCaption('0'),'الحساب مسدد');
 });

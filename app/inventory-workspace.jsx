@@ -100,22 +100,40 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,init
 }
 function TransferForm({onSaved}){
  const inventory=useWarehouseInventory(),send=useInventoryRequest(),[dest,setDest]=useState(''),[items,setItems]=useState([]),[query,setQuery]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const source=useRef('');
+ const source=useRef(''),sending=useRef(false);
+ const [retryPayload,setRetryPayload]=useState(null);
+ const locked=busy||!!retryPayload;
  useEffect(()=>{if(source.current===inventory.warehouseId)return;source.current=inventory.warehouseId;setItems([]);setQuery('');setDest('');setError('');},[inventory.warehouseId]);
  const sourceOptions=inventory.warehouses.filter(w=>inventory.warehouses.some(d=>routeAllowed(inventory,w.id,d.id)));
  useEffect(()=>{if(inventory.ready&&sourceOptions.length&&!sourceOptions.some(w=>String(w.id)===inventory.warehouseId))inventory.setWarehouse(String(sourceOptions[0].id));},[inventory.ready,inventory.warehouseId,sourceOptions.map(w=>w.id).join(','),inventory.setWarehouse]);
  const options=filteredStock(inventory.products,query,'','',true).filter(p=>!items.some(i=>i.id===p.id));
- async function submit(ev){ev.preventDefault();if(busy)return;setError('');if(!inventory.ready||!dest||!routeAllowed(inventory,inventory.warehouseId,dest)||!items.length){setError('اختر المخزنين وأضف مواد النقل');return;}
-  if(items.some(i=>!Number.isFinite(Number(i.qty))||Number(i.qty)<=0||Number(i.qty)>Number(i.available))){setError('راجع الكميات؛ النقل يكون من المتوفر في مخزن المصدر');return;}
-  setBusy(true);try{await send('transfer',{fromId:Number(inventory.warehouseId),toId:Number(dest),note,items:items.map(i=>({productId:i.id,qty:Number(i.qty),revision:Number(i.revision)}))});onSaved();}catch(e){setError(e.message||'تعذر تأكيد النقل. أعد الحفظ بنفس البيانات.');}finally{setBusy(false);}
+ const stockById=useMemo(()=>new Map(inventory.products.map(product=>[product.id,product])),[inventory.products]);
+ const lines=items.map(item=>({...item,stock:stockById.get(item.id)}));
+ async function submit(ev){
+  ev.preventDefault();
+  if(sending.current)return;
+  let payload=retryPayload;
+  if(!payload){
+   if(!inventory.ready||!dest||!routeAllowed(inventory,inventory.warehouseId,dest)||!lines.length){setError('اختر المخزنين وأضف مواد النقل');return;}
+   if(lines.some(({qty,stock})=>!stock||!Number.isFinite(Number(qty))||Number(qty)<=0||Number(qty)>Number(stock.qty))){setError('راجع كميات الطلب حسب المتوفر الآن في مخزن المصدر.');return;}
+   payload={fromId:Number(inventory.warehouseId),toId:Number(dest),note,items:lines.map(({id,qty,stock})=>({productId:id,qty:Number(qty),revision:Number(stock.stockRevision)}))};
+  }
+  sending.current=true;setBusy(true);setError('');
+  try{await send('transfer',payload);}
+  catch(e){
+   if(e.code){setRetryPayload(null);setError(e.message||'تعذر إرسال طلب النقل.');}
+   else{setRetryPayload(payload);setError('لم يصل تأكيد إرسال الطلب. أعد تأكيد نفس الطلب للتحقق من وصوله.');}
+   return;
+  }finally{sending.current=false;setBusy(false);}
+  setRetryPayload(null);onSaved();
  }
- return <form className="inventoryCard inventoryTransfer" onSubmit={submit}><div className="inventorySectionTitle"><AppIcon name="exchange" size={22}/><h3>نقل بين المخازن</h3></div><div className="inventoryPair"><WarehouseField inventory={{...inventory,warehouses:sourceOptions}} disabled={busy} label="من مخزن"/><label>إلى مخزن<select aria-label="إلى مخزن" required value={dest} disabled={busy} onChange={ev=>setDest(ev.target.value)}><option value="">اختر مخزن الاستلام</option>{inventory.warehouses.filter(w=>routeAllowed(inventory,inventory.warehouseId,w.id)).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label></div>
+ return <form className="inventoryCard inventoryTransfer" onSubmit={submit}><div className="inventorySectionTitle"><AppIcon name="exchange" size={22}/><h3>نقل بين المخازن</h3></div><div className="inventoryPair"><WarehouseField inventory={{...inventory,warehouses:sourceOptions}} disabled={locked} label="من مخزن"/><label>إلى مخزن<select aria-label="إلى مخزن" required value={dest} disabled={locked} onChange={ev=>setDest(ev.target.value)}><option value="">اختر مخزن الاستلام</option>{inventory.warehouses.filter(w=>routeAllowed(inventory,inventory.warehouseId,w.id)).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label></div>
   <p className="inventoryHint">يُرسل الطلب لمسؤول مخزن المصدر. تُحجز الكميات الآن وتُضاف للوجهة بعد تأكيد التجهيز، بنفس الكلفة المثبّتة.</p>
-  <label>إضافة مواد<input aria-label="بحث مواد النقل" placeholder="ابحث عن مادة متوفرة…" value={query} disabled={busy||inventory.loading} onChange={ev=>setQuery(ev.target.value)}/></label>
-  <div className="inventoryPickList">{options.slice(0,query?25:8).map(p=><button key={p.id} type="button" disabled={busy} onClick={()=>{setItems(v=>[...v,{...p,available:p.qty,revision:p.stockRevision,qty:''}]);setQuery('');}}><span><b>{p.name}</b><small>{p.code} · {p.brand}</small></span><span>{quantity(p.qty)} متاح <AppIcon name="add" size={17}/></span></button>)}{!options.length&&!inventory.loading&&<p>لا توجد مواد أخرى متوفرة في المصدر.</p>}</div>
-  {items.map(i=><div className="inventoryTransferLine" key={i.id}><div><b>{i.name}</b><small>المتوفر: {quantity(i.available)}</small></div><label>الكمية<input aria-label={'كمية نقل '+i.name} required type="number" inputMode="decimal" min="0.001" max={i.available} step="0.001" disabled={busy} value={i.qty} onChange={ev=>setItems(v=>v.map(row=>row.id===i.id?{...row,qty:ev.target.value}:row))}/></label><button type="button" aria-label={'إزالة '+i.name} disabled={busy} onClick={()=>setItems(v=>v.filter(row=>row.id!==i.id))}><AppIcon name="close" size={18}/></button></div>)}
-  <label>ملاحظة النقل · اختياري<textarea aria-label="ملاحظة النقل" value={note} maxLength={2000} disabled={busy} onChange={ev=>setNote(ev.target.value)}/></label>{error&&<p role="alert" className="workflowError">{error}</p>}
-  <div className="inventoryFormActions"><button type="button" disabled={busy} onClick={()=>{inventory.refresh();setItems([]);}}>تحديث الكميات</button><button type="submit" className="inventoryPrimary" disabled={busy||!inventory.ready||!items.length||!dest}>{busy?'جاري إرسال الطلب…':'إرسال طلب النقل للتجهيز'}</button></div>
+  <label>إضافة مواد<input aria-label="بحث مواد النقل" placeholder="ابحث عن مادة متوفرة…" value={query} disabled={locked||!inventory.ready} onChange={ev=>setQuery(ev.target.value)}/></label>
+  <div className="inventoryPickList">{options.slice(0,query?25:8).map(p=><button key={p.id} type="button" disabled={locked||!inventory.ready} onClick={()=>{setItems(v=>v.some(i=>i.id===p.id)?v:[...v,{id:p.id,name:p.name,qty:''}]);setQuery('');}}><span><b>{p.name}</b><small>{p.code} · {p.brand}</small></span><span>{materialQuantity(p.qty)} متاح <AppIcon name="add" size={17}/></span></button>)}{!options.length&&!inventory.loading&&<p>لا توجد مواد أخرى متوفرة في المصدر.</p>}</div>
+  {lines.map(i=><div className="inventoryTransferLine" key={i.id}><div><b>{i.name}</b><small>المتوفر: {inventory.ready?materialQuantity(i.stock?.qty??0):'…'}</small>{inventory.ready&&Number(i.qty)>Number(i.stock?.qty??0)&&<small className="workflowError">الكمية المطلوبة تتجاوز المتوفر.</small>}</div><label>الكمية<input aria-label={'كمية نقل '+i.name} required type="number" inputMode="decimal" min="0.001" max={inventory.ready?i.stock?.qty??0:undefined} step="0.001" disabled={locked} value={i.qty} onChange={ev=>setItems(v=>v.map(row=>row.id===i.id?{...row,qty:ev.target.value}:row))}/></label><button type="button" aria-label={'إزالة '+i.name} disabled={locked} onClick={()=>setItems(v=>v.filter(row=>row.id!==i.id))}><AppIcon name="close" size={18}/></button></div>)}
+  <label>ملاحظة النقل · اختياري<textarea aria-label="ملاحظة النقل" value={note} maxLength={2000} disabled={locked} onChange={ev=>setNote(ev.target.value)}/></label>{error&&<p role="alert" className="workflowError">{error}</p>}
+  <div className="inventoryFormActions"><button type="button" disabled={locked||inventory.loading} onClick={()=>{setError('');inventory.refresh();}}>تحديث الكميات</button><button type="submit" className="inventoryPrimary" disabled={busy||(!retryPayload&&(!inventory.ready||!items.length||!dest))}>{busy?'جاري إرسال الطلب…':retryPayload?'إعادة تأكيد نفس الطلب':'إرسال طلب النقل للتجهيز'}</button></div>
  </form>;
 }
 function TransferHistory({showCost,admin,a4,onChanged,initialTransferId=''}){
