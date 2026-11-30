@@ -5,7 +5,7 @@ import ReportActions from './report-actions';
 import {inventoryCall} from './warehouse-data';
 import {normalizeSearch} from './party-search-utils.mjs';
 import {materialQuantity as quantity,materialVisibleTotals} from './material-movement-utils.mjs';
-import {escapeHtml,movementDocument,movementLabel,warehouseDate} from './warehouse-utils.mjs';
+import {escapeHtml,movementDocument,inboundMovementCaption,movementLabel,warehouseDate} from './warehouse-utils.mjs';
 
 export default function MovementReportResults({mode,filters,a4,onEdit}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0),[page,setPage]=useState(0);
@@ -27,7 +27,7 @@ export default function MovementReportResults({mode,filters,a4,onEdit}){
   const words=normalizeSearch(filters.query).replace(/#/g,'').split(/\s+/).filter(Boolean);
   return data.filter(r=>{
    if(filters.direction==='in'&&!(Number(r.inQty)>0)||filters.direction==='out'&&!(Number(r.outQty)>0))return false;
-   const text=normalizeSearch([r.name,r.brand,r.category,r.warehouseName,r.receiptNo,r.party,r.note,movementLabel[r.kind]].filter(Boolean).join(' '));
+   const text=normalizeSearch([r.name,r.brand,r.category,r.warehouseName,r.receiptNo,r.party,r.note,inboundMovementCaption(r),movementLabel[r.kind]].filter(Boolean).join(' '));
    return words.every(word=>text.includes(word));
   });
  },[data,filters]);
@@ -58,7 +58,7 @@ export default function MovementReportResults({mode,filters,a4,onEdit}){
     {!shown.length?<div className="movementEmpty" role="status"><AppIcon name="search"/><b>لا توجد حركات مطابقة لمعايير الكشف</b></div>:
      <div className="movementTable"><div className="movementTableHead"><span>المادة / المخزن</span><span>المستند / التاريخ</span><span>دخول</span><span>خروج</span><span>رصيد المخزن بعد الحركة</span></div>
       {visible.map(r=><article className="movementEntry" key={r.id} data-movement-id={r.id} data-product-id={r.productId}>
-       <div className="movementMaterial"><b dir="auto">{r.name}</b><small>{[r.warehouseName,r.brand,r.category].filter(Boolean).join(' · ')}</small>{r.party&&<span>{r.party}</span>}</div>
+       <div className="movementMaterial"><b dir="auto">{r.name}</b><small>{[r.warehouseName,r.brand,r.category].filter(Boolean).join(' · ')}</small>{r.party&&<span>{r.party}</span>}{r.inboundMode&&<small>{inboundMovementCaption(r)}</small>}</div>
        <div className="movementDoc"><span className={'movementBadge '+(r.kind==='stock_adjustment'?'adjust':Number(r.inQty)>0?'in':'out')}>{movementLabel[r.kind]||r.kind}{r.receiptNo!=null&&<bdi> #{r.receiptNo}</bdi>}</span><time dateTime={r.date}>{warehouseDate(r.date)}</time></div>
        <div className="movementAmount"><small>دخول</small><b>{quantity(r.inQty)}</b></div><div className="movementAmount"><small>خروج</small><b>{quantity(r.outQty)}</b></div>
        <div className="movementAmount movementBalance"><small>رصيد المخزن بعد الحركة</small><b>{quantity(r.balance)}</b></div>

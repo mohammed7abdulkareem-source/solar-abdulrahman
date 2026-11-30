@@ -103,7 +103,7 @@ insert into suppliers(id,name) values(-351001,'Transfer Book Supplier');
 do $$declare r jsonb;request uuid:=gen_random_uuid();main bigint:=solar_private.primary_warehouse();secondary bigint;begin
  select id into secondary from solar_private.warehouses where code='SAYADA';
  r:=public.solar_inventory('transfer',request,jsonb_build_object('fromId',main,'toId',secondary,'items',jsonb_build_array(jsonb_build_object('productId',-351001,'qty',2,'revision',(select revision from solar_private.warehouse_stocks where warehouse_id=main and product_id=-351001)))));
- perform public.solar_invoice_save(gen_random_uuid(),jsonb_build_object('kind','purchase','warehouseId',main,'party','Transfer Book Supplier','partyId',-351001,'mode','credit','marketRate',1660,'accountRevision',(select currency_revision from suppliers where id=-351001),'items','[{"id":-351001,"qty":10,"price":200}]'::jsonb));
+ perform public.solar_invoice_save(gen_random_uuid(),jsonb_build_object('kind','purchase','warehouseId',main,'directInbound',true,'party','Transfer Book Supplier','partyId',-351001,'mode','credit','marketRate',1660,'accountRevision',(select currency_revision from suppliers where id=-351001),'items','[{"id":-351001,"qty":10,"price":200}]'::jsonb));
  if abs((select cost from products where id=-351001)-133.333333)>0.000001 or(select qty from products where id=-351001)<>30 then raise exception 'reservation changed company weighted costing';end if;
  if(select (items->0->>'unitCost')::numeric from solar_private.stock_transfers where id=request)<>100 then raise exception 'later purchase changed frozen transfer cost';end if;
  perform public.solar_inventory('prepare_transfer',gen_random_uuid(),jsonb_build_object('id',request,'expectedRevision',0));

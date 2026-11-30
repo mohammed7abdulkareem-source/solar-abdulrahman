@@ -23,7 +23,7 @@ begin
  request:=jsonb_build_object('search',marker,'state','resolved');
  page_one:=public.solar_inventory('transfer_queue',null,request);
  page_two:=public.solar_inventory('transfer_queue',null,request||'{"offset":30}'::jsonb);
- if (page_one->'statusCounts')<>'{"all":44,"pending":11,"resolved":33,"posted":11,"cancelled":11,"reversed":11}'::jsonb
+ if (page_one->'statusCounts')<>'{"all":44,"pending":11,"resolved":33,"awaiting_receipt":0,"posted":11,"cancelled":11,"reversed":11}'::jsonb
  or (page_one->>'count')::integer<>33 or jsonb_array_length(page_one->'rows')<>30 or jsonb_array_length(page_two->'rows')<>3 then
   raise exception 'Incorrect scoped counts or pagination for resolved transfers';
  end if;

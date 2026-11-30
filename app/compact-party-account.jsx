@@ -14,6 +14,7 @@ import {compactPeriod,compactStatementBody,compactMovementBody,partyInitials,par
 import {supplierDocument,escapeHtml} from './supplier-utils.mjs';
 import './customer-account-detail.css';
 import PartyStatementTable from './party-statement-table';
+import usePurchaseInbound from './use-purchase-inbound';
 
 function CustomerAccountHeader({account, status, showStatementBalance}) {
  const raw = account.balance;
@@ -63,7 +64,10 @@ export default function CompactPartyAccount({account,a4,onBack,onRefresh,onEdit,
   }
  },[supplier,view,selected,detail,detailOrigin]);
  const selectedPurchase=detail?.currentOriginal&&purchaseVersion==='current'?detail.currentOriginal:detail?.original;
- const movementDocument=detail&&supplier&&selectedPurchase?{...supplierDocument(selectedPurchase),...(detail.currentOriginal?{subtitle:purchaseVersion==='current'?'النسخة الحالية للوصل بعد التصحيح':'نسخة الحركة الأصلية قبل التصحيح'}:{})}:detail?{title:'تفاصيل حركة حساب',body:compactMovementBody(account,detail),total:money(detail.amount,currency)+' '+unit(currency),subtitle:account.name}:null;
+ const currentPurchase=view==='detail'&&supplier&&selectedPurchase?.kind==='purchase'&&(!detail?.currentOriginal||purchaseVersion==='current');
+ const purchaseStatus=usePurchaseInbound(currentPurchase?[selectedPurchase.id]:[],account.id);
+ const inboundReceipt=currentPurchase?purchaseStatus.get(selectedPurchase.id):null;
+ const movementDocument=detail&&supplier&&selectedPurchase?{...supplierDocument(currentPurchase?{...selectedPurchase,inboundReceipt}:selectedPurchase),...(detail.currentOriginal?{subtitle:purchaseVersion==='current'?'النسخة الحالية للوصل بعد التصحيح':'نسخة الحركة الأصلية قبل التصحيح'}:{})}:detail?{title:'تفاصيل حركة حساب',body:compactMovementBody(account,detail),total:money(detail.amount,currency)+' '+unit(currency),subtitle:account.name}:null;
  const statementHtml=a4('كشف حساب '+(supplier?'مورد':'عميل'),compactStatementBody(account,period,from,to,reportFilters),'',escapeHtml(account.name));
  const exportTitle=invoiceView?(supplier?'مشتريات المورد':'مبيعات العميل'):category==='payments'?'كشف التسديدات':'كشف حساب '+(supplier?'مورد':'عميل');
  const movementHtml=invoiceView?a4(exportTitle,groupedInvoicesBody(account,period,from,to,invoiceData.documents,reportFilters),'',escapeHtml(account.name)):a4(exportTitle,compactStatementBody(account,period,from,to,reportFilters),'',escapeHtml(account.name));
@@ -140,7 +144,7 @@ export default function CompactPartyAccount({account,a4,onBack,onRefresh,onEdit,
    {onMovementEdit&&!detail.receiptRestricted&&canEditMovement?.(detail)&&<div className="miniEditActions"><button type="button" onClick={()=>onMovementEdit(detail,'update')}><AppIcon name="edit" size={17}/>{detail.currentOriginal?'تعديل الوصل الحالي':'تعديل الحركة'}</button>{canDeletePayment&&detail.category!=='invoices'&&<button type="button" className="danger" onClick={()=>onMovementEdit(detail,'delete')}><AppIcon name="trash" size={17}/>حذف التسديد</button>}</div>}
    <div className="miniBalanceAfter"><span>الرصيد بعد الحركة · {partyBalanceMeaning(account.type,detail.balance)}</span><strong>{money(detail.balance,currency)} {unit(currency)}</strong></div><p className="miniAccountMeaning">{partyBalanceLegend(account.type)}</p>
    {supplier&&detail.currentOriginal&&<section className="miniReportScope" aria-label="نسخ وصل الشراء"><p>حركة الحساب أعلاه محفوظة بقيمتها الأصلية. اختر نسخة الوصل للمعاينة أو الحفظ.</p><div className="miniSegments"><button type="button" aria-pressed={purchaseVersion==='original'} onClick={()=>setPurchaseVersion('original')}>نسخة الحركة الأصلية</button><button type="button" aria-pressed={purchaseVersion==='current'} onClick={()=>setPurchaseVersion('current')}>نسخة الوصل الحالية</button></div></section>}
-   {supplier?<ReportActions enabled html={a4(movementDocument.title,movementDocument.body,movementDocument.total,movementDocument.subtitle)} filename={'حركة-'+account.name+'-'+(detail.receiptNo||detail.id)}/>:<CustomerMovementDocument key={account.id+':'+detail.id+':'+documentRevision+':'+account.token} account={account} movementId={detail.id} a4={a4}/>}
+   {supplier?<ReportActions enabled={inboundReceipt?.status!=='loading'} disabledNotice="جاري تحميل حالة استلام المخزن…" html={a4(movementDocument.title,movementDocument.body,movementDocument.total,movementDocument.subtitle)} filename={'حركة-'+account.name+'-'+(detail.receiptNo||detail.id)}/>:<CustomerMovementDocument key={account.id+':'+detail.id+':'+documentRevision+':'+account.token} account={account} movementId={detail.id} a4={a4}/>}
   </>}
   {view==='overview'&&(onPayment||onSale)&&<div className="miniNewActions">{onPayment&&<button type="button" className="miniPrimary" onClick={onPayment}><AppIcon name="add" size={17}/>تسديد جديد</button>}{onSale&&<button type="button" className="miniSecondary" onClick={onSale}><AppIcon name={supplier?'truck':'receipt'} size={17}/>{supplier?'شراء جديد':'بيع جديد'}</button>}</div>}
  </section>;

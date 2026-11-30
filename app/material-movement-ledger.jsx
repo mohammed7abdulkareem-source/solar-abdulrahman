@@ -76,7 +76,7 @@ export default function MaterialMovementLedger({inventory,profile,a4}){
        {expanded&&<tr className="mlExpandedRow" data-movement-detail={r.id} id={detailsId}><td colSpan={data.withPrices?7:6}><div className="mlExpandedContent">
         <div><span>{presentation.partyLabel}</span><b dir="auto">{r.party||'غير مسجل'}</b></div><div><span>المخزن</span><b>{r.warehouseName}</b></div><div><span>المستخدم</span><b>{r.createdByName||'غير مسجل'}</b></div>
         {presentation.preparationApplicable&&<><div><span>{presentation.preparerLabel}</span><b>{r.preparedByName||'لم يُسجّل تجهيز'}</b></div><div><span>حالة التجهيز</span><b>{presentation.preparationLabel}</b></div>{r.preparedAt&&<div><span>وقت التجهيز</span><b>{movementTime(r.preparedAt)}</b></div>}</>}
-        {r.executedByName&&r.executedByName!==r.createdByName&&<div><span>منفّذ الحركة</span><b>{r.executedByName}</b></div>}{price&&<div><span>{price.label}</span><b>مبلغ الفقرة: {price.total}</b></div>}
+        {presentation.receiving?<div><span>استلام المواد</span><b>{presentation.receiving}</b></div>:r.executedByName&&r.executedByName!==r.createdByName&&<div><span>منفّذ الحركة</span><b>{r.executedByName}</b></div>}{price&&<div><span>{price.label}</span><b>مبلغ الفقرة: {price.total}</b></div>}
         {presentation.stockNote&&<p className="mlExpandedStockNote">{presentation.stockNote}</p>}{r.note&&<p><b>البيان: </b>{r.note}</p>}
        </div></td></tr>}
       </Fragment>;})}{!visible.length&&<tr><td className="mlTableEmpty" colSpan={data.withPrices?7:6}>لا توجد حركة مطابقة ضمن الفترة والبحث.</td></tr>}</tbody>
@@ -93,7 +93,7 @@ export default function MaterialMovementLedger({inventory,profile,a4}){
     <div className="mlWarehouseGrid">{data.warehouses.map(w=><article key={w.id}><h3><AppIcon name="package" size={17}/>{w.name}</h3><div><span>الرصيد قبل أول حركة<b>{w.beforeFirst==null?'—':quantity(w.beforeFirst)}</b></span><span className="mlPeriodIn">الدخول خلال الفترة<b>{quantity(w.inQty)}</b></span><span className="mlPeriodOut">الخروج خلال الفترة<b>{quantity(w.outQty)}</b></span><span>الرصيد بعد آخر حركة<b>{w.afterLast==null?'—':quantity(w.afterLast)}</b></span><span className="mlCurrentStock">المتاح حاليًا<b>{quantity(w.currentQty)}</b></span></div></article>)}</div>
     {data.scope==='own'&&<p className="mlHint">تظهر وصولاتك المسموحة فقط؛ الرصيد المخزني يحتسب كامل حركات المخزن حتى لو كانت لمستخدم آخر.</p>}
     {(totals.reservedOut>0||totals.reservationReleased>0)&&<p className="mlReservationSummary">الحجز ضمن الخروج الظاهر: <bdi>{quantity(totals.reservedOut)}</bdi> · إلغاء الحجز ضمن الدخول: <bdi>{quantity(totals.reservationReleased)}</bdi>. هذه تغييرات في المتاح، وقد تسبق التسليم الفعلي.</p>}
-    <p className="mlHint">{data.withPrices?'الأسعار بالدينار كما ثُبّتت في المستند. سعر مادة المنظومة لا يُخمّن من السعر الإجمالي.':'الكشف الحالي بدون أسعار.'} ملف PDF يشمل جميع نتائج البحث. حجز النقل يقلل المتاح من المصدر؛ الدخول للوجهة يُسجّل بعد اعتماد التجهيز.</p>
+    <p className="mlHint">{data.withPrices?'الأسعار بالدينار كما ثُبّتت في المستند. سعر مادة المنظومة لا يُخمّن من السعر الإجمالي.':'الكشف الحالي بدون أسعار.'} ملف PDF يشمل جميع نتائج البحث. حجز النقل يقلّل المتاح من المصدر. يظهر دخول المخزن الرئيسي عند تأكيد الاستلام أو تسجيل دخول مباشر.</p>
    </div></details>
   </>}</div>}
  </section>;

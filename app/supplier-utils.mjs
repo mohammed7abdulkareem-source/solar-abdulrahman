@@ -1,3 +1,4 @@
+import {purchaseInboundText} from './purchase-inbound.mjs';
 import {supplierPaymentDocument} from './supplier-payment-document.mjs';
 import {phoneContactDocument} from './phone-contact-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
@@ -27,7 +28,9 @@ export function supplierDocument(t){
  const e=escapeHtml;
  const accountUnit=t.accountCurrency==='USD'?'$':'د.ع',sourceUnit=t.sourceCurrency==='USD'?'$':'د.ع';
  const fxInfo=t.marketRate>1?'<div class="meta"><div>عملة حساب المورد: '+e(t.accountCurrency||'IQD')+'</div><div>الصرف المثبت: '+money(t.marketRate)+' د.ع لكل دولار</div><div>المبلغ بعملة الحساب: '+money(Math.abs(t.accountAmount??t.total),t.accountCurrency)+' '+accountUnit+'</div>'+(t.cash?'<div>المدفوع من القاصة: '+money(t.cashAmount??t.total,t.cashCurrency)+' '+(t.cashCurrency==='USD'?'$':'د.ع')+'</div>':'')+'</div>':'';
- const meta='<div class="meta"><div><b>رقم الفاتورة:</b> '+e(receiptNumber(t))+'</div><div><b>المجهّز:</b> '+e(t.party)+'</div><div><b>التاريخ:</b> '+e(new Date(t.date).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'}))+'</div><div><b>الحركة:</b> '+supplierLabel(t)+'</div></div>';
+ const intake=purchaseInboundText(t.inboundReceipt);
+ const intakeInfo=intake?'<div class="meta"><div><b>استلام المخزن</b> '+e(intake)+'</div></div>':'';
+ const meta='<div class="meta"><div><b>رقم الفاتورة:</b> '+e(receiptNumber(t))+'</div><div><b>المجهّز:</b> '+e(t.party)+'</div><div><b>التاريخ:</b> '+e(new Date(t.date).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'}))+'</div><div><b>الحركة:</b> '+supplierLabel(t)+'</div></div>'+intakeInfo;
  if(t.personalCostHidden){
   const rows=(t.items||[]).map(i=>'<tr><td>'+e(i.name)+'</td><td>'+e([i.brand,i.category].filter(Boolean).join(' · '))+'</td><td>'+preciseNumber(i.qty)+'</td></tr>');
   return {title:'مواد فاتورة الشراء',subtitle:'وصل محفوظ #'+receiptNumber(t),body:meta+

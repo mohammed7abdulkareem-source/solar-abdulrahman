@@ -10,6 +10,7 @@ import './warehouse-queue.css';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {inventoryCall,useWarehouseInventory,WarehouseField} from './warehouse-data';
 import TransferPreparation from './transfer-preparation';
+import InboundReceiving,{useInboundQueue} from './inbound-receiving';
 import WarehouseOrderEditor from './warehouse-order-editor';
 import WarehousePricing from './warehouse-pricing';
 import {WarehouseAlerts} from './notification-center';
@@ -34,15 +35,17 @@ export {default as StockMovements} from './stock-movements';
 export default function WarehouseWorkspace(props){
  return <DailyWarehouseWorkspace key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
-function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,selectedInvoice='',onClearSelection,selectedTransfer='',onClearTransfer}){
+function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,selectedInvoice='',onClearSelection,selectedTransfer='',onClearTransfer,selectedInbound=''}){
  const stock=useWarehouseInventory({aggregate:true}),[query,setQuery]=useState(''),[search,setSearch]=useState(selectedInvoice?'@id:'+selectedInvoice:''),[state,setState]=useState(selectedInvoice?'':'pending'),[offset,setOffset]=useState(0),[result,setResult]=useState({rows:[],count:0}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[editing,setEditing]=useState(null);
  useEffect(()=>{if(selectedInvoice){stock.setWarehouse('');setState('');setQuery('');setSearch('@id:'+selectedInvoice);setOffset(0)}},[selectedInvoice]);
  const canPrepare=profile?.user_type==='warehouse'||profile?.is_admin;
- const [pane,setPane]=useState(selectedTransfer?'transfers':'invoices');
+ const inboundQueue=useInboundQueue(canPrepare);
+ const [pane,setPane]=useState(selectedInbound?'inbound':selectedTransfer?'transfers':'invoices');
  const [transferRefresh,setTransferRefresh]=useState(0);
- const queueSeeded=useRef(!!selectedTransfer||!!selectedInvoice),actionLock=useRef(false);
+ const queueSeeded=useRef(!!selectedInbound||!!selectedTransfer||!!selectedInvoice),actionLock=useRef(false);
  const [loadedScope,setLoadedScope]=useState(null);
  const scope=JSON.stringify([stock.warehouseId,search,state,offset]);
+ useEffect(()=>{if(selectedInbound){queueSeeded.current=true;setPane('inbound');}},[selectedInbound]);
  useEffect(()=>{if(selectedTransfer){queueSeeded.current=true;setPane('transfers');}},[selectedTransfer]);
  useEffect(()=>{if(selectedInvoice){queueSeeded.current=true;setPane('invoices');}},[selectedInvoice]);
  useEffect(()=>{
@@ -99,18 +102,21 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
  }
  const first=rows.find(row=>row.status==='pending'&&!row.pricingPending);
  const refresh=()=>{
-  if(pane==='transfers'&&canPrepare)setTransferRefresh(value=>value+1);
+  if(pane==='inbound')void inboundQueue.refresh();
+  else if(pane==='transfers'&&canPrepare)setTransferRefresh(value=>value+1);
   else void load();
   stock.refresh();
  };
  return <section className="dailyWarehouse" aria-label="تجهيز المخزن" data-testid="warehouse-daily-queue">
   <header className="warehouseDayHead"><button className="warehouseQueueBack" type="button" onClick={onBack} aria-label="الرجوع إلى الشاشة السابقة" title="رجوع"><AppIcon name="arrow" size={20}/></button><div><h1>قائمة تجهيز المخزن</h1><small><AppIcon name="calendar" size={14}/>{new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',weekday:'long',day:'numeric',month:'long'}).format(new Date())}</small></div>
    <button type="button" className="warehouseDayRefresh" disabled={busy||(pane==='invoices'&&loading)} aria-label="تحديث قائمة التجهيز" onClick={refresh}><AppIcon name="refresh" size={17}/>تحديث</button></header>
-  {canPrepare&&<nav className="warehouseWorkTabs" aria-label="نوع تجهيز المخزن">
+  {canPrepare&&<nav className={inboundQueue.canReview?"warehouseWorkTabs withInbound":"warehouseWorkTabs"} aria-label="نوع تجهيز المخزن">
    <button type="button" aria-pressed={pane==='invoices'} onClick={()=>choosePane('invoices')}><AppIcon name="receipt" size={17}/>فواتير البيع</button>
    <button type="button" aria-pressed={pane==='transfers'} onClick={()=>choosePane('transfers')}><AppIcon name="truck" size={17}/>طلبات نقل المخازن {Number(stock.pendingTransferCount)>0&&<b>{stock.pendingTransferCount}</b>}</button>
+   {inboundQueue.canReview&&<button type="button" aria-pressed={pane==='inbound'} onClick={()=>choosePane('inbound')}><AppIcon name="warehouse" size={17}/>استلام المواد {inboundQueue.count>0&&<b>{inboundQueue.count}</b>}</button>}
   </nav>}
-  {pane==='transfers'&&canPrepare?<TransferPreparation inventory={stock} a4={a4} refreshVersion={transferRefresh} selectedTransfer={selectedTransfer} onClearSelection={onClearTransfer} onChanged={()=>{stock.refresh();onChanged?.();}}/>:
+  {canPrepare&&pane!=='inbound'&&inboundQueue.error&&<p className="workflowError" role="alert">{inboundQueue.error} <button type="button" onClick={()=>inboundQueue.refresh()}>إعادة المحاولة</button></p>}
+  {pane==='inbound'?<InboundReceiving queue={inboundQueue} selected={selectedInbound} onReceived={()=>{stock.refresh();onChanged?.();}}/>:pane==='transfers' &&canPrepare?<TransferPreparation inventory={stock} a4={a4} refreshVersion={transferRefresh} selectedTransfer={selectedTransfer} onClearSelection={onClearTransfer} onChanged={()=>{stock.refresh();onChanged?.();}}/>:
   <section className="warehouseWorkspace warehouseDailyOrders">
    <QueueStates label="قوائم التجهيز" choices={[[ 'pending','بانتظار التجهيز'],['ready','تم التجهيز'],['','كل الفواتير']]} counts={showRows?result.statusCounts:null} value={state} onChange={chooseState}/>
    <form className="card warehouseFilters warehouseDailySearch" onSubmit={event=>{

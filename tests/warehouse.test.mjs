@@ -59,3 +59,16 @@ test('warehouse transfers disclose the route and status without exposing amounts
  assert.match(posted,/المجهز/);
  assert.doesNotMatch(posted,/سبب الإلغاء/);
 });
+
+
+test('incoming transfer slip records dispatch and the responsible receiver separately',()=>{
+ const transfer={receiptNo:5,status:'awaiting_receipt',actor:'طلب النقل',fromName:'مخزن المصدر',toName:'الرئيسي',preparedBy:'مجهّز المصدر',preparedAt:'2026-11-30T08:00:00Z',items:[]};
+ const pending=warehouseDocument({...transfer,inbound:{status:'pending'}},true);
+ assert.ok(pending.includes('بانتظار استلام الرئيسي')&&pending.includes('مجهّز المصدر'));
+ assert.ok(!pending.includes('<dt>مسؤول الدخول</dt>'));
+ for(const [direct,status,responsible] of [[true,'direct','كاتب الوصل'],[false,'accepted','مسؤول الرئيسي']]){
+  const slip=warehouseDocument({...transfer,status:'posted',directInbound:direct,inbound:{status,responsible,at:'2026-11-30T09:00:00Z'}},true);
+  assert.ok(slip.includes(direct?'دخول مباشر':'بتأكيد مسؤول المخزن'));
+  assert.ok(slip.includes('<dt>مسؤول الدخول</dt>')&&slip.includes(responsible)&&slip.includes('مجهّز المصدر'));
+ }
+});

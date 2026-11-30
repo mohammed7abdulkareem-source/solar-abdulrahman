@@ -127,3 +127,9 @@ body.premiumSolar .appContent .warehouseReceiptActions .reportButton.share {back
  .dailyWarehouse .warehouseRowBody {padding:9px;}
 }
 @media(prefers-reduced-motion:reduce){.warehouseExpandIcon svg{transition:none;}}
+
+.dailyWarehouse .warehouseWorkTabs.withInbound {grid-template-columns:repeat(3,minmax(0,1fr));}
+@media(max-width:520px) {
+ .dailyWarehouse .warehouseWorkTabs.withInbound {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .dailyWarehouse .warehouseWorkTabs.withInbound>button:last-child {grid-column:1 / -1;}
+}

@@ -12,7 +12,8 @@ test('notification opens the cash request, installation task and rejects another
  await click({userId:uid,transferId:transfer});assert.equal(new URL(opened[0]).searchParams.get('section'),'cashTransfers');assert.equal(new URL(opened[0]).searchParams.get('transfer'),transfer);
  await click({userId:uid,jobId:42});assert.equal(new URL(opened[1]).searchParams.get('job'),'42');
  await click({userId:uid,jobId:44,event:'warehouse_new'});assert.equal(new URL(opened[2]).searchParams.get('section'),'warehouse');assert.equal(new URL(opened[2]).searchParams.get('job'),'44');
- await click({userId:'another-account',jobId:43});assert.equal(opened.length,3);
+ await click({userId:uid,event:'inbound_receipt_pending',inboundReceiptId:transfer});assert.equal(new URL(opened[3]).searchParams.get('section'),'warehouse');assert.equal(new URL(opened[3]).searchParams.get('inbound'),transfer);
+ await click({userId:'another-account',jobId:43});assert.equal(opened.length,4);
 });
 test('warehouse push requests audible notification and routes ready systems to the office',async()=>{
  const handlers={},shown=[],opened=[],uid='11111111-1111-1111-1111-111111111111';

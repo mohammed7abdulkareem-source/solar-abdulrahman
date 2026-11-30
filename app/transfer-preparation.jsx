@@ -12,7 +12,7 @@ import {recordPage} from './record-browser-utils.mjs';
 import {transferStatus} from './inventory-workspace';
 
 const states=[['pending','بانتظار التجهيز'],['resolved','محسومة'],['','كل الطلبات']];
-const outcomes=[['posted','مجهّزة'],['cancelled','ملغاة قبل التجهيز'],['reversed','ملغاة بعد التجهيز']];
+const outcomes=[['posted','مجهّزة'],['awaiting_receipt','بانتظار الاستلام'],['cancelled','ملغاة قبل الاستلام'],['reversed','ملغاة بعد التجهيز']];
 
 export default function TransferPreparation({inventory,a4,onChanged,refreshVersion=0,selectedTransfer='',onClearSelection}){
  const [query,setQuery]=useState(''),[search,setSearch]=useState(''),[state,setState]=useState(selectedTransfer?'':'pending'),[offset,setOffset]=useState(0);
@@ -45,8 +45,8 @@ export default function TransferPreparation({inventory,a4,onChanged,refreshVersi
   if(actionLock.current||t.status!=='pending'||!t.canPrepare||!confirm('تأكيد تجهيز جميع مواد طلب النقل #'+t.receiptNo+' من '+t.fromName+' إلى '+t.toName+'؟'))return;
   actionLock.current=true;setWorking(true);setError('');setMessage('');
   try{
-   await send('prepare_transfer',{id:t.id,expectedRevision:t.revision});
-   setMessage('تم تجهيز النقل وإضافة الكميات إلى مخزن الاستلام وإشعار صاحب الطلب.');
+   const receipt=await send('prepare_transfer',{id:t.id,expectedRevision:t.revision});
+   setMessage(receipt?.status==='awaiting_receipt'?'تم التجهيز وإرسال طلب تأكيد الاستلام إلى مسؤول المخزن الرئيسي.':'تم تجهيز النقل وإضافة الكميات إلى مخزن الاستلام.');
    await Promise.allSettled([load(),Promise.resolve().then(onChanged)]);
   }catch(e){setError(e.message||'تعذر تأكيد التجهيز. أعد المحاولة بنفس البيانات.');}
   finally{actionLock.current=false;setWorking(false);}
@@ -72,10 +72,10 @@ export default function TransferPreparation({inventory,a4,onChanged,refreshVersi
    <div key={key} data-outcome={key}><dt>{label}</dt><dd>{result.statusCounts?.[key]==null?'—':quantity(result.statusCounts[key])}</dd></div>)}</dl>}
   {loading&&!result&&<p role="status" className="warehouseEmpty">جاري تحميل طلبات النقل…</p>}
   {result?.rows.map(t=><WarehouseQueueRow key={t.id} className="sourceTransferOrder" detailsClass="sourceTransferDetails" transfer selected={String(t.id)===String(selectedTransfer)}
-   state={t.status} status={transferStatus(t.status)} label={'تفاصيل طلب النقل #'+t.receiptNo} items={t.items} quantityLabel={t.status==='posted'?'المجهّز':t.status==='pending'?'المطلوب':'كمية الطلب'}
+   state={t.status} status={transferStatus(t.status,t.preparedAt)} label={'تفاصيل طلب النقل #'+t.receiptNo} items={t.items} quantityLabel={['posted','awaiting_receipt'].includes(t.status)?'المجهّز':t.status==='pending'?'المطلوب':'كمية الطلب'}
    identity={<>طلب نقل <bdi>#{t.receiptNo}</bdi></>} title={<>{t.fromName} <span className="warehouseRouteArrow">إلى</span> {t.toName}</>} context={<><span title="مقدم الطلب"><AppIcon name="user" size={14}/>{t.actor||'غير محدد'}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(t.date)}</span></>}>
    {()=><><div className="warehouseRowItems sourceTransferItems"><header className="warehouseMaterialsHeading"><h3>مواد طلب النقل</h3><span>الكمية</span></header>{t.items.map((i,n)=><div key={n} className="warehouseOrderLine"><span><b dir="auto">{i.name}</b><small>{[i.code,i.brand,i.category].filter(Boolean).join(' · ')}</small></span><strong dir="ltr">{materialQuantity(i.qty)}</strong></div>)}</div>
-    {t.note&&<p>{t.note}</p>}{t.preparedBy&&<p className="sourceTransferPrepared">جهّزها {t.preparedBy} · {warehouseDate(t.preparedAt)}</p>}
+    {(t.directInbound||t.inbound||t.expectsMainReceipt)&&<p>{t.directInbound?'دخول مباشر':'استلام المخزن الرئيسي'}{t.inbound?.responsible&&<> · مسؤول الدخول {t.inbound.responsible}</>}</p>}{t.note&&<p>{t.note}</p>}{t.preparedBy&&<p className="sourceTransferPrepared">جهّزها {t.preparedBy} · {warehouseDate(t.preparedAt)}</p>}
     {t.status==='pending'&&t.canPrepare&&<button type="button" className="inventoryPrimary sourceTransferConfirm" disabled={working} onClick={()=>prepare(t)}><AppIcon name="check" size={17}/>{working?'جاري تأكيد التجهيز…':'تأكيد تجهيز النقل'}</button>}
     <WarehouseReceiptActions row={t} transfer a4={a4}/>
    </>}

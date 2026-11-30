@@ -75,3 +75,7 @@ details.stockScope ul{margin:5px 0 0;padding-inline-start:18px}
 .stockPricePair bdi,.stockGroupValue bdi{color:#1c4956;font-variant-numeric:tabular-nums}
 .stockGroupValue{display:inline-block;margin-inline-start:9px}
 @media(max-width:690px){.inventoryRowPrices{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}.stockPricePair{padding:5px 7px}.stockToggles label{min-height:40px}}
+
+.inventoryTransfer .transferInboundChoice{display:flex;align-items:flex-start;gap:.65rem;padding:.8rem;border:1px solid var(--line,#d1e0e1);border-radius:.7rem}
+.inventoryTransfer .transferInboundChoice input{width:1.2rem;height:1.2rem;min-height:0;flex:none}
+.transferInboundChoice span{display:grid;gap:.2rem}.transferInboundChoice small{font-weight:400}

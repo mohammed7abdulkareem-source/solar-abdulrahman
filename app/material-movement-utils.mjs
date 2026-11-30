@@ -1,4 +1,4 @@
-import {movementLabel,escapeHtml as e} from './warehouse-utils.mjs';
+import {movementLabel,inboundMovementCaption,escapeHtml as e} from './warehouse-utils.mjs';
 import {formatMoney} from './money-format.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 export const movementTime=value=>new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Baghdad',hour12:false});
@@ -34,13 +34,13 @@ export function materialReportMatchesSelection(data,selection){
  return !warehouse||(data.warehouses.length>0&&data.warehouses.every(item=>String(item.id)===warehouse)&&data.rows.every(row=>String(row.warehouseId)===warehouse));
 }
 export function materialMovementPresentation(row){
- const kind=row.kind,cancelledReservation=kind==='transfer_out'&&row.preparationStatus==='cancelled'&&!row.preparedAt,isReservation=kind==='transfer_reserved'||kind==='transfer_cancelled'||cancelledReservation;
+ const kind=row.kind,cancelledReservation=row.preparationStatus==='cancelled'&&(kind==='transfer_reserved'||(kind==='transfer_out'&&!row.preparedAt)),isReservation=kind==='transfer_reserved'||kind==='transfer_cancelled'||cancelledReservation;
  const label=cancelledReservation?'حجز نقل ملغى':{purchase:'شراء مواد',sale:'بيع جملة',system:'بيع منظومة',transfer_reserved:'حجز للنقل',transfer_cancelled:'إلغاء حجز النقل',transfer_out:'نقل صادر',transfer_in:'نقل وارد',transfer_return_in:'عكس نقل · إعادة للمصدر',transfer_return_out:'عكس نقل · سحب من الوجهة',stock_adjustment:'تسوية رصيد مخزني'}[kind]||movementLabel[kind]||kind||'حركة مخزنية';
  const partyLabel=kind==='purchase'?'المورّد':['sale','system'].includes(kind)?'العميل':['transfer_reserved','transfer_out','transfer_cancelled'].includes(kind)?'إلى مخزن':kind==='transfer_in'?'من مخزن':'الطرف';
  const preparationApplicable=['sale','system','transfer_reserved','transfer_cancelled','transfer_out','transfer_in','transfer_return_in','transfer_return_out'].includes(kind);
- const preparationLabel=preparationApplicable?({ready:'تم التجهيز',prepared:'تم التجهيز',pending:'بانتظار التجهيز',cancelled:'أُلغي النقل',reversed:'تم عكس النقل'}[row.preparationStatus]||(row.preparedAt?'تم تسجيل التجهيز':'لم يُسجّل تجهيز')):null;
- const stockNote=cancelledReservation?'حجز سابق أُلغي دون تجهيز؛ إعادة الكمية مثبتة بحركة إلغاء الحجز.':kind==='transfer_reserved'?'كمية محجوزة للنقل؛ تقلّل المتاح ولم تُجهّز بعد.':kind==='transfer_cancelled'?'إلغاء الحجز يعيد الكمية إلى المتاح.':kind==='transfer_out'?'خصم المصدر مثبت بتاريخ طلب النقل؛ وقت التجهيز موضح بصورة مستقلة.':['sale','system'].includes(kind)?'خصم البيع من المتاح يُثبت عند تسجيل الفاتورة؛ التجهيز حالة مستقلة.':'';
- return {label,partyLabel,preparerLabel:preparationApplicable?'مسؤول تجهيز المخزن':null,preparationApplicable,preparationLabel,isReservation,stockNote};
+ const preparationLabel=preparationApplicable?({awaiting_receipt:'بانتظار استلام الوجهة',ready:'تم التجهيز',prepared:'تم التجهيز',pending:'بانتظار التجهيز',cancelled:'أُلغي النقل',reversed:'تم عكس النقل'}[row.preparationStatus]||(row.preparedAt?'تم تسجيل التجهيز':'لم يُسجّل تجهيز')):null;
+ const stockNote=cancelledReservation?(row.preparedAt?'أُلغي الطلب قبل الاستلام ورجعت الكمية إلى المتاح في مخزن المصدر.':'حجز سابق أُلغي دون تجهيز؛ إعادة الكمية مثبتة بحركة إلغاء الحجز.'):kind==='transfer_reserved'?(row.preparationStatus==='awaiting_receipt'?'الكميات محجوزة في المصدر بانتظار تأكيد استلام الوجهة.':'كمية محجوزة للنقل؛ تقلّل المتاح ولم تُجهّز بعد.'):kind==='transfer_cancelled'?'إلغاء الحجز يعيد الكمية إلى المتاح.':kind==='transfer_out'?'خصم المصدر مثبت بتاريخ طلب النقل؛ وقت التجهيز موضح بصورة مستقلة.':['sale','system'].includes(kind)?'خصم البيع من المتاح يُثبت عند تسجيل الفاتورة؛ التجهيز حالة مستقلة.':'';
+ return {label,partyLabel,receiving:inboundMovementCaption(row),preparerLabel:preparationApplicable?'مسؤول تجهيز المخزن':null,preparationApplicable,preparationLabel,isReservation,stockNote};
 }
 // Exact decimal addition for displayed totals, including very small stock quantities.
 export function sumMaterialQuantities(values){
@@ -56,7 +56,7 @@ export function materialVisibleTotals(rows){
 }
 export function filterMaterialRows(rows,direction='all',query=''){
  const words=normalizeSearch(query).replace(/#/g,'').split(/\s+/).filter(Boolean);
- return rows.filter(r=>(direction==='all'||(direction==='in'?Number(r.inQty)>0:Number(r.outQty)>0))&&words.every(w=>normalizeSearch([r.party,r.receiptNo,r.note,r.warehouseName,r.createdByName,r.preparedByName,r.executedByName,movementLabel[r.kind],materialMovementPresentation(r).label].join(' ')).includes(w)));
+ return rows.filter(r=>(direction==='all'||(direction==='in'?Number(r.inQty)>0:Number(r.outQty)>0))&&words.every(w=>normalizeSearch([r.party,r.receiptNo,r.note,r.warehouseName,r.createdByName,r.preparedByName,r.executedByName,inboundMovementCaption(r),movementLabel[r.kind],materialMovementPresentation(r).label].join(' ')).includes(w)));
 }
 export function materialPrice(row){
  const p=row.pricing;
@@ -83,7 +83,8 @@ export function materialMovementDocument(data,rows,{direction='all',query=''}={}
  const detailRows=rows.map(row=>{
   const view=materialMovementPresentation(row),price=priced?materialPrice(row):null,fields=[];
   if(row.createdByName)fields.push('المستخدم: '+row.createdByName);
-  if(row.executedByName&&row.executedByName!==row.createdByName)fields.push('منفّذ الحركة: '+row.executedByName);
+  if(view.receiving)fields.push(view.receiving);
+  else if(row.executedByName&&row.executedByName!==row.createdByName)fields.push('منفّذ الحركة: '+row.executedByName);
   if(view.preparationApplicable){
    if(row.preparedByName)fields.push(view.preparerLabel+': '+row.preparedByName);
    if(row.preparationStatus)fields.push('حالة التجهيز: '+view.preparationLabel);
@@ -95,6 +96,6 @@ export function materialMovementDocument(data,rows,{direction='all',query=''}={}
  }).join('');
  const appendix=detailRows?'<h3 class="mlDetailsTitle">ملحق تفاصيل الحركات</h3><p>المستخدم ومسؤول التجهيز والبيان الكامل، بحسب البيانات المثبتة لكل وصل.</p><table class="mlReportDetails" data-pdf-paginate><colgroup><col style="width:26%"><col style="width:74%"></colgroup><thead><tr><th>مرجع الحركة</th><th>التفاصيل والبيان</th></tr></thead><tbody>'+detailRows+'</tbody></table>':'';
  const reservationSummary=totals.reservedOut||totals.reservationReleased?'<p>من ضمن المجاميع الظاهرة: حجز ضمن الخروج '+number(totals.reservedOut)+' · استعادة المتاح بإلغاء الحجز '+number(totals.reservationReleased)+'. هذه كميات تاريخية ظاهرة، وليست رصيد الحجوزات الحالي.</p>':'';
- const legend='<p>+ زيادة المتاح · − تخفيض المتاح. الرصيد بعد كل حركة هو القيمة المثبتة لمخزنها، ولا يعاد احتسابه عند البحث أو التصفية. لكل مخزن رصيد مستقل.</p><p>الحجز يقلّل المتاح قبل تجهيز النقل، وإلغاؤه يعيده؛ الدخول للوجهة يثبت بعد التجهيز. البيع يخصم المتاح عند تسجيل الفاتورة بصورة مستقلة عن التجهيز.</p>';
+ const legend='<p>+ زيادة المتاح · − تخفيض المتاح. الرصيد بعد كل حركة هو القيمة المثبتة لمخزنها، ولا يعاد احتسابه عند البحث أو التصفية. لكل مخزن رصيد مستقل.</p><p>الحجز يقلّل المتاح من المصدر وإلغاؤه يعيده. يظهر دخول المخزن الرئيسي عند تأكيد الاستلام أو تسجيل دخول مباشر. البيع يخصم المتاح عند تسجيل الفاتورة بصورة مستقلة عن التجهيز.</p>';
  return css+'<section class="materialLedgerReport">'+heading+meta+movements+last+legend+(data.scope==='own'?'<p class="mlReportScope">يعرض الكشف وصولاتك المسموحة فقط؛ الرصيد المخزني قد يتأثر بحركات مستخدمين آخرين لا تظهر تفاصيلها.</p>':'')+summary+reservationSummary+appendix+'</section>';
 }

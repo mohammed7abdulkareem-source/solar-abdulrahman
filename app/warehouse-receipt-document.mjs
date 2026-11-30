@@ -4,7 +4,7 @@ import {warrantyDocument,warrantyQrSvg} from './warranty-utils.mjs';
 
 const statuses={
  pending:'بانتظار التجهيز',ready:'تم التجهيز',pricing:'بانتظار تسعير المواد',
- posted:'تم تجهيز النقل',cancelled:'ملغى قبل التجهيز',reversed:'ملغى بعد التجهيز'
+ posted:'تم تجهيز النقل',awaiting_receipt:'بانتظار استلام الرئيسي',cancelled:'ملغى قبل التجهيز',reversed:'ملغى بعد التجهيز'
 };
 
 const receiptStyle=`<style>
@@ -13,7 +13,7 @@ const receiptStyle=`<style>
 .warehouseSlip .wsIdentifier{display:grid;gap:1px}.warehouseSlip .wsIdentifier small{font-size:12px;color:#3b6269;font-weight:700}.warehouseSlip .wsIdentifier strong{font-size:28px;color:#103e4a;line-height:1.2}
 .warehouseSlip .wsWhen{font-size:13px;color:#405b67;text-align:end;display:grid;gap:5px;justify-items:end}
 .warehouseSlip .wsStatus{display:inline-block;padding:3px 12px;border:1px solid;border-radius:4px;font-weight:800;font-size:14px;line-height:1.6}
-.warehouseSlip .wsStatus.pending{color:#794500;background:#fff1cc;border-color:#d7b96e}
+.warehouseSlip .wsStatus.pending,.warehouseSlip .wsStatus.awaiting_receipt{color:#794500;background:#fff1cc;border-color:#d7b96e}
 .warehouseSlip .wsStatus.ready,.warehouseSlip .wsStatus.posted{color:#16533c;background:#dbf1e7;border-color:#80bda2}
 .warehouseSlip .wsStatus.pricing{color:#633f87;background:#f2eafa;border-color:#b69bcc}
 .warehouseSlip .wsStatus.cancelled,.warehouseSlip .wsStatus.reversed{color:#763c42;background:#f8e9e9;border-color:#cfaaac}
@@ -46,10 +46,13 @@ export function warehouseReceiptDocument(row,transfer=false){
  const items=row.items||[];
  const state=!transfer&&row.status==='pending'&&row.pricingPending?'pricing':row.status;
  const status=Object.hasOwn(statuses,state)?state:'unknown';
- const prepared=['ready','posted','reversed'].includes(status);
+ const prepared=['ready','posted','awaiting_receipt','reversed'].includes(status)||(transfer&&status==='cancelled'&&!!row.preparedAt);
+ const statusLabel=transfer&&prepared&&status==='cancelled'?'ملغى قبل الاستلام':statuses[status]||'حالة غير محددة';
  const qr=!transfer&&row.warranty?.enabled?warrantyQrSvg(row.warehouseQrToken):'';
  const fields=transfer?
-  field('المخزن المصدر',row.fromName)+field('المخزن المستلم',row.toName)+field('طلب النقل',row.actor):
+  field('المخزن المصدر',row.fromName)+field('المخزن المستلم',row.toName)+field('طلب النقل',row.actor)+
+  (row.directInbound||row.inbound||row.expectsMainReceipt?field('طريقة الدخول',row.directInbound?'دخول مباشر':'بتأكيد مسؤول المخزن'):'')+
+  field('مسؤول الدخول',row.inbound?.responsible)+field('وقت الدخول',row.inbound?.at?invoiceDate(row.inbound.at):null,true):
   field('مخزن التجهيز',row.warehouseName)+field('الزبون',row.party||'زبون نقدي')+
   field('هاتف الزبون',row.phone,true)+field('عنوان التجهيز',row.address)+field('مسؤول الفاتورة',row.creatorName);
  const preparation=prepared?field('جهّز الوصل',row.preparedBy||'اسم المجهّز غير مسجّل')+field('تاريخ التجهيز',row.preparedAt?invoiceDate(row.preparedAt):null,true):'';
@@ -57,7 +60,7 @@ export function warehouseReceiptDocument(row,transfer=false){
  const info=fields+preparation+field('تاريخ الإلغاء',cancelledDate?invoiceDate(cancelledDate):null,true)+
   (qr?'<div class="wsQr"><dt>فحص ضمان الوصل</dt><dd>'+qr+'</dd></div>':'');
  const scope=transfer?'رقم طلب النقل':row.kind==='system'?'رقم فاتورة المنظومة':'رقم فاتورة البيع';
- const head='<header class="wsHead"><div class="wsIdentifier"><small>'+scope+'</small><strong><bdi dir="ltr">#'+escape(row.receiptNo??'—')+'</bdi></strong></div><div class="wsWhen"><span class="wsStatus '+status+'">'+(statuses[status]||'حالة غير محددة')+'</span><bdi dir="ltr">'+invoiceDate(row.date)+'</bdi></div></header>';
+ const head='<header class="wsHead"><div class="wsIdentifier"><small>'+scope+'</small><strong><bdi dir="ltr">#'+escape(row.receiptNo??'—')+'</bdi></strong></div><div class="wsWhen"><span class="wsStatus '+status+'">'+statusLabel+'</span><bdi dir="ltr">'+invoiceDate(row.date)+'</bdi></div></header>';
  const lines=items.map((item,index)=>{
   const details=[item.code,item.brand,item.category].filter(Boolean).map(value=>'<bdi>'+escape(value)+'</bdi>').join(' · ');
   return '<tr><td>'+(index+1)+'</td><td class="wsMaterial"><b dir="auto">'+escape(item.name)+'</b>'+(details?'<small>'+details+'</small>':'')+'</td><td class="wsQty"><bdi dir="ltr">'+escape(materialQuantity(item.qty))+'</bdi></td></tr>';

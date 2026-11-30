@@ -137,3 +137,15 @@ test('last visible balances remain per warehouse and never become net movement, 
  assert.match(html,/<td class="mlReportBalance"><bdi>103<\/bdi>/);
  assert.match(materialMovementDocument(data,[]),/لا توجد حركة ظاهرة؛ لا يُستنتج رصيد/);
 });
+
+test('posted main-warehouse receipts show the responsible person in the material report',()=>{
+ const admin={...rows[0],inboundMode:'direct',inboundResponsibleName:'مُصدر الوصل',executedByName:'مُصدر الوصل'};
+ const received={...rows[0],inboundMode:'accepted',inboundResponsibleName:'أحمد رزكار',executedByName:'أحمد رزكار'};
+ assert.equal(materialMovementPresentation(admin).receiving,'دخول مباشر بمسؤولية مُصدر الوصل');
+ assert.equal(materialMovementPresentation(received).receiving,'أكّد الاستلام أحمد رزكار');
+ assert.deepEqual(filterMaterialRows([admin,received],'all','أحمد رزكار'),[received]);
+ const html=materialMovementDocument({product:{name:'لوح'},warehouses:[]},[admin,received]);
+ assert.match(html,/دخول مباشر بمسؤولية مُصدر الوصل/);
+ assert.match(html,/أكّد الاستلام أحمد رزكار/);
+ assert.doesNotMatch(html,/منفّذ الحركة: أحمد رزكار/);
+});

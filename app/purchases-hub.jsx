@@ -5,6 +5,9 @@ import {canDeletePurchase} from './access-utils.mjs';
 import {matchesReceipt,receiptNumber} from './supplier-utils.mjs';
 import {purchaseCorrectionNumber as preciseNumber} from './purchase-correction.mjs';
 import {currencyUnit,formatMoney,purchaseDisplayTotal,purchaseUnitPrice} from './money-format.mjs';
+import {purchaseInboundText} from './purchase-inbound.mjs';
+import usePurchaseInbound from './use-purchase-inbound';
+import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import './purchases-hub.css';
 
 const pageSize=20;
@@ -22,6 +25,7 @@ function PurchaseReceipt({row,onEdit,onDelete,renderExport}){
    <AppIcon className="purchaseHubChevron" name="chevron" size={16}/>
   </button>
   {open&&<div className="purchaseHubDetails" id={'purchase-details-'+row.id}>
+   {purchaseInboundText(row.inboundReceipt)&&<p className="purchaseInboundStatus"><AppIcon name="warehouse" size={16}/>{purchaseInboundText(row.inboundReceipt)}</p>}
    <div className="purchaseHubMeta"><span><AppIcon name="wallet" size={16}/>{row.cash?'شراء نقدي':'شراء آجل'}</span>{row.warehouseName&&<span><AppIcon name="warehouse" size={16}/>{row.warehouseName}</span>}</div>
    {(row.items||[]).length>0&&<div className="purchaseHubItems"><table><thead><tr><th scope="col">المادة</th><th scope="col">العدد</th>{!row.personalCostHidden&&<><th scope="col">سعر الوحدة</th><th scope="col">المجموع</th></>}</tr></thead><tbody>{row.items.map((item,index)=>{
     const unitPrice=purchaseUnitPrice(item,currency,row.exchangeRate);
@@ -38,15 +42,17 @@ export default function PurchasesHub({profile,history,onNew,onMaterial,onEdit,on
  const [query,setQuery]=useState(''),[limit,setLimit]=useState(pageSize);
  const ordered=useMemo(()=>history.slice().sort((a,b)=>new Date(b.date)-new Date(a.date)||b.id-a.id),[history]);
  const filtered=useMemo(()=>ordered.filter(row=>matchesReceipt(row,query)),[ordered,query]);
+ const visible=filtered.slice(0,limit);
+ const purchaseStatus=usePurchaseInbound(visible.map(row=>row.id),salesAuthorizationKey(profile));
  return <section className="purchasesHub" data-purchases-hub="" aria-label="المشتريات">
   <nav className="purchaseHubActions" aria-label="إجراءات المشتريات">
    <button type="button" onClick={onNew}><AppIcon name="add" size={20}/>فاتورة شراء جديدة</button>
    {onMaterial&&<button className="purchaseHubMaterial" type="button" onClick={onMaterial}><AppIcon name="package" size={20}/>تعريف مادة جديدة</button>}
   </nav>
   <section className="purchaseHubArchive" aria-labelledby="purchase-archive-title">
-   <header><div><h2 id="purchase-archive-title">المشتريات السابقة</h2><small>{history.length.toLocaleString('ar-IQ')} فاتورة شراء</small></div><button type="button" className="purchaseHubRefresh" onClick={onRefresh} disabled={refreshing} aria-label="تحديث المشتريات"><AppIcon name="refresh" size={19}/></button></header>
+   <header><div><h2 id="purchase-archive-title">المشتريات السابقة</h2><small>{history.length.toLocaleString('ar-IQ')} فاتورة شراء</small></div><button type="button" className="purchaseHubRefresh" onClick={()=>{purchaseStatus.refresh();onRefresh();}} disabled={refreshing} aria-label="تحديث المشتريات"><AppIcon name="refresh" size={19}/></button></header>
    <label className="purchaseHubSearch"><AppIcon name="search" size={18}/><input type="search" aria-label="بحث المشتريات السابقة" placeholder="ابحث برقم الوصل أو اسم المورد" value={query} onChange={e=>{setQuery(e.target.value);setLimit(pageSize);}}/></label>
-   {filtered.length?filtered.slice(0,limit).map(row=><PurchaseReceipt key={row.id} row={row} onEdit={onEdit} onDelete={canDeletePurchase(profile,row)?onDelete:null} renderExport={renderExport}/>):<p className="purchaseHubEmpty" role="status">{query?'لا توجد فواتير مطابقة للبحث.':'لا توجد فواتير شراء محفوظة.'}</p>}
+   {filtered.length?visible.map(row=><PurchaseReceipt key={row.id} row={{...row,inboundReceipt:purchaseStatus.get(row.id)}} onEdit={onEdit} onDelete={canDeletePurchase(profile,row)?onDelete:null} renderExport={renderExport}/>):<p className="purchaseHubEmpty" role="status">{query?'لا توجد فواتير مطابقة للبحث.':'لا توجد فواتير شراء محفوظة.'}</p>}
    {filtered.length>limit&&<button type="button" className="purchaseHubMore" onClick={()=>setLimit(n=>n+pageSize)}>عرض المزيد <AppIcon name="chevron" size={16}/></button>}
   </section>
  </section>;
