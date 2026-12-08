@@ -1,0 +1,18 @@
+.profitTrendPanel{min-width:0;padding:16px 18px;border:1px solid #d6e3e3;border-radius:14px;background:#fff;color:#183e48}
+.profitTrendPanel h2{font-size:17px;margin:0 0 13px}
+.profitTrendPlot{position:relative;display:flex;gap:3px;height:120px;border-block:1px solid #e1ebeb;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#edf3f3 calc(25% - 1px),#edf3f3 25%)}
+.profitTrendPlot::before{content:"";position:absolute;inset-inline:0;bottom:var(--profit-zero);border-bottom:1px solid #819d9e}
+.profitTrendPlot button{position:relative;min-width:0;flex:1;padding:0;background:transparent;border:0;cursor:pointer;border-radius:4px}
+.profitTrendPlot button:focus-visible{outline:2px solid #006c62;outline-offset:2px}
+.profitTrendPlot button span{position:absolute;inset-inline:16%;min-height:2px;background:#45968c;border-radius:4px 4px 0 0}
+.profitTrendPlot button:only-child span{width:min(30%,64px);inset-inline:0;margin-inline:auto}
+.profitTrendPlot button span.loss{background:#bc6653;border-radius:0 0 4px 4px}
+.profitTrendPlot button[aria-pressed=true]{background:#17434b0a}
+.profitTrendPlot button[aria-pressed=true] span.gain{background:#086a60}
+.profitTrendPlot button[aria-pressed=true] span.loss{background:#9e483b}
+.profitTrendDates,.profitTrendReadout{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.profitTrendDates{font-size:11px;color:#546c71;margin-block:6px 12px}
+.profitTrendReadout{padding:8px 11px;font-size:13px;border-radius:7px;background:#f1f7f5}
+.profitTrendReadout strong{color:#09695d;font-variant-numeric:tabular-nums}
+.profitTrendReadout strong.loss{color:#a03e31}
+.profitTrendEmpty{margin:0;color:#536c73;font-size:13px}

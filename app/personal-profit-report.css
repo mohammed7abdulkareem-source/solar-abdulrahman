@@ -1,0 +1,40 @@
+.personalProfitReport{display:grid;min-width:0;gap:14px;max-width:1180px;margin-inline:auto;color:#173b46}
+.personalProfitHead,.personalProfitLedger>summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.personalProfitHead h1{margin:0 0 2px;color:#153c45;font-size:clamp(23px,3vw,31px)}
+.personalProfitHead span,.personalProfitLedger>summary small{color:#4a6570;font-size:13px}
+.personalProfitHead button,.personalProfitExport>button{display:inline-flex;align-items:center;gap:7px;min-height:42px}
+.personalProfitSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.personalProfitSummary article{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;padding:16px 20px;border-radius:14px;background:#edf5f2;border:1px solid #c4ddd5;color:#145044}
+.personalProfitSummary article:first-child{background:#144b52;color:#fff;border-color:#144b52}
+.personalProfitReport h2{font-size:17px;line-height:1.55}
+.personalProfitSummary h2{margin:0;font-size:15px}
+.personalProfitSummary strong{margin-top:8px;font-size:clamp(21px,3.7vw,33px);line-height:1.4}
+.personalProfitReport strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.personalProfitReport strong small{font-weight:500;font-size:12px}
+.personalProfitSummary p{font-size:12px;margin:5px 0 0;line-height:1.7}
+.personalProfitSummary article:first-child p{color:#d2eae6}
+.personalProfitReport .personalLoss{color:#9d3b2e}
+.personalProfitSummary article:first-child .personalLoss{color:#ffd0bd}
+.personalProfitSettlement,.personalProfitLedger,.personalProfitExport{min-width:0;background:#fff;border:1px solid #d3e0de;border-radius:14px;padding:15px 18px}
+.personalProfitSettlement h2{margin:0 0 12px}
+.personalProfitSettlement dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:8px;margin:0}
+.personalProfitSettlement dl>div{min-width:0;padding-inline-start:11px;border-inline-start:2px solid #c8deda}
+.personalProfitSettlement dt{font-size:13px;color:#475f67}
+.personalProfitSettlement dd{margin:4px 0 0;font-size:18px}
+.personalProfitLedger{padding:0}
+.personalProfitLedger>summary{list-style:none;cursor:pointer;padding:13px 16px;font-weight:650;font-size:15px}
+.personalProfitLedger>summary::-webkit-details-marker{display:none}
+.personalProfitLedger>summary small{margin-inline-start:auto;font-weight:500}
+.personalProfitLedger>summary::after{content:"";width:7px;height:7px;border-inline-end:2px solid #53736c;border-bottom:2px solid #53736c;transform:rotate(-45deg);margin-inline:3px 6px}
+.personalProfitLedger[open]>summary::after{transform:rotate(135deg)}
+.personalProfitEntries{display:grid;gap:7px;padding:0 12px 12px}
+.personalProfitEntries>p,.personalProfitStatus{color:#4b656d;font-size:13px;line-height:1.8;margin:0}
+.personalProfitExport>.reportExport{margin-top:10px}
+.personalProfitReport :is(button,summary):focus-visible{outline:2px solid #08786c;outline-offset:2px}
+@media(max-width:620px){
+ .personalProfitReport{gap:10px}
+ .personalProfitSummary article{padding:12px 10px}
+ .personalProfitSummary{gap:7px}
+ .personalProfitSummary p{font-size:11px}
+ .personalProfitSettlement,.personalProfitExport{padding:12px}
+}

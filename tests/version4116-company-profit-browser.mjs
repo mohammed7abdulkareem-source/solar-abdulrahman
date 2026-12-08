@@ -20,6 +20,7 @@ try{
  const systems=await readBalance('system');
  const {page,ctx}=await h.open('admin','/?section=profit');
  const workspace=page.locator('.companyProfit');
+ await workspace.getByRole('button',{name:'كل الفترات',exact:true}).click();
  const sections=workspace.getByRole('navigation',{name:'أقسام تقرير أرباح الشركة'});
  const selectTab=async name=>{
   const tab=sections.getByRole('button',{name,exact:true});

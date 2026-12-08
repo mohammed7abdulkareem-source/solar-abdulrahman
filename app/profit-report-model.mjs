@@ -1,0 +1,51 @@
+import {companyInvoiceCost} from './company-profit-figures.mjs';
+
+const scopeError=()=>new Error('تعذّر التحقق من حساب الأرباح أو فترة التقرير. أعد التحديث.');
+const amount=value=>typeof value==='number' && Number.isFinite(value);
+const validPeriod=period=>period && ['earned','settled','available','adjustments'].every(key=>amount(period[key]));
+
+function matchesPeriod(data,from,to,type){
+ return data && (data.from??'')===from && (!to || data.to===to) && data.type===type;
+}
+
+export function verifyProfitBalance(data,{owner,from,to,type,admin}){
+ if(!matchesPeriod(data,from,to,type) || data.ownerId!==owner || data.currency!=='IQD'
+   || !amount(data.remaining) || !validPeriod(data.period) || !Array.isArray(data.rows)
+   || data.rows.some(row=>!row?.ownerId || (owner!=='all' && row.ownerId!==owner))
+   || (!admin && (owner==='all' || data.comparison)))throw scopeError();
+ return data;
+}
+
+export function verifyProfitUsers(data,{from,to,type}){
+ if(!matchesPeriod(data,from,to,type) || !Array.isArray(data.users))throw scopeError();
+ const ids=new Set();
+ for(const user of data.users){
+  if(!user?.id || ids.has(user.id) || typeof user.name!=='string' || typeof user.active!=='boolean'
+    || !validPeriod(user.period) || !amount(user.comparison?.personalEarned) || !amount(user.comparison?.companyEarned)
+    || !['remaining','invoiceCount','employeeShare','supplierShare','legacyRetained','approvedAmount','approvedCount'].every(key=>amount(user[key])))throw scopeError();
+  ids.add(user.id);
+ }
+ return data.users;
+}
+
+// The server selects each receipt's period, inclusion and beneficiary. A
+// snapshot may lack material details for an otherwise reportable ledger entry.
+export function profitInvoiceRows(transactions,balance){
+ const invoices=new Map((transactions||[]).map(invoice=>[String(invoice.id),invoice]));
+ return (balance?.rows||[]).filter(row=>!row.deleted && ['system','sale'].includes(row.kind)).map(row=>{
+  const key=String(row.key);
+  const invoiceId=key.startsWith('tx:')?key.slice(3):null;
+  const invoice=invoices.get(invoiceId);
+  const source=invoice?.kind===row.kind?invoice:null;
+  const salesAmount=source && (row.kind==='system'?source.total:source.subtotal??source.total);
+  const sales=salesAmount!=null && Number.isFinite(Number(salesAmount))?Number(salesAmount):null;
+  const hasCost=source && !source.personalCostHidden && (row.kind==='system'?row.personalMaterialCost!=null || source.cost!=null
+   :row.personalMaterialCost!=null || (source.fxPricing && source.cost!=null) ||
+    (source.items?.length>0 && source.items.every(item=>item.cost!=null)));
+  const cost=hasCost?companyInvoiceCost(source,row.personalMaterialCost):null;
+  return {...source,id:source?.id??(invoiceId==null?key:Number(invoiceId)),key,kind:row.kind,
+   date:row.date,party:source?.party||row.label,receiptNo:source?.receiptNo??row.receiptNo,
+   sales,cost,earned:row.value,settled:row.settled,available:row.available,
+   profitOwnerId:row.ownerId,deleted:false,incomplete:sales==null||cost==null};
+ });
+}

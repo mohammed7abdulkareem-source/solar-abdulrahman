@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {a4} from '../app/document-template.mjs';
-import {profitBalanceReport} from '../app/profit-balance-report.mjs';
+import {profitBalanceReport,profitUsersReport} from '../app/profit-balance-report.mjs';
 import {profitStatementDocument,profitStatementRows} from '../app/profit-statement-report.mjs';
 import {profitMaterialDocument} from '../app/profit-material-document.mjs';
 import {capitalSnapshotReport} from '../app/capital-snapshot-report.mjs';
@@ -17,6 +17,11 @@ const dir=process.env.SOLAR_REPORT_ARTIFACTS||'/workspace/solar-review/report-cl
 await mkdir(dir,{recursive:true});
 const big=9876543210.75,from='2026-11-01',to='2026-11-08',asOf='2026-11-08T12:00:00Z';
 const profitRows=Array.from({length:48},(_,i)=>({id:i,date:from,kind:i%2?'system':'sale',party:'عميل اختبار '+(i+1),receiptNo:i+1,sales:big,cost:big-1000,earned:i%2?-big:big,settled:1000,available:i%2?-big:big}));
+const profitUsers=Array.from({length:24},(_,index)=>({
+ id:'owner-'+index,name:'مسؤول مبيعات '+(index+1),invoiceCount:index,approvedCount:index%2,
+ period:{earned:index%2?-big:big,settled:1000,available:index%2?-big-1000:big-1000,adjustments:0},comparison:{companyEarned:big},
+ approvedAmount:index%2?big:0,employeeShare:index%2?big/2:0,supplierShare:index%2?big/2:0,legacyRetained:0
+}));
 const statementRows=profitRows.map((r,i)=>({date:r.date,label:'حركة أرباح '+(i+1),receiptNo:r.receiptNo,value:r.earned,settled:r.settled,available:r.available,deleted:i===0}));
 const material={party:'عميل تجريبي',receiptNo:499,date:from,creatorName:'المستخدم التجريبي',warehouseName:'المخزن الرئيسي',items:Array.from({length:48},(_,i)=>({name:'مادة اختبار '+(i+1),code:'SKU-'+i,brand:'FULLMAX',category:'بطارية',qty:2,unitPrice:big,lineSales:big*2,unitCost:big/2,lineCost:big,lineProfit:i%2?-big:big})),sales:big,materialsCost:big/2,grossProfit:big/2,invoiceExpenses:75000,installationExpenses:200000,profitAdjustment:-1000,netProfit:-big};
 const capital={scope:'company',asOf,stock:{value:big},cash:{iqd:-big,usd:1234567.89,usdBook:big},customers:{receivable:big,advances:big},suppliers:{prepayments:big,payable:big},assets:big*3,liabilities:big*4,net:-big};
@@ -25,11 +30,12 @@ const period={scope:'own',ownerName:'المستخدم التجريبي',from,to,
 const quote={...newQuote(15),customer:'عميل عرض سعر',day:'67',night:'50',batteryCapacity:'25',inverterQty:'2',panel:{id:1,name:'600W',brand:'FULLMAX',cost:'120000'},battery:{id:2,name:'25KW',brand:'FULLMAX',cost:'3500000'},inverter:{id:3,name:'8.6KW/IP66/HYBRID',brand:'FULLMAX',cost:'2100000'}};
 const quoteTotals=calculateQuote(quote);
 const invoice={kind:'sale',receipt_no:500,created_at:from,party_name:'عميل فاتورة',creatorName:'مسؤول الفاتورة',total:big,items:Array.from({length:35},(_,i)=>({product_name:'فقرة فاتورة '+(i+1),brand_name:'FULLMAX',category:'انفيرتر',qty:2,price:big/2})),invoiceAccount:{available:true,previousBalance:-big,invoiceTotal:big,paidNow:0,balanceAfter:0,lastPayment:{amount:big,date:from,receiptNo:90}}};
-const unchanged=JSON.stringify({profitRows,statementRows,material,capital,pending,period,quote,invoice});
+const unchanged=JSON.stringify({profitRows,profitUsers,statementRows,material,capital,pending,period,quote,invoice});
 const profit={balance:{remaining:-big,period:{earned:big,settled:big*2,available:-big}},ownerName:'المستخدم التجريبي',from,to,rows:profitRows,expenses:big,fx:-big,externalProfit:big,type:'all'};
 const doc=(name,document,options={})=>({name,...document,...options});
 const cases=[
  doc('company-profit',{title:'تقرير الأرباح',body:profitBalanceReport(profit),total:money(-big)+' د.ع'},{rows:48,pages:true,text:['الرصيد الحالي · جميع الفترات','نتائج الفترة المختارة','الجملة والمنظومات المغلقة']}),
+ doc('profit-users-period',{title:'تقرير أرباح المستخدمين للفترة',body:profitUsersReport({users:profitUsers,from,to,type:'system'})},{rows:37,pages:true,text:['الربح المعتمد للتقسيم','توزيع الأرباح حسب تاريخ اعتماد التسوية','المنظومات المغلقة']}),
  doc('user-profit',{title:'كشف أرباح المستخدم',body:profitStatementDocument({ownerName:'المستخدم التجريبي',retainedProfit:-big,available:big,rows:statementRows},from,to)},{rows:48,pages:true,text:['الرصيد المتبقي بعد التسوية','ألغيت الحركة']}),
  doc('settlement-snapshot',{title:'كشف تسوية أرباح',body:profitStatementRows(statementRows,big,{snapshot:true})},{rows:48,pages:true,text:['لقطة محفوظة للطلب، وليست الرصيد الحالي.']}),
  doc('material-profit',profitMaterialDocument({...material,kind:'sale'},{settled:big,available:-big}),{rows:48,pages:true,text:['ربح الفقرة','مطابقة ربح الحركة والتسويات']}),
@@ -40,7 +46,7 @@ const cases=[
  doc('sales-invoice',salesDocument(invoice),{rows:35,pages:true,special:'invoiceSheet',text:['ملخص حساب الزبون عند إصدار الفاتورة','آخر تسديد سابق']}),
  doc('quotation',{title:'عرض سعر منظومة',body:quoteDocument(quote,false,quoteTotals),total:money(quoteTotals.price)+' د.ع',subtitle:to},{rows:3,special:'quoteSheet',text:['عرض سعر تقديري']})
 ];
-assert.equal(JSON.stringify({profitRows,statementRows,material,capital,pending,period,quote,invoice}),unchanged,'Report builders mutated source financial objects');
+assert.equal(JSON.stringify({profitRows,profitUsers,statementRows,material,capital,pending,period,quote,invoice}),unchanged,'Report builders mutated source financial objects');
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const results=[];
 try{

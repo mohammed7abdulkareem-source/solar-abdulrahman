@@ -54,3 +54,18 @@ test('an external profit settlement changes personal remaining without inflating
  assert.match(report('user'),/أثر التسويات الخارجية على الرصيد<\/span><strong><bdi[^>]*>-70/);
  assert.doesNotMatch(report('all'),/أثر التسويات الخارجية على الرصيد/);
 });
+
+test('personal period print uses confirmed approved totals and sale filter, without exposing underlying receipt details',()=>{
+ const data={ownerName:'مسؤول المبيعات',saleType:'system',retainedProfit:15,available:999,
+  period:{earned:508,settled:234,adjustments:-27,available:247},
+  comparison:{companyEarned:887766,personalEarned:508},
+  rows:[{kind:'system',date:'2026-11-16',label:'محجوب',receiptNo:'مخفي',receiptRestricted:true,value:508,settled:234,available:274}]};
+ const html=profitStatementDocument(data,'2026-11-01','2026-11-30');
+ assert.match(html,/المبيعات: المنظومات المغلقة/);
+ assert.match(html,/ربحك المعتمد للتقسيم خلال الفترة<\/span><strong>508/);
+ assert.match(html,/المسوّى من أرباح الفترة<\/span><strong>234/);
+ assert.match(html,/أثر التسويات الخارجية على الرصيد<\/span><strong>-27/);
+ assert.match(html,/غير المسوّى من أرباح الفترة<\/span><strong>247/);
+ assert.match(html,/أثر حسابي/);
+ assert.doesNotMatch(html,/محجوب|مخفي|887,766|999/);
+});

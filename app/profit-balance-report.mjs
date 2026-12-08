@@ -12,36 +12,118 @@ export function profitSalesBreakdown(rows){
   if(row.kind!=='sale'&&row.kind!=='system')continue;
   const group=groups[row.kind];
   group.count++;
-  group.sales+=Number(row.sales??0);
-  group.cost+=Number(row.cost??0);
+  group.sales=group.sales==null||row.sales==null?null:group.sales+Number(row.sales);
+  group.cost=group.cost==null||row.cost==null?null:group.cost+Number(row.cost);
   group.profit+=Number(row.earned??0);
  }
  return Object.values(groups).map(group=>({...group,marginPercent:group.sales?group.profit*100/group.sales:null}));
 }
 
-export function profitBalanceReport({balance,ownerName,from,to,rows,expenses,fx,externalProfit,type='all'}){
- if(!balance)return '';
+const saleLabels={all:'الجملة والمنظومات المغلقة',sale:'بيع الجملة',system:'المنظومات المغلقة'};
+function saleFilterNote(type){
+ return type==='all'?'':'<p class="notes">اختيار نوع البيع يصفّي الفواتير. تدخل مصاريف الفترة وأرباحها الخارجية وفروق الصرف كاملة في صافي الربح.</p>';
+}
+function amount(value){
+ if(value==null)return '—';
+ const text=money(value);
+ return '<bdi dir="ltr" class="reportNumber'+(text.length>14?' reportNumberLong':'')+'">'+text+'</bdi>';
+}
+function periodLabel(from,to){
+ return e(from||'البداية')+' — '+e(to||'اليوم');
+}
+function metricCards(metrics){
+ return '<div class="reportSummary">'+metrics.map(([label,value])=>'<div class="reportMetric"><span>'+label+'</span><strong>'+amount(value)+' د.ع</strong></div>').join('')+'</div>';
+}
+function reportHeading(title){
+ return '<h3 class="reportSectionTitle">'+title+'</h3>';
+}
+function reportTable(headers,widths,lines,empty){
+ return '<table data-pdf-paginate><colgroup>'+widths.map(width=>'<col style="width:'+width+'%">').join('')+'</colgroup><thead><tr>'+headers.map(label=>'<th>'+label+'</th>').join('')+'</tr></thead><tbody>'+
+  (lines.length?lines.map(cells=>'<tr>'+cells.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" class="reportEmpty">'+empty+'</td></tr>')+'</tbody></table>';
+}
+function receiptNumber(row){
+ return row.receiptNo!=null?'<br><small>وصل #'+e(row.receiptNo)+'</small>':'';
+}
+function approvedShares(users){
+ const columns=[['approvedCount','عدد التسويات'],['approvedAmount','الربح الذي جرت تسويته'],['employeeShare','حصة المستخدم المصروفة'],['supplierShare','المقيّد لحساب المورد'],['legacyRetained','المتبقي للشركة من التسويات السابقة']];
+ const totals=columns.map(([key])=>users.reduce((sum,user)=>sum+Number(user[key]),0));
+ const lines=users.filter(user=>user.approvedCount>0).map(user=>[
+  e(user.name),...columns.map(([key])=>amount(user[key]))
+ ]);
+ if(lines.length>1)lines.push(['<b>المجموع</b>',...totals.map(amount)]);
+ return reportHeading('توزيع الأرباح حسب تاريخ اعتماد التسوية · د.ع')+
+  '<p>يشمل جميع التسويات المعتمدة خلال الفترة، بكل أنواع المبيعات، حتى لو كان الوصل من فترة أقدم.</p>'+
+  reportTable(['المستخدم',...columns.map(([,label])=>label)],[22,10,17,17,17,17],lines,'لا توجد تسويات معتمدة خلال الفترة.');
+}
+function movementDetail(rows){
+ if(!rows.length)return '';
+ const lines=rows.map(row=>{
+  const restricted=row.receiptRestricted;
+  const label=restricted?'أثر حسابي':e(row.label||'حركة أرباح')+receiptNumber(row);
+  return [e(dateKey(row.date)),label+(row.deleted?' · ملغاة':''),amount(row.value),amount(row.settled),amount(row.available)];
+ });
+ return reportHeading('تفاصيل الحركات والتسويات · د.ع')+
+  reportTable(['التاريخ','الحركة / الوصل','أثر الحركة','المسوّى','غير المسوّى'],[14,35,17,17,17],lines);
+}
+export function profitBalanceReport({balance,ownerName,from,to,rows=[],expenses,fx,externalProfit,type='all',scope,selectedUser,userSummary=selectedUser,allocationSummary}){
+ if(!balance?.period)return '';
  const personal=Boolean(balance.ownerId && balance.ownerId!=='all');
- const salesType=type==='sale'?'بيع الجملة':type==='system'?'المنظومات المغلقة':'الجملة والمنظومات المغلقة';
- const amount=value=>{
-  if(value==null)return '—';
-  const text=money(value);
-  return '<bdi dir="ltr" class="reportNumber'+(text.length>14?' reportNumberLong':'')+'">'+text+'</bdi>';
- };
- const groups=profitSalesBreakdown(rows).filter(group=>type==='all'||group.kind===type);
+ const allTime=scope==='company-all-time';
+ if(((scope==='company-period'||allTime)&&personal)||(scope==='user-period'&&!personal))return '';
+ const reportType=balance.type??type,reportFrom=balance.from===undefined?from:balance.from,reportTo=balance.to??to;
+ if(allTime&&(reportFrom||reportType!=='all'||balance.asOf&&reportTo&&reportTo!==dateKey(balance.asOf)))return '';
+ const scopeTitle=personal?'أرباح المستخدم للفترة':allTime?'أرباح الشركة العامة · جميع الفترات':'أرباح الشركة للفترة';
+ const periodTitle=allTime?'نتائج الشركة منذ بداية السجل':'نتائج الفترة المختارة';
+ const billedKeys=new Set(rows.map(row=>row.key??'tx:'+row.id));
+ const movementRows=(balance.rows||[]).filter(row=>row.deleted||!billedKeys.has(row.key));
+ const groups=profitSalesBreakdown(rows).filter(group=>reportType==='all'||group.kind===reportType);
  const breakdown=groups.map(group=>'<div class="reportMetric"><span>'+group.label+' · '+group.count+' فاتورة</span>'+
   '<strong>ربح المبيعات '+amount(group.profit)+' د.ع</strong>'+
   '<div>المبيعات '+amount(group.sales)+' د.ع</div><div>الكلفة '+amount(group.cost)+' د.ع</div>'+
   '<div>هامش الربح '+(group.marginPercent==null?'—':amount(group.marginPercent)+'%')+'</div></div>').join('');
- return '<div class="meta"><div>المستخدم: '+e(ownerName)+'</div><div>فترة العمليات: '+e(from||'البداية')+' — '+e(to||'اليوم')+'</div><div>العملة: الدينار العراقي · IQD</div><div>المبيعات: '+salesType+'</div></div>'+
-  '<h3 class="reportSectionTitle">الرصيد الحالي · جميع الفترات</h3><div class="reportCurrentBalance"><strong>الأرباح المتبقية بعد التسوية: '+amount(balance.remaining??0)+' د.ع</strong><p>'+(personal?'رصيد هذا المستخدم لجميع الفترات بعد توزيعات الأرباح والتسويات الخارجية.':'إجمالي أرباح الشركة المتبقية لجميع الفترات بعد التوزيعات المعتمدة.')+'</p></div>'+
-  '<h3 class="reportSectionTitle">نتائج الفترة المختارة · د.ع</h3><div class="reportSummary">'+[
-   ...(balance.comparison?[['الربح على كلفة الشركة',balance.comparison.companyEarned],['ربح المستخدم المعتمد للتقسيم',balance.comparison.personalEarned]]:[['ربح الفترة قبل التسويات',balance.period.earned]]),...(personal&&balance.period.adjustments?[['أثر التسويات الخارجية على الرصيد',balance.period.adjustments]]:[]),['المسوّى من أرباح الفترة',balance.period.settled],['غير المسوّى من أرباح الفترة',balance.period.available]
-  ].map(([label,value])=>'<div class="reportMetric"><span>'+label+'</span><strong>'+amount(value)+' د.ع</strong></div>').join('')+'</div>'+
-  '<h3 class="reportSectionTitle">الربح حسب نوع البيع</h3><div class="reportSummary">'+breakdown+'</div>'+
-  (companySaleExpenses(rows)>0?'<p class="notes">مصاريف وصولات الجملة على الشركة: '+amount(companySaleExpenses(rows))+' د.ع. مخصومة ضمن ربح المبيعات المعروض، ولا تُطرح مرة أخرى.</p>':'')+
-  '<h3 class="reportSectionTitle">بنود أخرى ضمن الفترة · د.ع</h3><div class="reportSummary">'+[
-   ['المصاريف التشغيلية للفترة',expenses],['فرق الصرف المحقق',fx],['الأرباح الخارجية',externalProfit]
-  ].map(([label,value])=>'<div class="reportMetric"><span>'+label+'</span><strong>'+amount(value)+' د.ع</strong></div>').join('')+'</div><p class="notes">تبقى أرباح المبيعات التاريخية وكلفتها المثبتة محفوظة. المصاريف التشغيلية تستثني حصص تسوية الأرباح حتى لا تُطرح مرتين. الرمز — يعني أن القيمة غير متاحة في بيانات التقرير.</p>'+
-  '<h3 class="reportSectionTitle">تفاصيل المبيعات · '+rows.length+' فاتورة</h3><table data-pdf-paginate><colgroup><col style="width:12%"><col style="width:23%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:13%"></colgroup><thead><tr><th>التاريخ</th><th>العملية / العميل / الوصل</th><th>المبيعات د.ع</th><th>الكلفة د.ع</th><th>الربح قبل التسوية</th><th>المسوّى</th><th>غير المسوّى</th></tr></thead><tbody>'+(rows.length?rows.map(t=>'<tr><td>'+e(dateKey(t.date))+'</td><td>'+e(t.kind==='system'?'منظومة':'جملة')+'<br>'+e(t.party||'نقدي')+(t.receiptNo!=null?'<br><small>وصل #'+e(t.receiptNo)+'</small>':'')+'</td><td>'+amount(t.sales)+'</td><td>'+amount(t.cost)+'</td><td>'+amount(t.earned)+'</td><td>'+amount(t.settled)+'</td><td>'+amount(t.available)+'</td></tr>').join(''):'<tr><td colspan="7" class="reportEmpty">لا توجد مبيعات ضمن الفترة والاختيارات.</td></tr>')+'</tbody></table>';
+ const metrics=balance.comparison&&personal?
+  [['الربح على كلفة الشركة',balance.comparison.companyEarned],['ربح المستخدم المعتمد للتقسيم',balance.comparison.personalEarned]]:
+  [['ربح الفترة قبل التسويات',balance.period.earned]];
+ if(personal&&balance.period.adjustments)metrics.push(['أثر التسويات الخارجية على الرصيد',balance.period.adjustments]);
+ metrics.push(['المسوّى من أرباح الفترة',balance.period.settled],['غير المسوّى من أرباح الفترة',balance.period.available]);
+ const salesLines=rows.map(row=>[
+  e(dateKey(row.date)),row.receiptRestricted?'أثر حسابي':(row.kind==='system'?'منظومة':'جملة')+'<br>'+e(row.party||(row.incomplete?'تفاصيل الوصل غير متاحة':'نقدي'))+receiptNumber(row),
+  amount(row.sales),amount(row.cost),amount(row.earned),amount(row.settled),amount(row.available)
+ ]);
+ const billedExpenses=companySaleExpenses(rows);
+ return '<div class="meta"><div>نطاق التقرير: '+scopeTitle+'</div><div>المستخدم: '+e(ownerName)+'</div><div>فترة العمليات: '+periodLabel(reportFrom,reportTo)+'</div><div>المبيعات: '+saleLabels[reportType]+'</div></div>'+
+  reportHeading(periodTitle+' · د.ع')+metricCards(metrics)+saleFilterNote(reportType)+
+  reportHeading('الرصيد الحالي · جميع الفترات')+
+  '<div class="reportCurrentBalance"><strong>الأرباح المتبقية بعد التسوية: '+amount(balance.remaining)+' د.ع</strong><p>'+
+  (personal?'رصيد هذا المستخدم لجميع الفترات بعد توزيعات الأرباح والتسويات الخارجية.':'إجمالي أرباح الشركة المتبقية لجميع الفترات بعد التوزيعات المعتمدة.')+'</p></div>'+
+  reportHeading('الربح حسب نوع البيع')+'<div class="reportSummary">'+breakdown+'</div>'+
+  (billedExpenses>0?'<p class="notes">مصاريف وصولات الجملة على الشركة: '+amount(billedExpenses)+' د.ع. مخصومة ضمن ربح المبيعات المعروض، ولا تُطرح مرة أخرى.</p>':'')+
+  reportHeading('بنود ربح الفترة · د.ع')+
+  metricCards([['المصاريف التشغيلية للفترة',expenses],['فرق الصرف المحقق',fx],['الأرباح الخارجية',externalProfit]])+
+  (personal&&userSummary?.id===balance.ownerId&&userSummary.approvedCount!=null?approvedShares([userSummary]):'')+
+  (!personal&&allocationSummary?.approvedCount!=null?approvedShares([{...allocationSummary,name:'جميع المستخدمين'}]):'')+
+  (rows.some(row=>row.incomplete)?'<p class="notes">تظهر علامة — عندما تكون تفاصيل المبيعات أو الكلفة غير متاحة. يعرض كشف الأرباح المبالغ المثبّتة لهذه الحركات.</p>':'')+
+  reportHeading('تفاصيل المبيعات · '+rows.length+' فاتورة')+
+  reportTable(['التاريخ','العملية / العميل / الوصل','المبيعات د.ع','الكلفة د.ع','الربح قبل التسوية','المسوّى','غير المسوّى'],[12,23,13,13,13,13,13],salesLines,'لا توجد مبيعات ضمن الفترة والاختيارات.')+
+  movementDetail(movementRows);
+}
+
+export function profitUsersReport({users,from,to,type='all'}){
+ if(!Array.isArray(users)||users.some(user=>!user.period))return '';
+ const compare=users.some(user=>user.comparison);
+ const earned=users.reduce((sum,user)=>sum+Number(user.period.earned),0);
+ const available=users.reduce((sum,user)=>sum+Number(user.period.available),0);
+ const settled=users.reduce((sum,user)=>sum+Number(user.period.settled),0);
+ const adjustments=users.reduce((sum,user)=>sum+Number(user.period.adjustments||0),0);
+ const headers=['المستخدم',...(compare?['الربح على كلفة الشركة']:[]),'الربح المعتمد للتقسيم','المسوّى','غير المسوّى'];
+ const lines=users.map(user=>[
+  '<b>'+e(user.name)+'</b><br><small>'+e(user.invoiceCount)+' فاتورة</small>',
+  ...(compare?[amount(user.comparison?.companyEarned)]:[]),amount(user.period.earned),amount(user.period.settled),amount(user.period.available)
+ ]);
+ return '<div class="meta"><div>نطاق التقرير: أرباح المستخدمين للفترة</div><div>فترة العمليات: '+periodLabel(from,to)+'</div><div>المبيعات: '+saleLabels[type]+'</div><div>عدد المستخدمين: '+users.length+'</div></div>'+
+  reportHeading('إجمالي أرباح المستخدمين للفترة · د.ع')+
+  metricCards([['الربح المعتمد للتقسيم',earned],['المسوّى من أرباح الفترة',settled],['غير المسوّى من أرباح الفترة',available],...(adjustments?[['أثر التسويات الخارجية على الرصيد',adjustments]]:[])])+
+  saleFilterNote(type)+reportHeading('أرباح كل مستخدم في الفترة · د.ع')+
+  reportTable(headers,compare?[28,18,18,18,18]:[34,22,22,22],lines,'لا يوجد مستخدمون ضمن التقرير.')+
+  (users.every(user=>user.approvedCount!=null)?approvedShares(users):'');
 }

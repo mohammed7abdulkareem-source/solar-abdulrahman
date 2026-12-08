@@ -1,0 +1,131 @@
+/* Report scopes, dates and figures share the same reading order on narrow screens. */
+.profitWorkspace.companyProfit {
+ --profit-ink:#153a41;--profit-muted:#4d6a70;--profit-line:#d4e2e2;
+ width:100%;gap:16px;
+}
+.profitScopeBar {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+.companyProfit .profitScopeRefresh {width:38px;height:40px;padding:0;justify-content:center}
+.profitScopeTabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#e5eeee;border:1px solid #ccdddb;padding:5px;border-radius:12px}
+.profitScopeTabs button {display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:14px;font-weight:700;min-width:0;min-height:46px;color:#31565b;background:transparent;border:1px solid transparent;border-radius:8px;cursor:pointer;line-height:1.5;padding:7px}
+.profitScopeTabs button[aria-pressed=true] {color:#07594d;background:#fff;border-color:#acd1c7;box-shadow:0 1px 3px #173d3214}
+.profitScopeTabs svg,.profitPeriodTitle svg,.profitPeriodControls svg {flex:none}
+.profitPeriodControls {display:grid;gap:12px;padding:15px 17px;background:#fff;border:1px solid #d4e2e2;border-radius:12px;min-width:0;color:#183d43}
+.profitPeriodLine,.profitPeriodTitle,.profitPeriodChoices,.profitPeriodMeta,.profitPeriodMeta>label,.profitSubject,.profitSubject>div,.profitSubject>button {display:flex;align-items:center;gap:9px}
+.profitPeriodLine {gap:16px;flex-wrap:wrap}
+.profitPeriodTitle {font-size:14px;white-space:nowrap}
+.profitPeriodChoices {flex-wrap:wrap;gap:5px}
+.profitPeriodChoices button,.profitSubject>button {min-height:36px;font:inherit;font-size:13px;cursor:pointer;border:1px solid #ccdcda;background:#fff;color:#375d61;border-radius:7px;padding:5px 12px;line-height:1.6}
+.profitPeriodChoices button[aria-pressed=true] {border-color:#176c5e;background:#e3f1eb;color:#13584c;font-weight:700}
+.profitPeriodMeta {border-top:1px solid #e4ebea;padding-top:9px;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.profitPeriodMeta>span {color:#426268;font-size:13px;font-variant-numeric:tabular-nums}
+.profitPeriodMeta>label,.profitCustomPeriod label {font-size:12px;color:#3b5f64}
+.profitPeriodMeta select,.profitCustomPeriod input {font:inherit;font-size:13px;min-width:0;max-width:100%;min-height:36px;border:1px solid #d3e0df;background:#f6f9f8;color:#1b454b;border-radius:7px;padding:5px 8px}
+.profitCustomPeriod {display:grid;grid-template-columns:repeat(2,minmax(90px,170px)) auto;gap:8px;justify-content:flex-start;align-items:flex-end}
+.profitCustomPeriod label {display:grid;gap:4px;min-width:0}
+.profitCustomPeriod input {display:block;width:100%;box-sizing:border-box}
+.profitCustomPeriod .uiButton {min-height:38px}
+.profitPeriodControls button:focus-visible,.profitScopeTabs button:focus-visible {outline:3px solid #299580;outline-offset:2px}
+.companyProfit .companyProfitTotals {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px}
+.companyProfit .companyProfitTotals article {padding:18px 20px;gap:5px}
+.companyProfit .companyProfitPeriod {background:linear-gradient(108deg,#133f4c,#075f59);border-color:#174c51}
+.companyProfit .companyProfitTotals .companyProfitPeriod>b {font-size:clamp(28px,3.5vw,38px);color:#fff}
+.companyProfit .companyProfitTotals .companyProfitPeriod>b.profitNegative {color:#ffccbe}
+.companyProfit .companyProfitTotals .companyProfitPeriod>small {color:#d2e9e5}
+.companyProfit .companyProfitCurrent {background:#f3f8f7;border-color:#d8e6e1;color:#214a43}
+.companyProfit .companyProfitTotals .companyProfitCurrent>b {font-size:clamp(21px,2.6vw,29px)}
+.companyProfit .companyProfitNav {background:#fff;border:1px solid #d4e2e2;gap:3px}
+.companyProfit .companyProfitNav button[aria-pressed=true] {border-color:#c9dfd9;background:#e8f3ed;color:#0d5b4f;box-shadow:none}
+.companyProfit .profitStatementLines {margin:12px 0 0;display:grid}
+.companyProfit .profitStatementLines .companyFigure {display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px 3px;border-top:1px solid #e4ecea}
+.companyProfit .profitStatementLines dt {color:#37575c;font-size:14px}
+.companyProfit .profitStatementLines dd {margin:0;font-size:16px;text-align:end}
+.companyProfit .profitStatementLines .companyFigure:nth-child(3) {background:#f1f6f5;border:0;border-radius:6px;margin:1px 0;padding:9px 12px}
+.companyProfit .profitStatementLines .companyFigure:last-child {background:#e6f3eb;border:1px solid #c9e3d5;border-radius:7px;margin-top:5px;padding:11px 12px}
+.companyProfit .profitStatementLines .companyFigure:last-child dt,.companyProfit .profitStatementLines .companyFigure:nth-child(3) dt {font-weight:700;color:#194f43}
+.companyProfit .profitStatementLines .profitNegative,.companyProfit .profitUserNumber .profitNegative {color:#a13630}
+.profitCaption {color:#49676a;font-size:12px;margin:8px 0 0;line-height:1.6}
+.companyProfit .profitSubject {justify-content:space-between;gap:10px;flex-wrap:wrap}
+.companyProfit .profitSubject>button {display:flex;align-items:center}
+.companyProfit .profitOwnersPanel {min-width:0;background:white;border:1px solid var(--profit-line);border-radius:13px;padding:16px;display:grid;gap:12px}
+.companyProfit .profitOwnersPanel h2 {margin:0;font-size:20px}
+.companyProfit .profitOwnersPanel p {color:var(--profit-muted);font-size:13px;line-height:1.7;margin:4px 0 0}
+.companyProfit .profitUserSearch {display:flex;align-items:center;gap:7px;border:1px solid #cddedd;border-radius:8px;background:#f7faf9;padding-inline:10px;width:min(330px,100%);color:#537373}
+.companyProfit .profitUserSearch input {font:inherit;font-size:14px;width:100%;min-width:0;color:#173d40;border:0;background:transparent;padding:8px 0}
+.companyProfit .profitUserSearch:focus-within {outline:2px solid #299580}
+.companyProfit .profitUserSearch input:focus {outline:0}
+.companyProfit .profitUserTableHead,.companyProfit .profitUserRow {display:grid;grid-template-columns:minmax(120px,1.25fr) minmax(100px,1fr) minmax(100px,1fr) 23px;align-items:center;gap:8px;text-align:start}
+.companyProfit .profitUserTableHead {color:var(--profit-muted);font-size:12px;background:#f2f7f6;border-radius:6px;padding:8px 10px}
+.companyProfit .profitUserRow {width:100%;font:inherit;background:white;border:0;border-bottom:1px solid #deebe8;padding:13px 10px;cursor:pointer;color:var(--profit-ink)}
+.companyProfit .profitUserRow:last-child {border-bottom:0}
+.companyProfit .profitUserRow:hover {background:#f6faf8}
+.companyProfit .profitUserName {min-width:0;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.companyProfit .profitUserName>i {display:grid;place-items:center;width:34px;height:34px;background:#e4f1eb;color:#256957;border-radius:10px;font-size:15px;font-style:normal;font-weight:700;flex:none}
+.companyProfit .profitUserName span,.companyProfit .profitUserNumber {display:grid;gap:2px;min-width:0}
+.companyProfit .profitUserName small,.companyProfit .profitUserNumber>small {color:#567073;font-size:11px;font-weight:400}
+.companyProfit .profitUserNumber>small {display:none}
+.companyProfit .profitUserNumber>b {overflow-wrap:anywhere;font-size:16px;font-variant-numeric:tabular-nums}
+.companyProfit .profitUserNumber em {font-style:normal;font-size:11px;font-weight:400}
+.companyProfit .profitUserOpen {color:#44736b;transform:rotate(180deg);display:grid;place-items:center}
+@media(max-width:720px){
+ .profitWorkspace.companyProfit {gap:10px}
+ .profitScopeTabs button {flex-direction:column;gap:3px;min-height:51px;padding:5px 2px;font-size:12px}
+ .profitPeriodControls {padding:12px;gap:10px}
+ .profitPeriodLine {gap:6px}
+ .profitPeriodTitle {width:100%;margin-bottom:1px}
+ .profitPeriodChoices {gap:4px}
+ .profitPeriodChoices button {padding:4px 7px;min-height:35px;font-size:12px}
+ .companyProfit .companyProfitTotals article {padding:12px 10px}
+ .companyProfit .companyProfitTotals .companyProfitPeriod>b {font-size:clamp(22px,6vw,30px)}
+ .companyProfit .companyProfitTotals .companyProfitCurrent>b {font-size:clamp(19px,5vw,24px)}
+ .companyProfit .companyProfitTotals article>span {font-size:12px}
+ .companyProfit .companyProfitNav button {min-height:38px}
+ .companyProfit .profitOwnersPanel {padding:12px}
+ .companyProfit .profitUserTableHead {display:none}
+ .companyProfit .profitUserRow {grid-template-columns:minmax(0,1fr) minmax(0,1fr) 15px;row-gap:8px;padding:12px 3px}
+ .companyProfit .profitUserName {grid-column:1/3}
+ .companyProfit .profitUserOpen {grid-column:3;grid-row:1}
+ .companyProfit .profitUserNumber {grid-row:2}
+ .companyProfit .profitUserNumber>small {display:block}
+ .companyProfit .profitUserRow {border-top:1px solid #deebe8;border-bottom:0}
+ .companyProfit .profitStatementLines dt {font-size:13px}
+ .companyProfit .profitStatementLines dd {font-size:14px}
+}
+@media(max-width:440px){
+ .profitPeriodMeta>label {margin-inline-start:auto;gap:5px}
+ .profitPeriodMeta>span,.profitPeriodMeta>label {font-size:11px}
+ .profitPeriodMeta select {max-width:162px;min-height:32px;font-size:12px}
+ .companyProfit .profitScopeRefresh {width:32px;min-height:36px;height:38px}
+ .profitCustomPeriod {grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch}
+ .profitCustomPeriod .uiButton {grid-column:1/-1}
+ .companyProfit .companyProfitTotals {grid-template-columns:minmax(0,1fr);gap:6px}
+ .companyProfit .companyProfitTotals .companyProfitPeriod {padding:14px 16px}
+ .companyProfit .companyProfitTotals .companyProfitCurrent {grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:9px 12px;column-gap:6px;row-gap:2px}
+ .companyProfit .companyProfitTotals .companyProfitCurrent>b {grid-column:2;grid-row:1/3;font-size:17px}
+ .companyProfit .companyProfitTotals .companyProfitCurrent>small {grid-row:2;grid-column:1}
+ .companyProfit .companyProfitNav button {font-size:11px;padding:5px 2px}
+ .companyProfit .companyProfitNav button svg {width:14px;height:14px}
+ .companyProfit .profitOwnersPanel .companySectionHeading {align-items:flex-start}
+ .companyProfit .profitOwnersPanel .companyProfitRefresh {font-size:11px;padding:5px 7px;white-space:nowrap}
+}
+
+.profitSelectionDates {font-size:12px;font-weight:400;color:#4e6c6d;margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.profitPeriodTitle {width:100%}
+@media(max-width:720px){
+ .profitPeriodControls .profitPeriodChoices {display:grid;width:100%;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .profitPeriodControls .profitPeriodChoices button {min-width:0;min-height:39px!important;font-size:12px!important;padding:3px 2px!important;line-height:1.45;box-shadow:none}
+ .profitPeriodControls .profitPeriodMeta>label {display:flex;width:100%;justify-content:space-between;margin:0}
+ .profitPeriodControls .profitPeriodMeta select {width:auto;min-height:35px!important;padding:3px 9px!important}
+ .profitPeriodControls .profitPeriodMeta {padding-top:7px}
+ .profitScopeTabs button {font-size:12px!important;padding:4px 2px!important}
+}
+@media(min-width:721px){
+ .profitPeriodControls {grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:20px}
+ .profitPeriodLine {display:grid;gap:8px}
+ .profitPeriodTitle {width:fit-content}
+ .profitSelectionDates {margin-inline-start:8px}
+ .profitPeriodMeta {grid-column:2;grid-row:1;border-top:0;padding-top:0}
+ .profitPeriodMeta>label {display:grid;gap:4px}
+ .profitCustomPeriod {grid-column:1/-1;grid-row:2}
+}
+
+.profitFilterNote {display:block;color:#445f63;font-size:12px;line-height:1.7}

@@ -132,7 +132,11 @@ async function run(){
  const search=await rpc(seller,'solar_quick_search',{term:enabledName,category:'products'});
  assert.equal(Number(search.products.find(p=>Number(p.id)===enabledProduct)?.cost),floor);noCosts(search,'product search');
  const hidden=await rpc(seller,'solar_quick_search',{term:hiddenName,category:'products'});
- assert.equal(hidden.products.find(p=>Number(p.id)===hiddenProduct)?.cost,null);noCosts(hidden,'fallback product search');
+ const fallbackResult=hidden.products.find(p=>Number(p.id)===hiddenProduct);
+ assert.equal(fallbackResult?.cost,null);
+ assert.equal(fallbackResult.materialPrice,hiddenCost,'Unset manual price uses cost as the effective material price');
+ const protectedSearch={...hidden,products:hidden.products.map(({materialPrice,...rest})=>rest)};
+ noCosts(protectedSearch,'fallback product search outside the effective material price');
  const visibility=await assertBlockedRaw(mixed);
  const beforeCash=cash(seller);
  const system=await invoice(seller,{kind:'system',mode:'credit',partyId:sample+1,party:receiverCustomer,warehouseId:1,installerId:engineer,customerAddress:'عنوان اختبار الأساس',total:810000,items:[{id:enabledProduct,qty:1,price:0},{id:hiddenProduct,qty:1,price:0}]},true);
@@ -179,7 +183,9 @@ async function run(){
  noCosts(staffDoc,'staff printable report');
  const {page:adminApp,ctx:adminCtx}=await h.open('admin','/?section=profit');
  const workspace=adminApp.locator('.companyProfit');
- await workspace.getByLabel('مستخدم تقرير الأرباح',{exact:true}).selectOption(seller);
+ await workspace.locator('[data-profit-scope="user-period"]').click();
+ await workspace.getByRole('button',{name:'كل الفترات',exact:true}).click();
+ await workspace.locator('[data-profit-user="'+seller+'"]').click();
  const dual=(label)=>workspace.locator('.companyFigure').filter({has:adminApp.getByText(label,{exact:true})});
  await dual(companyLabel).locator('bdi').waitFor();
  assert.equal(money(await dual(companyLabel).locator('bdi').innerText()),companyEarned);
