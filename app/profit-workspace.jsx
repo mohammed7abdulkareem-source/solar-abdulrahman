@@ -232,7 +232,7 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
      {transferOpen&&<label className="profitTransferCheck"><input type="checkbox" aria-label={'تحويل ربح الفاتورة '+(t.receiptNo||t.id)} disabled={transferLocked||t.incomplete} checked={selectedProfit.includes(t.id)} onChange={ev=>setSelectedProfit(ids=>ev.target.checked?[...ids,t.id]:ids.filter(id=>id!==t.id))}/></label>}
      <ProfitMovement row={{key:t.key,date:t.date,label:(t.kind==='system'?'منظومة':'بيع جملة')+' · '+(t.party||'نقدي'),receiptNo:t.receiptNo,value:t.earned,available:t.available,settled:t.settled}}
       companyBasis={owner==='all'} ownerId={t.profitOwnerId||profitOwners.get(Number(t.id))||cashOwner(t)} a4={a4}
-      meta={'الربح '+money(t.earned)+' د.ع'+(t.cost==null?'':' · الكلفة '+money(t.cost)+' د.ع')+(profitOwners.has(Number(t.id))?' · صاحب الربح '+(staff.find(u=>u.id===profitOwners.get(Number(t.id)))?.display_name||'مستخدم'):'')}/>
+      meta={(userScope?'ربح المستخدم المعتمد ':'ربح الشركة ')+money(t.earned)+' د.ع'+(t.cost==null?'':(userScope?' · الكلفة المعتمدة للمستخدم ':' · كلفة الشركة ')+money(t.cost)+' د.ع')+(profitOwners.has(Number(t.id))?' · صاحب الربح '+(staff.find(u=>u.id===profitOwners.get(Number(t.id)))?.display_name||'مستخدم'):'')}/>
     </article>):<p className="companyProfitEmpty">لا توجد مبيعات ضمن الاختيارات.</p>}</div>}
    </section>
    {type!=='sale'&&<PendingSystems a4={a4} ownerId={owner==='all'?null:owner} from={from} to={to} revision={tx}/>}

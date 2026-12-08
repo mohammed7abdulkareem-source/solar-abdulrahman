@@ -22,8 +22,8 @@ function useRead(action,payload,revision,enabled=true){
     const {data,error}=await supabase.rpc('solar_profit_handoff',{action,payload:JSON.parse(key)}).abortSignal(controller.signal);
     if(error)throw error;
     if(!Array.isArray(data?.rows))throw new Error('تعذّر قراءة بيانات التحويل.');
-    if(!controller.signal.aborted)setResult({key,data});
-   }catch(err){if(!controller.signal.aborted)setResult({key,error:err.message||'تعذّر الاتصال. أعد المحاولة.'});}
+    if(!controller.signal.aborted)setResult({key,revision,data});
+   }catch(err){if(!controller.signal.aborted)setResult({key,revision,error:err.message||'تعذّر الاتصال. أعد المحاولة.'});}
   }
   void load();
   return ()=>controller.abort();
@@ -55,34 +55,44 @@ function RequestForm({initialInvoice,revision,onSubmit,locked,onRetry}){
  const recipients=useRead('recipients',{},revision,selected!=null);
  const row=selected!=null?systems.data?.rows[0]:null;
  const target=recipients.data?.rows.find(user=>user.id===recipient);
+ const quote=useRead('systems',{invoiceId:selected,recipientId:recipient},revision,!!row&&!!target);
+ const quoteRow=quote.revision===revision&&quote.data?.recipientId===recipient
+  ?quote.data.rows.find(item=>String(item.invoiceId)===String(selected)):null;
+ const recipientAmount=typeof quoteRow?.amount==='number'&&Number.isFinite(quoteRow.amount)?quoteRow.amount:null;
+ const quoteLoading=quote.loading||quote.revision!==revision;
  function choose(id){setSelected(id);setRecipient('');setNote('');}
  function submit(e){
-  e.preventDefault();if(!row||!target||locked)return;
-  onSubmit('request',{invoiceId:row.invoiceId,recipientId:target.id,amount:row.amount,note:note.trim()});
+  e.preventDefault();if(!row||!target||recipientAmount==null||locked)return;
+  onSubmit('request',{invoiceId:row.invoiceId,recipientId:target.id,amount:recipientAmount,note:note.trim()});
  }
  return <form className="handoffComposer" onSubmit={submit}>
   <div className="handoffSectionTitle"><h2>اختيار المنظومة</h2>{selected!=null&&<button type="button" className="handoffLink" disabled={locked} onClick={()=>choose(null)}>تغيير المنظومة</button>}</div>
   {selected==null&&<>
    <label className="handoffSearch"><AppIcon name="search" size={17}/><input type="search" aria-label="بحث عن منظومة" placeholder="ابحث برقم الوصل أو اسم الزبون" value={search} maxLength={200} onChange={e=>setSearch(e.target.value)} disabled={locked}/></label>
-   <small className="handoffHint">تظهر المنظومات بعد إغلاقها وتثبيت ربحها في حسابك.</small>
   </>}
   <ReadNotice read={systems} onRetry={onRetry}/>
-  {systems.data && (selected!=null?row?<article className="handoffSelected"><div><b>{invoiceName(row)}</b><small>{row.label}</small></div><Amount value={row.amount}/></article>
+  {systems.data && (selected!=null?row?<article className="handoffSelected"><div><b>{invoiceName(row)}</b><small>{row.label}</small></div><div><small>صافي الوصل في حسابك</small><Amount value={row.amount}/></div></article>
    :<p className="handoffEmpty">هذا الوصل غير متاح للتحويل حالياً. اختر منظومة أخرى.</p>
    :systems.data.rows.length?<><div className="handoffSystems" role="group" aria-label="منظوماتي المتاحة للتحويل">{systems.data.rows.map(item=>
     <button key={item.invoiceId} type="button" className="handoffSystem" disabled={locked} aria-label={item.receiptNo!=null?'اختيار الوصل رقم '+item.receiptNo:'اختيار '+item.label+' '+money(item.amount)+' د.ع'} onClick={()=>choose(item.invoiceId)}>
      <span><b>{invoiceName(item)}</b><small>{item.label}{item.date?' · '+dateKey(item.date):''}</small></span>
      <Amount value={item.amount}/><AppIcon name="chevron" size={17}/>
     </button>)}</div><Pagination result={systems.data} offset={offset} setOffset={setOffset} disabled={locked}/></>
-   :<p className="handoffEmpty">{term?'لا توجد منظومة مطابقة للبحث.':'لا توجد منظومات متاحة للتحويل في حسابك.'}</p>)}
+   :<div className="handoffEmpty handoffPickerEmpty" role="status">
+    <AppIcon name={term?'search':'receipt'} size={22}/>
+    <div><strong>{term?'لا توجد منظومة مطابقة للبحث.':'لا توجد منظومات متاحة للتحويل في حسابك.'}</strong>
+     <p>{term?'جرّب رقم الوصل أو جزءاً من اسم الزبون.':'تظهر المنظومات هنا بعد إغلاقها وتثبيت ربحها في حسابك.'}</p></div>
+   </div>)}
   {row&&<div className="handoffDest">
    <label>المستخدم المستلم<select value={recipient} onChange={e=>setRecipient(e.target.value)} disabled={locked||!recipients.data}><option value="">اختر المستخدم</option>{(recipients.data?.rows||[]).map(user=><option key={user.id} value={user.id}>{user.name}</option>)}</select></label>
    <ReadNotice read={recipients} onRetry={onRetry}/>
    {recipients.data&&!recipients.data.rows.length&&<p className="handoffEmpty">لا يوجد مستخدم متاح لاستلام الربح.</p>}
    <label>ملاحظة للمستلم <small>اختياري</small><input value={note} onChange={e=>setNote(e.target.value)} maxLength={1000} disabled={locked}/></label>
-   {Number(row.amount)<0&&<p className="handoffLossNote">رصيد هذه المنظومة خسارة وتنتقل إلى المستلم عند موافقته.</p>}
-   {target&&<p className="handoffReview">سيصل إشعار إلى <strong>{target.name}</strong> للموافقة على تحويل <Amount value={row.amount}/>.</p>}
-   <button type="submit" className="handoffPrimary" disabled={locked||!target}><AppIcon name="exchange" size={17}/>إرسال طلب التحويل</button>
+   {target&&(quoteLoading?<p className="handoffStatus" role="status">جاري احتساب ربح المستلم…</p>:quote.error?<ReadNotice read={quote} onRetry={onRetry}/>
+    :recipientAmount==null?<ReadNotice read={{error:'تعذّر تأكيد مبلغ التحويل لهذا المستلم.'}} onRetry={onRetry}/>
+    :<><p className="handoffReview">{recipientAmount<0?'الخسارة التي ستُنقل إلى':'صافي الربح الذي سيُضاف إلى'} <strong>{target.name}</strong> بعد موافقته <Amount value={recipientAmount}/>.</p>
+     <small className="handoffHint">يُحتسب صافي المنظومة من سعر بيعها بعد طرح أسعار موادها المقرّرة في الوصل ومصاريفها المعتمدة.</small></>)}
+   <button type="submit" className="handoffPrimary" disabled={locked||!target||recipientAmount==null}><AppIcon name="exchange" size={17}/>إرسال طلب التحويل</button>
   </div>}
  </form>;
 }
@@ -154,9 +164,11 @@ export default function ProfitHandoff({profile,initialRequestId,initialInvoice,o
   }finally{inFlight.current=false;if(mounted.current)setBusy(false);}
  }
  return <section className="profitHandoff" dir="rtl" aria-label="تحويل ربح المنظومات">
-  <header className="handoffHeading"><span><AppIcon name="exchange" size={24}/></span><div><h1>تحويل ربح منظومة</h1><p>ينتقل الربح بعد موافقة المستلم. يبقى الوصل وحساب الزبون عند صاحبهما.</p></div></header>
-  <nav className="handoffModes" aria-label="طلبات تحويل الربح">{[['new','طلب جديد'],['incoming','الواردة'],['outgoing','المرسلة']].map(([key,label])=>
-   <button key={key} type="button" disabled={locked} aria-pressed={direction===key} onClick={()=>navigate(key)}>{label}{key==='incoming'&&pendingIncoming>0&&<span aria-hidden="true" className="handoffPendingCount">{pendingIncoming}</span>}</button>)}</nav>
+  <div className="handoffOverview">
+   <header className="handoffHeading"><span><AppIcon name="exchange" size={24}/></span><div><h1>تحويل ربح منظومة</h1><p>ينتقل الربح بعد موافقة المستلم. يبقى الوصل وحساب الزبون عند صاحبهما.</p></div></header>
+   <nav className="handoffModes" aria-label="طلبات تحويل الربح">{[['new','طلب جديد'],['incoming','الواردة'],['outgoing','المرسلة']].map(([key,label])=>
+    <button key={key} type="button" disabled={locked} aria-pressed={direction===key} onClick={()=>navigate(key)}>{label}{key==='incoming'&&pendingIncoming>0&&<span aria-hidden="true" className="handoffPendingCount">{pendingIncoming}</span>}</button>)}</nav>
+  </div>
   {notice&&<p role="status" className="handoffSuccess">{notice}</p>}
   {error&&<p role="alert" className="handoffReadError">{error}</p>}
   {retry&&<div className="handoffRetry"><p>توجد عملية بانتظار تأكيد النتيجة.</p><button type="button" className="handoffPrimary" disabled={busy} onClick={()=>write(retry.action,retry.payload,retry)}>إعادة تأكيد العملية</button></div>}

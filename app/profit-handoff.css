@@ -1,25 +1,27 @@
-.profitHandoff{--ink:#173c49;--muted:#526b73;--line:#cfdfe0;max-width:850px;margin:0 auto;color:var(--ink);display:grid;gap:12px;min-width:0}
+.profitHandoff{--ink:#173c49;--muted:#526b73;--line:#cfdfe0;width:100%;max-width:850px;margin:0 auto;color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
 .profitHandoff *,.personalHandoffLink{box-sizing:border-box}
 .profitHandoff h1,.profitHandoff h2,.profitHandoff h3,.profitHandoff p,.profitHandoff dl,.profitHandoff dd{margin:0}
 .profitHandoff :is(button,select,input){font:inherit}
 .profitHandoff button{cursor:pointer}
 .profitHandoff button:disabled,.profitHandoff :is(select,input):disabled{cursor:default;opacity:.6}
 .profitHandoff :is(button,input,select):focus-visible,.personalHandoffLink:focus-visible{outline:3px solid #28a68e;outline-offset:2px}
+.handoffOverview{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:16px;background:#f5faf8;border:1px solid #cfe1dd;border-radius:14px}
 .handoffHeading{display:flex;align-items:center;gap:12px}
 .handoffHeading>span{width:43px;height:43px;flex:none;display:grid;place-items:center;border-radius:12px;background:#dcf0e9;color:#116a58}
 .handoffHeading h1{font-size:clamp(20px,3vw,25px);line-height:1.5}
 .handoffHeading p,.handoffHint,.handoffStatus,.handoffDates{color:var(--muted);font-size:13px;line-height:1.65}
-.handoffModes{display:flex;gap:4px;padding:4px;background:#e9f0f2;border:1px solid var(--line);border-radius:12px}
+.handoffModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#e7f0ed;border:1px solid var(--line);border-radius:12px}
 .handoffModes button{flex:1;min-width:0;min-height:42px;border:1px solid transparent;border-radius:8px;background:transparent;color:#405d68;font-size:14px;font-weight:700}
 .handoffModes button[aria-pressed=true]{background:#fff;border-color:#c4d9d5;color:#105e53;box-shadow:0 1px 3px #163f4c10}
-.handoffComposer,.handoffRequestList{background:white;border:1px solid var(--line);border-radius:13px;padding:16px;min-width:0;display:grid;gap:12px}
+.handoffComposer,.handoffRequestList{background:white;border:1px solid var(--line);border-radius:13px;padding:16px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .handoffSectionTitle,.handoffRequest header,.handoffPagination,.handoffSelected,.handoffSystem{display:flex;align-items:center;justify-content:space-between;gap:9px}
 .handoffSectionTitle h2{font-size:18px;line-height:1.6}
 .handoffLink,.personalHandoffLink,.handoffReadError button{background:transparent;border:0;color:#10685b;font-size:13px;font-weight:700;min-height:40px;padding:3px 7px}
 .personalHandoffLink{margin-block:2px 7px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.handoffSearch{display:flex;align-items:center;gap:6px;min-height:44px;padding-inline:11px;background:#f8fafb;border:1px solid var(--line);border-radius:9px;color:var(--muted)}
-.handoffSearch input{min-width:0;flex:1;border:0;border-radius:5px;background:transparent;color:var(--ink);min-height:40px;font-size:14px}
-.handoffSystems,.handoffDest,.handoffRequest{display:grid;gap:8px}
+.handoffSearch{display:block;position:relative;min-width:0;color:var(--muted)}
+.handoffSearch>svg{position:absolute;inset-inline-start:13px;top:50%;transform:translateY(-50%);pointer-events:none}
+body.premiumSolar .appContent .profitHandoff .handoffSearch input[type=search]{width:100%;min-width:0;min-height:46px;padding-inline-start:40px!important}
+.handoffSystems,.handoffDest,.handoffRequest{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:8px}
 .handoffSystems{border:1px solid #dbe7e8;border-radius:9px;overflow:hidden;gap:0}
 .handoffSystem,.handoffSelected{min-width:0;width:100%;padding:11px 12px;text-align:start}
 .handoffSystem{border:0;border-bottom:1px solid #dfebed;background:#fff;color:var(--ink)}
@@ -37,6 +39,10 @@
 .handoffDest :is(input,select){margin-block-start:4px;display:block;width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#f8fafb;padding:7px 10px;color:var(--ink)}
 .handoffReview,.handoffEmpty,.handoffReadError,.handoffSuccess,.handoffRetry{padding:10px 12px;font-size:13px;line-height:1.7;border-radius:8px}
 .handoffEmpty,.handoffRetry{background:#f1f5f6;color:#49646e}
+.handoffPickerEmpty{display:flex;align-items:flex-start;gap:12px;border:1px dashed #cbdcdd;background:#f8fbfb;padding:16px 14px}
+.handoffPickerEmpty svg{flex:none;color:#547a81;margin-top:3px}
+.handoffPickerEmpty strong{font-size:15px;color:#284e58}
+.handoffPickerEmpty p{margin-top:3px;color:var(--muted)}
 .handoffSuccess{background:#e4f4ec;color:#155e46}
 .handoffReadError{background:#fff1ee;color:#893d34}
 .handoffPagination button,.handoffActions button,.handoffPrimary{min-height:42px;padding:7px 14px;border:1px solid #cfdddd;border-radius:8px;color:#2b5660;background:#fff;font-size:14px;font-weight:700}
@@ -47,7 +53,7 @@
 .handoffBadge.pending{background:#fff2d8;color:#805507}
 .handoffBadge.accepted{background:#e0f2e8;color:#176348}
 .handoffBadge.declined{background:#f9e9e7;color:#8a4236}
-.handoffRequest dl{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.handoffRequest dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .handoffRequest dt,.handoffNote strong{color:var(--muted);font-size:12px}
 .handoffRequest dd{font-weight:700;font-size:15px;overflow-wrap:anywhere}
 .handoffNote{background:#f4f7f7;line-height:1.65;padding:8px;border-radius:7px;overflow-wrap:anywhere}
@@ -55,9 +61,10 @@
 .handoffActions button{flex:1}
 .handoffActions .handoffDecline{color:#8b3f35}
 @media(max-width:600px){
- .profitHandoff{gap:9px}.handoffComposer,.handoffRequestList{padding:12px;gap:10px}
- .handoffHeading>span{width:36px;height:36px}.handoffHeading{gap:8px}.handoffHeading p{font-size:12px}
- .profitWorkspaceTabs.profitHasHandoffs button{min-width:0;font-size:13px}
+ .profitHandoff{gap:10px}.handoffComposer,.handoffRequestList,.handoffOverview{padding:12px;gap:10px}
+ .handoffHeading>span{width:38px;height:38px}.handoffHeading{gap:9px}.handoffHeading p{font-size:13px}
+ .profitWorkspaceTabs.profitHasHandoffs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:10px}
+ .profitWorkspaceTabs.profitHasHandoffs button{min-width:0;font-size:13px;line-height:1.5;white-space:normal}
 }
 
 .handoffPendingCount{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-inline-start:5px;padding:0 4px;border-radius:10px;background:#d1e9e1;color:#105c51;font-size:12px}

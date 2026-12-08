@@ -15,6 +15,22 @@ const button=(scope,label)=>scope.getByRole('button',{name:label,exact:true});
 const transferTab=page=>button(page,'تحويل ربح منظومة');
 const receiptRow=(page,id)=>page.locator('[data-profit-request="'+id+'"]');
 const approveNo=1,rejectNo=2,cancelNo=3,adminNo=4;
+async function verifySearchFits(page){
+ const search=page.getByRole('searchbox',{name:'بحث عن منظومة'});
+ await search.waitFor();
+ for(const width of [320,360,390]){
+  await page.setViewportSize({width,height:800});
+  await search.focus();
+  const sizes=await search.evaluate(input=>{
+   const bounds=input.getBoundingClientRect(),card=input.closest('form').getBoundingClientRect();
+   return {page:document.documentElement.scrollWidth,pan:window.scrollX,inside:bounds.left>=card.left&&bounds.right<=card.right};
+  });
+  assert.ok(sizes.page<=width+1,'Focused handoff picker overflows viewport at '+width);
+  assert.equal(sizes.pan,0,'Focusing search shifted the page at '+width);
+  assert.ok(sizes.inside,'Search escaped its card at '+width);
+ }
+ await page.setViewportSize({width:390,height:920});
+}
 async function verifyBalances(expectedOwner,expectedOther){
  const [sender,recipient,company]=await Promise.all([readBalance('owner',ids.owner),readBalance('foreign',ids.foreign),readBalance('admin','all')]);
  assert.deepEqual([sender.period.earned,recipient.period.earned,company.period.earned],[expectedOwner,expectedOther,370000]);
@@ -72,6 +88,8 @@ try{
  assert.ok((await handoff('owner','recipients')).rows.some(row=>row.id===ids.foreign));
  await verifyBalances(290000,0);
  const {page:sender}=await h.open('owner','/?section=profit');
+ await transferTab(sender).click();
+ await verifySearchFits(sender);
  const sent=await sendFromUI(sender,approveNo,'قبول تجريبي');
  await verifyBalances(290000,0);
  const {page:recipient}=await h.open('foreign');
