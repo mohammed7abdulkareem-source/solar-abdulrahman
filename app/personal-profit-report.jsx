@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import AppIcon from './app-icons';
 import {useProfitReportBalance} from './profit-report-data';
 import {ProfitPeriodFilters,profitDateRange} from './profit-report-controls';
@@ -15,7 +15,7 @@ function Amount({value,id}) {
  return <strong data-testid={id} className={value<0?'personalLoss':undefined}><bdi dir="ltr">{money(value)}</bdi> <small>د.ع</small></strong>;
 }
 
-function PersonalReportDetails({balance,ownerName,type,a4}) {
+function PersonalReportDetails({balance,ownerName,type,a4,onTransferInvoice}) {
  const [expanded,setExpanded]=useState(false);
  const [limit,setLimit]=useState(25);
  const [exportOpen,setExportOpen]=useState(false);
@@ -27,8 +27,10 @@ function PersonalReportDetails({balance,ownerName,type,a4}) {
   <details className="personalProfitLedger" open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)}>
    <summary><span>حركات أرباح الفترة</span><small>{rows.length} حركة</small></summary>
    {expanded&&<div className="personalProfitEntries">
-    {rows.length?rows.slice(-limit).reverse().map(row=><ProfitMovement key={row.key} row={row} ownerId={ownerId} a4={a4}
-     meta={'أثر الحركة '+money(row.value)+' د.ع · غير المسوّى '+money(row.available)+' د.ع'}/>)
+    {rows.length?rows.slice(-limit).reverse().map(row=><div key={row.key}>
+     <ProfitMovement row={row} ownerId={ownerId} a4={a4} meta={'أثر الحركة '+money(row.value)+' د.ع · غير المسوّى '+money(row.available)+' د.ع'}/>
+     {row.kind==='system'&&!row.deleted&&Number(row.settled)===0&&onTransferInvoice&&<button type="button" className="personalHandoffLink" onClick={()=>onTransferInvoice(row.key.startsWith('tx:')?row.key.slice(3):row.key)}><AppIcon name="exchange" size={15}/>تحويل ربح هذه المنظومة</button>}
+    </div>)
      :<p>لا توجد حركات أرباح ضمن الفترة.</p>}
     {rows.length>limit&&<button type="button" className="uiButton" onClick={()=>setLimit(limit+25)}>إظهار حركات أكثر</button>}
    </div>}
@@ -42,12 +44,17 @@ function PersonalReportDetails({balance,ownerName,type,a4}) {
  </>;
 }
 
-export default function PersonalProfitReport({profile,tx,a4}) {
+export default function PersonalProfitReport({profile,tx,a4,onTransferInvoice}) {
  const today=dateKey(new Date());
  const [period,setPeriod]=useState(()=>profitDateRange('month',today));
  const [preset,setPreset]=useState('month');
  const [type,setType]=useState('all');
  const [refresh,setRefresh]=useState(0);
+ useEffect(()=>{
+  const refreshTransfers=()=>setRefresh(n=>n+1);
+  window.addEventListener('solar-profit-handoff-change',refreshTransfers);
+  return ()=>window.removeEventListener('solar-profit-handoff-change',refreshTransfers);
+ },[]);
  const {balance,loading,error}=useProfitReportBalance({profile,owner:profile.id,...period,type,tx,refresh,enabled:!profile.is_admin});
  function choosePeriod(next,range) {setPreset(next);setPeriod(range);}
  const ownerName=userDisplayName(profile);
@@ -69,7 +76,7 @@ export default function PersonalProfitReport({profile,tx,a4}) {
      </dl>
     </section>
     <ProfitTrend rows={balance.rows} from={balance.from} to={balance.to}/>
-    <PersonalReportDetails key={[profile.id,balance.from,balance.to,type].join('/')} balance={balance} ownerName={ownerName} type={type} a4={a4}/>
+    <PersonalReportDetails key={[profile.id,balance.from,balance.to,type].join('/')} balance={balance} ownerName={ownerName} type={type} a4={a4} onTransferInvoice={onTransferInvoice}/>
    </>}
  </section>;
 }

@@ -11,6 +11,7 @@ import {profitInvoiceRows} from './profit-report-model.mjs';
 import {ProfitScopeTabs,ProfitPeriodFilters,profitDateRange,profitSaleLabels as saleLabels} from './profit-report-controls';
 import ProfitUsersList from './profit-users-list';
 import PersonalProfitReport from './personal-profit-report';
+import ProfitHandoff from './profit-handoff';
 import ProfitSettlements from './profit-settlements';
 import ProfitTransfer from './profit-transfer';
 import ProfitMovement from './profit-movement';
@@ -53,20 +54,30 @@ function LedgerItems({rows,a4,empty,companyBasis}){
 
 export default function ProfitWorkspace(props){
  const admin=!!props.profile.is_admin;
- const initial=props.initialTab==='settlements'?'settlements':'reports';
+ const initial=['settlements','transfers'].includes(props.initialTab)?props.initialTab:'reports';
  const [tab,setTab]=useState(initial),[pendingCount,setPendingCount]=useState(0);
  const [openedReports,setOpenedReports]=useState(initial==='reports'),[openedSettlements,setOpenedSettlements]=useState(initial==='settlements');
+ const [openedTransfers,setOpenedTransfers]=useState(initial==='transfers');
+ const [handoff,setHandoff]=useState({invoice:null,key:0});
  function open(next){
-  if(next==='reports')setOpenedReports(true);else setOpenedSettlements(true);
+  if(next==='reports')setOpenedReports(true);
+  if(next==='settlements')setOpenedSettlements(true);
+  if(next==='transfers')setOpenedTransfers(true);
   setTab(next);
  }
+ function chooseInvoice(invoice){
+  setHandoff(previous=>({invoice,key:previous.key+1}));open('transfers');
+  window.scrollTo({top:0,behavior:'instant'});
+ }
  return <>
-  <nav className="profitWorkspaceTabs" aria-label="تقارير وتسوية الأرباح">
+  <nav className="profitWorkspaceTabs profitHasHandoffs" aria-label="تقارير وتسوية الأرباح">
    <button type="button" aria-pressed={tab==='reports'} className={tab==='reports'?'active':''} onClick={()=>open('reports')}>{admin?'تقارير الأرباح':'أرباحي'}</button>
    <button type="button" aria-pressed={tab==='settlements'} className={tab==='settlements'?'active':''} onClick={()=>open('settlements')}>{admin?'تسويات المستخدمين':'تسوية أرباحي'}{pendingCount>0?' · '+pendingCount:''}</button>
+   <button type="button" aria-pressed={tab==='transfers'} className={tab==='transfers'?'active':''} onClick={()=>open('transfers')}>تحويل ربح منظومة</button>
   </nav>
+  {openedTransfers&&<div hidden={tab!=='transfers'}><ProfitHandoff key={handoff.key} profile={props.profile} active={tab==='transfers'} initialRequestId={handoff.key?null:props.initialTransferId} initialInvoice={handoff.invoice} onChanged={props.onChanged}/></div>}
   {admin&&openedReports&&<div hidden={tab!=='reports'}><CompanyProfitWorkspace {...props}/></div>}
-  {!admin&&tab==='reports'&&<PersonalProfitReport {...props}/>}
+  {!admin&&tab==='reports'&&<PersonalProfitReport {...props} onTransferInvoice={chooseInvoice}/>}
   {!admin&&tab==='settlements'&&<PendingSystems a4={props.a4} ownerId={props.profile.id} revision={props.tx}/>}
   {(admin||openedSettlements)&&<ProfitSettlements {...props} hidden={tab!=='settlements'} onPending={setPendingCount}/>}
  </>;
@@ -93,6 +104,11 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
  const allocationState=directory.error?<div className="accountAlert error" role="alert">{directory.error}<button type="button" className="uiButton" onClick={()=>setRefresh(n=>n+1)}>إعادة تحميل الحصص</button></div>:directory.loading?<p className="companyReportStatus" role="status">جاري تحميل حصص التسوية…</p>:null;
  const pending=useRef(null);
  useEffect(()=>{let live=true;supabase.rpc('solar_profit_transfer',{action:'list'}).then(({data,error})=>{if(!live)return;if(error){setError(error.message);return;}setAssignments(data.assignments||[]);});return()=>{live=false;};},[tx,refresh]);
+ useEffect(()=>{
+  const refreshTransfers=()=>setRefresh(n=>n+1);
+  window.addEventListener('solar-profit-handoff-change',refreshTransfers);
+  return ()=>window.removeEventListener('solar-profit-handoff-change',refreshTransfers);
+ },[]);
  const profitOwners=new Map(assignments.map(r=>[Number(r.invoiceId),r.ownerId]));
  useEffect(()=>{let live=true;setCashSnapshot(null);if(admin&&owner!=='all'&&section==='settled')supabase.rpc('solar_cash_workspace',{payload:{ownerId:owner,limit:1}}).then(({data,error})=>{if(error)throw error;if(live)setCashSnapshot({owner,tx,refresh,data});}).catch(err=>live&&setError(err.message));return()=>{live=false;};},[owner,admin,tx,refresh,section]);
  const cash=cashSnapshot?.owner===owner&&cashSnapshot.tx===tx&&cashSnapshot.refresh===refresh?cashSnapshot.data:null;
