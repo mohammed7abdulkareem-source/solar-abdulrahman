@@ -1,5 +1,14 @@
+// Postgres keeps microseconds. Date.parse alone can invert the last two rows
+// of a page, skipping a notice at the next cursor or at the mark-all cutoff.
+function compareTimes(a,b){
+ const milliseconds=Date.parse(a)-Date.parse(b);
+ if(milliseconds)return milliseconds;
+ const micros=value=>(String(value).match(/\.(\d+)/)?.[1]||'').padEnd(6,'0').slice(3,6);
+ return Number(micros(a))-Number(micros(b));
+}
+
 export function notificationReadBoundary(notices){
- return notices.reduce((latest,notice)=>Number.isFinite(Date.parse(notice.created_at))&&(!latest||Date.parse(notice.created_at)>Date.parse(latest))?notice.created_at:latest,null);
+ return notices.reduce((latest,notice)=>Number.isFinite(Date.parse(notice.created_at))&&(!latest||compareTimes(notice.created_at,latest)>0)?notice.created_at:latest,null);
 }
 
 export function applyConfirmedNotificationReads(notices,confirmed){
@@ -10,7 +19,7 @@ export function applyConfirmedNotificationReads(notices,confirmed){
 export function mergeNotificationRows(loaded,arrivals=[],confirmed=new Map(),limit=30){
  const rows=new Map(loaded.map(row=>[row.id,row]));
  for(const row of arrivals)rows.set(row.id,row);
- return applyConfirmedNotificationReads([...rows.values()],confirmed).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||String(b.id).localeCompare(String(a.id))).slice(0,limit);
+ return applyConfirmedNotificationReads([...rows.values()],confirmed).sort((a,b)=>compareTimes(b.created_at,a.created_at)||String(b.id).localeCompare(String(a.id))).slice(0,limit);
 }
 
 // Keep the selected ID set fixed before any writes. The cutoff comes from an

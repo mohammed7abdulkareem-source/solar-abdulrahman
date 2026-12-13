@@ -14,9 +14,13 @@ sql(`begin;
  insert into profiles(id,display_name,username,phone,is_admin,user_type,active,permissions) values
  ('${owner}','${display}','activity_${suffix}','07704116001',false,'admin_staff',true,'{"sale":true}'),
  ('${other}','${privateName}','activity_${other}','07704116002',false,'admin_staff',true,'{}');
- insert into transactions(id,kind,total,subtotal,cost,profit,expenses,expenses_on_customer,
+ insert into customers(id,name,customer_type,owner_id,created_at) values
+ (-${id},'زبون تجريبي ${suffix}','wholesale','${owner}','2025-03-01'),
+ (-${id}-1,'زبون متعادل ${suffix}','wholesale','${owner}','2025-03-01');
+ insert into transactions(id,kind,party_id,party_type,total,subtotal,cost,profit,expenses,expenses_on_customer,
   created_at,created_by,cashbox_user_id,installation_status,installation_closed_at,cash,fx_pricing,payment_mode)
- select ${id}+seq,kind,sales,sales,sales-gain,gain,0,case when kind='sale' then false end,posted::timestamptz,actor::uuid,actor::uuid,
+ select ${id}+seq,kind,case when seq in (1,2) then -${id} end,case when seq in (1,2) then 'customer' end,
+  sales,sales,sales-gain,gain,0,case when kind='sale' then false end,posted::timestamptz,actor::uuid,actor::uuid,
   case when kind='system' then status else 'none' end,
   case when status='closed' then posted::timestamptz end,false,true,'credit'
  from (values
@@ -50,6 +54,7 @@ function expectSeries(data,range){
  return perf;
 }
 async function rangeFilter(page,details,from,to){
+ if(!await details.getByLabel('من تاريخ النشاط').isVisible())await details.getByText('فترة مخصصة',{exact:true}).click();
  const match=page.waitForResponse(r=>r.url().endsWith('/rpc/solar_user_activity')&&r.request().postDataJSON()?.payload?.ownerId===owner&&r.request().postDataJSON()?.payload?.from===from&&r.request().postDataJSON()?.payload?.to===to);
  await details.getByLabel('من تاريخ النشاط').fill(from);
  await details.getByLabel('إلى تاريخ النشاط').fill(to);
@@ -95,6 +100,45 @@ try{
  await table.locator('summary').click();
  h.checks.dailyChartAndKpis=true;
 
+ const tab=name=>details.locator('.activityTabs').getByRole('button',{name,exact:true}).click();
+ const view=details.locator('.activityView');
+ await view.getByRole('button',{name:'عرض أرصدة الزبائن'}).click();
+ const balances=view.getByRole('region',{name:'أرصدة الزبائن',exact:true});
+ const balanceFilter=balances.getByLabel('تصفية أرصدة الزبائن');
+ await balanceFilter.selectOption('zero');
+ assert.match(await balances.innerText(),/زبون متعادل/);
+ await balanceFilter.selectOption('debtor');
+ await balances.getByLabel('بحث في أرصدة الزبائن').fill('تجريبي');
+ assert.equal(await balances.locator('.activityEntry').count(),1);
+ assert.match(await balances.innerText(),/2,000/);
+ await tab('فواتير البيع');
+ const invoices=view.locator('.activityInvoice');
+ const invoiceType=view.getByLabel('تصفية فواتير البيع');
+ assert.equal(await invoices.count(),4);
+ await invoiceType.selectOption('open');
+ assert.equal(await invoices.count(),1);
+ assert.match(await invoices.innerText(),/3,000/);
+ await invoiceType.selectOption('loss');
+ assert.equal(await invoices.count(),1);
+ assert.match(await invoices.innerText(),/-80/);
+ await invoices.locator('summary').click();
+ await invoices.locator('.activityFigures').waitFor();
+ await invoiceType.selectOption('');
+ await view.getByLabel('بحث في فواتير البيع').fill(days[1]);
+ assert.equal(await invoices.count(),2);
+ await tab('الأرباح والتسويات');
+ const account=await rpc('admin','solar_profit_workspace',{action:'balance',payload:{ownerId:owner,from:days[0],to:days[3],type:'all'}});
+ assert.deepEqual(full.accounting.period,account.period);
+ const figures=await view.locator('.activityFigures').first().locator('bdi').allTextContents();
+ assert.deepEqual(figures.map(num),[account.comparison.companyEarned,account.period.earned,account.period.settled,account.period.available,account.period.adjustments,account.remaining]);
+ await view.locator('.activitySettlements summary').click();
+ assert.match(await view.locator('.activitySettlements').innerText(),/90/);
+ await page.setViewportSize({width:320,height:850});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await h.layout(page,'profit-account',view.locator('.activitySettlements'));
+ await tab('الملخص المالي');
+ h.checks.invoiceFiltersAndProfitLedger=true;
+
  async function inspectExport(label,range,expectedTotals){
   const html=await h.report(page,ctx,report,label);
   const doc=await page.evaluate(html=>{
@@ -116,9 +160,22 @@ try{
   return doc;
  }
  // Editing draft dates must not change a report until the period is applied.
+ if(!await details.getByLabel('من تاريخ النشاط').isVisible())await details.getByText('فترة مخصصة',{exact:true}).click();
  await details.getByLabel('من تاريخ النشاط').fill(days[1]);
  await details.getByLabel('إلى تاريخ النشاط').fill(days[1]);
- await inspectExport('four-day-activity',days,totals);
+ const summary=await inspectExport('four-day-activity',days,totals);
+ assert.ok(!summary.text.includes('فواتير أصدرها المستخدم'));
+ await report.getByRole('button',{name:'تفصيلي',exact:true}).click();
+ const detailed=await h.report(page,ctx,report,'four-day-ledger');
+ const ledger=await page.evaluate(html=>{
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  return [...doc.querySelectorAll('.activityReportDocument table')].map(table=>[table.caption?.textContent,table.tBodies[0].rows.length]);
+ },detailed);
+ for(const [caption,count] of [['فواتير أصدرها المستخدم',4],['قيود حساب أرباح المستخدم',account.rows.length],['التسويات المعتمدة خلال الفترة',1],['أرصدة الزبائن المسندين',2]]){
+  assert.equal(ledger.find(([title])=>title?.includes(caption))?.[1],count,caption);
+ }
+ assert.ok(!detailed.includes(privateName));
+ h.checks.detailedActivityExport=true;
  await page.evaluate(()=>{
   const open=window.open.bind(window);
   window.open=(...args)=>{

@@ -1,4 +1,4 @@
-const CACHE='abdulrahman-solar-v4-1-46';
+const CACHE='abdulrahman-solar-v4-1-47';
 const CORE=['/manifest.webmanifest','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/fonts/noto-naskh-arabic-regular.woff','/fonts/noto-naskh-arabic-bold.woff'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('abdulrahman-solar-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
@@ -29,21 +29,52 @@ self.addEventListener('message',event=>{
  if(userId!==null&&(typeof userId!=='string'||!/^[0-9a-f-]{36}$/i.test(userId)))return;
  event.waitUntil(pushIdentity(userId,true,event.data.expectedUserId).then(()=>event.ports[0]?.postMessage({ok:true})).catch(()=>event.ports[0]?.postMessage({ok:false})));
 });
+// A successful in-app chime replaces the native sound, never the visible
+// notification. Ask only the focused window and give the OS priority when
+// its inbox cannot confirm this row quickly (offline, muted, old app, etc.).
+async function foregroundSound({id,userId}){
+ if(!id)return false;
+ const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+ const focused=windows.find(w=>w.focused && w.visibilityState==='visible');
+ const message={type:'SOLAR_PUSH_ARRIVAL',userId,id};
+ for(const client of windows){
+  if(client!==focused){
+   try{client.postMessage(message);}catch{/* Tab may have just closed. */}
+  }
+ }
+ if(!focused || typeof MessageChannel==='undefined')return false;
+ return new Promise(resolve=>{
+  const channel=new MessageChannel();
+  function finish(played){
+   clearTimeout(timer);
+   channel.port1.close();
+   resolve(played);
+  }
+  const timer=setTimeout(()=>finish(false),750);
+  channel.port1.onmessage=event=>finish(event.data?.played===true);
+  try{focused.postMessage({...message,deadline:Date.now()+650},[channel.port2]);}
+  catch{finish(false);}
+ });
+}
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let data;try{data=event.data?.json()}catch{return}
   if(!data?.userId||await pushIdentity()!==data.userId)return;
+  const played=await foregroundSound(data).catch(()=>false);
+  if(await pushIdentity()!==data.userId)return;
   await self.registration.showNotification(data.title||'عبدالرحمن سولار',{
    body:data.body||'لديك تحديث جديد في البرنامج',icon:'/icon-192.png',badge:'/icon-192.png',
-   tag:'solar-'+data.id,lang:'ar',dir:'rtl',data:{inboundReceiptId:data.inboundReceiptId,deleteRequestId:data.deleteRequestId,profitTransferRequestId:data.profitTransferRequestId,jobId:data.jobId,userId:data.userId,transferId:data.transferId,stockTransferId:data.stockTransferId,event:data.event,invoiceKind:data.invoiceKind},silent:false,vibrate:[200,90,200],renotify:!!(data.event==='inbound_receipt_pending'||data.event?.startsWith('warehouse_')||data.event?.startsWith('stock_transfer_')||data.event?.startsWith('profit_'))
+   tag:'solar-'+data.id,lang:'ar',dir:'rtl',data:{id:data.id,inboundReceiptId:data.inboundReceiptId,deleteRequestId:data.deleteRequestId,profitTransferRequestId:data.profitTransferRequestId,jobId:data.jobId,userId:data.userId,transferId:data.transferId,stockTransferId:data.stockTransferId,event:data.event,invoiceKind:data.invoiceKind},
+   ...(played?{silent:true}:{silent:false,vibrate:[200,90,200]}),
+   renotify:!!(data.event==='inbound_receipt_pending'||data.event?.startsWith('warehouse_')||data.event?.startsWith('stock_transfer_')||data.event?.startsWith('profit_'))
   });
  })());
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
  event.waitUntil((async()=>{
-  const {jobId,userId,transferId,stockTransferId,inboundReceiptId,deleteRequestId,profitTransferRequestId,event:noticeEvent,invoiceKind}=event.notification.data||{};
-  if(await pushIdentity()!==userId)return;
+  const {id,jobId,userId,transferId,stockTransferId,inboundReceiptId,deleteRequestId,profitTransferRequestId,event:noticeEvent,invoiceKind}=event.notification.data||{};
+  if(!userId||await pushIdentity()!==userId)return;
   const url=new URL('/',self.location.origin);
   if(noticeEvent==='inbound_receipt_pending'&&/^[0-9a-f-]{36}$/i.test(inboundReceiptId)){url.searchParams.set('section','warehouse');url.searchParams.set('inbound',inboundReceiptId);}
   else if(deleteRequestId&&/^[0-9a-f-]{36}$/i.test(deleteRequestId)){url.searchParams.set('section','deletionRequests');url.searchParams.set('deleteRequest',deleteRequestId);}
@@ -55,9 +86,16 @@ self.addEventListener('notificationclick',event=>{
   }
   else if(noticeEvent?.startsWith('profit_')){url.searchParams.set('section','profit');url.searchParams.set('profitTab','settlements');}
   else if(jobId&&/^-?\d+$/.test(String(jobId))){url.searchParams.set('section',noticeEvent==='warehouse_ready'?(invoiceKind==='system'?'installations':'salesHistory'):noticeEvent?.startsWith('warehouse_')?'warehouse':'installations');url.searchParams.set('job',String(jobId));}
+  else if(typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))url.searchParams.set('notice',id);
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const existing=windows.find(w=>new URL(w.url).origin===self.location.origin);
-  if(existing){await existing.navigate(url.href);return existing.focus()}
-  return self.clients.openWindow(url.href);
+  if(await pushIdentity()!==userId)return;
+  if(existing){
+   try{
+    const destination=await existing.navigate(url.href);
+    if(destination)return destination.focus();
+   }catch{/* A closed tab can no longer be navigated. */}
+  }
+  if(await pushIdentity()===userId)return self.clients.openWindow(url.href);
  })());
 });

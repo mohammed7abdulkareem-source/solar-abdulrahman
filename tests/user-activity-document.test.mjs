@@ -49,3 +49,83 @@ test('empty, flat and unreported metrics stay distinct',()=>{
  const flat=userActivityDocument({...sample,performance:{...performance,series}}).body;
  assert.equal(flat.match(/data-activity-chart=/g)?.length,2);assert.doesNotMatch(flat,/NaN|Infinity/);
 });
+
+const at='2026-10-30T22:18:11Z';
+const office={
+ ...sample,user:{...sample.user,userType:'office'},operations:null,
+ accounting:{
+  ownerId:sample.user.id,from:sample.from,to:sample.to,remaining:2117,
+  period:{earned:1220,adjustments:-8,settled:1000,available:212},
+  comparison:{companyEarned:1437,personalEarned:1220},
+  rows:[
+   {date:at,label:'ربح محوّل & مستلم',kind:'system',receiptNo:46,value:1310,settled:1000,available:310,companyReceiptProfit:1527,personalMaterialCost:4230},
+   {date:at,label:'تسوية خارجية',value:-8,settled:0,available:-8},
+   {date:at,label:'مصروف',value:-90,settled:0,available:-90}
+  ]
+ },
+ invoices:[
+  {date:at,party:'زبون <أ>',kind:'sale',receiptNo:23,totalIQD:320,expensesIQD:15,expensesOnCustomer:false,recognized:true,companyProfitIQD:40},
+  {date:at,party:'زبون ب',kind:'system',receiptNo:24,totalIQD:330,installationExpensesIQD:0,recognized:false,companyProfitIQD:null}
+ ],
+ expenses:{personalProfitIQD:90,companySaleIQD:15,customerSaleIQD:0,systemInstallationIQD:0},
+ settlements:[{date:at,from:'2026-09-01',to:'2026-09-30',profit:500,share:103,supplierShare:397,legacyRetained:0}],
+ cashLedgers:[
+  {currency:'IQD',opening:751,incoming:240,outgoing:80,closing:911,rows:[
+   {kind:'expense',date:at,amount:-80,balance:911},{kind:'transfer_in',party:'نبيل',date:at,amount:240,balance:991}
+  ]},
+  {currency:'USD',opening:8.75,incoming:0,outgoing:3.5,closing:5.25,rows:[
+   {kind:'cash_expense',date:at,amount:-3.5,balance:5.25}
+  ]}
+ ],
+ handovers:{pendingIncoming:{count:1,IQD:312,USD:0}},
+ pendingTransfers:[{direction:'incoming',date:at,party:'رؤى',currency:'IQD',amount:312}],
+ review:{ownerId:sample.user.id,checkedTransfers:4,differenceCount:1,differences:[
+  {kind:'transfer_out',at,currency:'IQD',expected:-102,posted:-119,expectedCount:1,postedCount:2}
+ ]}
+};
+
+test('summary distinguishes authored sales, beneficiary profit and cash periods without disclosing itemized rows',()=>{
+ const {body}=userActivityDocument(office);
+ for(const value of ['-35.5','1,437','1,220','-8','1,000','212','2,117','751','911','312','8.75','5.25']){
+  assert.ok(body.includes('>'+value+'</bdi>'),value);
+ }
+ assert.match(body,/رصيد البداية.*رصيد النهاية.*الرصيد الآن/);
+ assert.doesNotMatch(body,/ربح محوّل|رؤى|نبيل|زبون ب|592\.2|-102\.5/);
+});
+
+test('customer balances are dated, escaped and split into receivable and credit only in the detailed report',()=>{
+ const data={...office,customerBalances:[
+  {party:'مدين <١>',balanceIQD:800},{party:'دائن ٢',balanceIQD:-30},{party:'مسدّد',balanceIQD:0}
+ ]};
+ assert.doesNotMatch(userActivityDocument(data).body,/مدين &lt;١&gt;|دائن ٢|مسدّد/);
+ const {body}=userActivityDocument(data,{detailed:true});
+ assert.match(body,/أرصدة الزبائن المسندين.*2026-11-01.*مدين &lt;١&gt;.*>800<.*<td>—<\/td><td>مدين/);
+ assert.match(body,/دائن ٢.*<td>—<\/td>.*>30<.*<td>دائن/);
+ assert.match(body,/مسدّد.*<td>متوازن/);
+});
+
+test('detailed report itemizes each source once, respects Baghdad midnight, keeps USD outflows separate and escapes text',()=>{
+ const {body,filename,subtitle}=userActivityDocument(office,{detailed:true});
+ assert.ok(filename.includes('تفصيلي')&&subtitle.includes('تفصيلي'));
+ assert.match(body,/31\/10\/2026 01:18:11/);
+ assert.match(body,/#23.*زبون &lt;أ&gt;.*على الشركة/);
+ assert.match(body,/#24.*بانتظار الإغلاق/);
+ assert.match(body,/ربح محوّل &amp; مستلم.*#46.*1,527.*4,230.*1,310/);
+ assert.match(body,/تحويل وارد.*نبيل.*>240<.*>991</);
+ assert.match(body,/قيود القاصة · الدولار الأمريكي.*صرف نقدي.*<td>—<\/td><td>.*>3.50<.*>5.25</);
+ assert.match(body,/طلبات التسليم.*رؤى.*>312</);
+ assert.match(body,/قيود التحويل.*>-102<.*>-119<.*>-17</);
+ assert.match(body,/تاريخ الاعتماد.*2026-09-01.*2026-09-30.*>397</);
+ assert.doesNotMatch(body,/<أ>|NaN|undefined|Infinity/);
+});
+
+test('mismatched owners or periods are never exported, restricted entries retain only their accounting effect',()=>{
+ assert.equal(userActivityDocument({...office,accounting:{...office.accounting,ownerId:'other'}}),null);
+ assert.equal(userActivityDocument({...office,review:{...office.review,ownerId:'other'}}),null);
+ assert.equal(userActivityDocument({...office,to:'2026-11-03'}),null);
+ const hidden={date:at,receiptRestricted:true,receiptNo:9834,party:'طرف مقيّد',label:'<script>',value:-608,amount:-608,companyReceiptProfit:6522,personalMaterialCost:1433};
+ const {body}=userActivityDocument({...office,accounting:{...office.accounting,rows:[hidden]},
+  cashLedgers:[{currency:'IQD',rows:[hidden]}]}, {detailed:true});
+ assert.doesNotMatch(body,/9834|طرف مقيّد|script|6,522|1,433/);
+ assert.match(body,/أثر حسابي.*>-608</);
+});

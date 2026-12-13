@@ -3,13 +3,17 @@ import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {supabase} from './supabase';
-import {createNoticeTracker,soundEnabled,setSoundEnabled,unlockNotificationSound,playNotificationSound} from './notification-sound.mjs';
+import {bindSoundUser,createNoticeTracker,soundEnabled,soundKey,setSoundEnabled,unlockNotificationSound,playNotificationSound,watchNotificationSound} from './notification-sound.mjs';
 import AdminAnnouncement from './admin-announcement';
 import {enablePush,disablePush,pushSupported,registeredOnThisDevice} from './push-client';
 import {notificationReadBoundary,applyConfirmedNotificationReads,mergeNotificationRows,markAllNotificationsRead,markNotificationIdsRead} from './notification-read-state.mjs';
 import './notification-read.css';
-import StructuredNotification from './structured-notification';
-import {structuredNotification,notificationPreview} from './notification-details.mjs';
+import AppIcon from './app-icons';
+import {noticeColumns} from './notification-history';
+import {LinkedNotice,NotificationInbox,NoticeToast} from './notification-inbox';
+import {createForegroundAlerts} from './foreground-alerts.mjs';
+import NotificationAudioSettings from './notification-audio-settings';
+import './notification-center.css';
 import './notification-details.css';
 import {profitNotificationTarget} from './profit-notification-route.mjs';
 
@@ -20,9 +24,12 @@ export default function NotificationCenter(props){
  if(!props.profile?.active||props.profile.id!==props.userId)return null;
  return <ScopedNotificationCenter key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
-const noticeColumns='id,job_id,transfer_id,stock_transfer_id,inbound_receipt_id,delete_request_id,profit_transfer_request_id,event,title,body,details,created_at,read_at';
 function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockTransfer,onInbound,onProfit,onDeleteRequest,warehouse=false,admin=false}){
- const [toast,setToast]=useState(null),[sound,setSound]=useState(false);
+ const [toast,setToast]=useState(null),[tab,setTab]=useState('inbox'),[refresh,setRefresh]=useState(0);
+ const [linkedId,setLinkedId]=useState('');
+ const coordinator=useRef(null),panelOpen=useRef(false),statusRevision=useRef(0);
+ const [checking,setChecking]=useState(true);
+ const [blocked,setBlocked]=useState(false);
  const tracker=useRef(createNoticeTracker()),alive=useRef(true),latestLoad=useRef(0),panel=useRef(null);
  const [loadError,setLoadError]=useState(''),[loading,setLoading]=useState(false),[noticeOwner,setNoticeOwner]=useState(userId),[unreadTotal,setUnreadTotal]=useState(null),[readBusy,setReadBusy]=useState(false),[readMessage,setReadMessage]=useState(''),[readError,setReadError]=useState(false);
  const currentUser=useRef(userId),sessionEpoch=useRef(0),readAllLock=useRef(false),readController=useRef(null),readingIds=useRef(new Set()),confirmedReads=useRef(new Map()),arrivals=useRef(new Map()),arrivalVersion=useRef(0);currentUser.current=userId;
@@ -31,7 +38,14 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
  function receive(rows,initial=false,realtime=false){
   if(!alive.current)return;
   const fresh=initial?(tracker.current.baseline(rows),[]):tracker.current.receive(rows,realtime);
-  if(fresh.length){const notice=fresh.find(n=>!n.read_at)||fresh[0];setToast(notice);window.dispatchEvent(new Event('solar-notification'));if(fresh.some(n=>profitNotificationTarget(n)?.tab==='transfers'))window.dispatchEvent(new Event('solar-profit-handoff-change'));if(soundEnabled(userId)&&fresh.some(n=>!n.read_at))playNotificationSound();}
+  if(!fresh.length)return;
+  const unread=fresh.filter(n=>!n.read_at&&!confirmedReads.current.has(n.id));
+  if(unread.length){
+   if(!panelOpen.current&&document.visibilityState==='visible')setToast(unread[0]);
+   for(const row of unread)void coordinator.current?.notify(row.id);
+  }
+  window.dispatchEvent(new Event('solar-notification'));
+  if(fresh.some(n=>profitNotificationTarget(n)?.tab==='transfers'))window.dispatchEvent(new Event('solar-profit-handoff-change'));
  }
  async function load(initial=false){
   if(readAllLock.current||readingIds.current.size)return;
@@ -74,45 +88,180 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
   finally{clearTimeout(timeout);if(current(owner,epoch)){readAllLock.current=false;readController.current=null;setReadBusy(false);void load();}}
  }
  async function markOneRead(notice){
-  if(notice.read_at||readingIds.current.has(notice.id))return;
+  if(notice.read_at||confirmedReads.current.has(notice.id)||readingIds.current.has(notice.id))return;
   const owner=userId,epoch=sessionEpoch.current;
   readingIds.current.add(notice.id);++latestLoad.current;setLoading(false);
   try{await markNotificationIdsRead(supabase,{userId:owner,ids:[notice.id],onConfirmed:rows=>confirmReads(rows,owner,epoch)});}
   catch{if(current(owner,epoch)){setReadError(true);setReadMessage('لم يتأكد تعليم الإشعار كمقروء. أعد المحاولة.');}}
   finally{if(current(owner,epoch)){readingIds.current.delete(notice.id);void load();}}
  }
+ function showInbox(id=''){
+  setLinkedId(id);
+  setTab('inbox');
+  setToast(null);
+  setOpen(true);
+  void load();
+ }
+ async function checkDevice(){
+  const revision=++statusRevision.current;
+  const supported=pushSupported();
+  setSupported(supported);
+  setBlocked(supported&&Notification.permission==='denied');
+  try{
+   const active=await registeredOnThisDevice(userId);
+   if(revision===statusRevision.current)setEnabled(active);
+  }catch{
+   if(revision===statusRevision.current)setEnabled(false);
+  }finally{
+   if(revision===statusRevision.current)setChecking(false);
+  }
+ }
+ useEffect(()=>bindSoundUser(userId),[userId]);
  useEffect(()=>{
-  alive.current=true;sessionEpoch.current++;readAllLock.current=false;readingIds.current=new Set();confirmedReads.current=new Map();arrivals.current=new Map();arrivalVersion.current=0;setNoticeOwner(userId);setNotices([]);setUnreadTotal(null);setReadBusy(false);setReadMessage('');setReadError(false);setToast(null);tracker.current=createNoticeTracker();setSupported(pushSupported());setSound(soundEnabled(userId));
-  registeredOnThisDevice(userId).then(ok=>{if(alive.current)setEnabled(ok)}).catch(()=>{});load(true);
-  const epoch=sessionEpoch.current;
-  const channel=supabase.channel('notices-'+userId).on('postgres_changes',{event:'INSERT',schema:'public',table:'solar_notifications',filter:'user_id=eq.'+userId},async({new:arrival})=>{
-   if(!current(userId,epoch)||arrival.user_id!==userId||!arrival.id)return;
-   // A queued realtime event can arrive after role or warehouse access changed.
+  panelOpen.current=open;
+  if(open)setToast(null);
+ },[open]);
+ useEffect(()=>{
+  const url=new URL(window.location.href);
+  const id=url.searchParams.get('notice');
+  if(!id)return;
+  url.searchParams.delete('notice');
+  window.history.replaceState(window.history.state,'',url);
+  if(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)){
+   setLinkedId(id);
+   setOpen(true);
+  }
+ },[]);
+ useEffect(()=>{
+  alive.current=true;sessionEpoch.current++;readAllLock.current=false;
+  readingIds.current=new Set();confirmedReads.current=new Map();arrivals.current=new Map();arrivalVersion.current=0;
+  setNoticeOwner(userId);setNotices([]);setUnreadTotal(null);setReadBusy(false);setReadMessage('');setReadError(false);
+  setToast(null);tracker.current=createNoticeTracker();
+  void checkDevice();void load(true);
+  const epoch=sessionEpoch.current,checkingArrivals=new Set();
+  async function arrival(id){
+   if(!current(userId,epoch)||!id||checkingArrivals.has(id))return;
+   checkingArrivals.add(id);
    try{
-    const {data:n,error}=await supabase.from('solar_notifications').select(noticeColumns).eq('user_id',userId).eq('id',arrival.id).maybeSingle();
+    // Re-check visibility under the active user for both worker and realtime events.
+    const {data:n,error}=await supabase.from('solar_notifications').select(noticeColumns).eq('user_id',userId).eq('id',id).maybeSingle();
     if(!current(userId,epoch)||error||!n)return;
     arrivals.current.set(n.id,{notice:n,version:++arrivalVersion.current});
-    receive([n],false,true);setNotices(v=>mergeNotificationRows(v,[n],confirmedReads.current));setUnreadTotal(null);void load();
-   }catch{/* Polling will retry the currently visible inbox. */}
-  }).subscribe();
-  const refresh=()=>{if(document.visibilityState==='visible')load();};
-  const settings=e=>{if(e.detail?.userId!==userId)return;if(e.type==='solar-push-setting'&&typeof e.detail.enabled==='boolean')setEnabled(e.detail.enabled);setSound(soundEnabled(userId));};
-  const unlock=()=>{if(soundEnabled(userId))unlockNotificationSound();};
-  window.addEventListener('solar-inbound-receipt-changed',refresh);
-  const timer=setInterval(refresh,10000);window.addEventListener('focus',refresh);window.addEventListener('solar-push-setting',settings);window.addEventListener('solar-sound-setting',settings);document.addEventListener('pointerdown',unlock);
-  return()=>{alive.current=false;latestLoad.current++;sessionEpoch.current++;readController.current?.abort();supabase.removeChannel(channel);clearInterval(timer);window.removeEventListener('solar-inbound-receipt-changed',refresh);window.removeEventListener('focus',refresh);window.removeEventListener('solar-push-setting',settings);window.removeEventListener('solar-sound-setting',settings);document.removeEventListener('pointerdown',unlock)};
+    receive([n],false,true);
+    setNotices(v=>mergeNotificationRows(v,[n],confirmedReads.current));
+    setUnreadTotal(null);
+    void load();
+   }catch{/* The next foreground refresh retries the inbox. */}
+   finally{checkingArrivals.delete(id);}
+  }
+  coordinator.current=createForegroundAlerts(userId,{onPush:arrival});
+  const channel=supabase.channel('notices-'+userId).on('postgres_changes',{
+   event:'INSERT',schema:'public',table:'solar_notifications',filter:'user_id=eq.'+userId
+  },({new:row})=>{if(row?.user_id===userId)void arrival(row.id);}).subscribe();
+  const update=()=>{if(document.visibilityState==='visible')void load();};
+  const resume=()=>{
+   if(document.visibilityState!=='visible'){setToast(null);return;}
+   update();
+   if(panelOpen.current)setRefresh(n=>n+1);
+   void checkDevice();
+  };
+  const settings=e=>{
+   if(e.detail?.userId!==userId)return;
+   ++statusRevision.current;
+   setEnabled(!!e.detail.enabled);setChecking(false);
+  };
+  const unlock=()=>{if(soundEnabled(userId))void unlockNotificationSound();};
+  const timer=setInterval(update,10000);
+  window.addEventListener('solar-inbound-receipt-changed',update);
+  window.addEventListener('focus',update);
+  window.addEventListener('online',resume);
+  window.addEventListener('solar-push-setting',settings);
+  document.addEventListener('visibilitychange',resume);
+  document.addEventListener('pointerdown',unlock);
+  document.addEventListener('keydown',unlock);
+  return ()=>{
+   alive.current=false;latestLoad.current++;sessionEpoch.current++;statusRevision.current++;
+   readController.current?.abort();coordinator.current?.dispose();supabase.removeChannel(channel);
+   clearInterval(timer);
+   window.removeEventListener('solar-inbound-receipt-changed',update);
+   window.removeEventListener('focus',update);
+   window.removeEventListener('online',resume);
+   window.removeEventListener('solar-push-setting',settings);
+   document.removeEventListener('visibilitychange',resume);
+   document.removeEventListener('pointerdown',unlock);
+   document.removeEventListener('keydown',unlock);
+  };
  },[userId]);
+ useEffect(()=>{
+  if(unreadTotal===null)return;
+  if(unreadTotal>0)navigator.setAppBadge?.(unreadTotal)?.catch(()=>{});
+  else navigator.clearAppBadge?.()?.catch(()=>{});
+ },[unreadTotal]);
+ useEffect(()=>()=>{navigator.clearAppBadge?.()?.catch(()=>{});},[userId]);
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),8000);return()=>clearTimeout(timer)},[toast]);
- useEffect(()=>{if(!open)return;const previous=document.activeElement,overflow=document.body.style.overflow;document.body.style.overflow='hidden';panel.current?.querySelector('button')?.focus();const close=e=>{if(e.key==='Escape')setOpen(false);if(e.key==='Tab'){const nodes=[...(panel.current?.querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href]')||[])].filter(n=>n.getClientRects().length),first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}};window.addEventListener('keydown',close);return()=>{document.body.style.overflow=overflow;window.removeEventListener('keydown',close);if(previous?.isConnected)previous.focus({preventScroll:true});};},[open]);
- async function action(fn){if(busy)return;setBusy(true);setMessage('');setError(false);try{await fn()}catch(e){setError(true);setMessage(e.message||'تعذر تنفيذ العملية')}finally{setBusy(false)}}
+ useEffect(()=>{
+  if(!open)return;
+  const previous=document.activeElement,overflow=document.body.style.overflow;
+  document.body.style.overflow='hidden';
+  panel.current?.querySelector('.notificationClose')?.focus({preventScroll:true});
+  const onKeyDown=e=>{
+   if(e.key==='Escape')setOpen(false);
+   if(e.key!=='Tab')return;
+   const focusable='button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href]';
+   const nodes=Array.from(panel.current?.querySelectorAll(focusable)||[]).filter(n=>n.getClientRects().length);
+   const first=nodes[0],last=nodes.at(-1);
+   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
+   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
+  };
+  window.addEventListener('keydown',onKeyDown);
+  return ()=>{
+   document.body.style.overflow=overflow;
+   window.removeEventListener('keydown',onKeyDown);
+   if(previous?.isConnected)previous.focus({preventScroll:true});
+  };
+ },[open]);
+ async function action(fn){
+  if(busy)return;
+  setBusy(true);setMessage('');setError(false);
+  try{await fn();}
+  catch(e){
+   if(pushSupported())setBlocked(Notification.permission==='denied');
+   setError(true);setMessage(e.message||'تعذر تنفيذ العملية');
+  }finally{setBusy(false);}
+ }
  async function togglePush(){
-  if(!supported){setOpen(true);return}
+  if(!supported||blocked){setTab('settings');setOpen(true);void checkDevice();return;}
+  const epoch=sessionEpoch.current;
   await action(async()=>{
-   if(enabled){try{await disablePush()}finally{setEnabled(false);window.dispatchEvent(new CustomEvent('solar-push-setting',{detail:{userId,enabled:false}}));}setMessage('تم إيقاف إشعارات هذا الجهاز.');return}
-   const audio=unlockNotificationSound();await enablePush(userId);await audio;setSoundEnabled(userId,true);setSound(true);setEnabled(true);window.dispatchEvent(new CustomEvent('solar-push-setting',{detail:{userId,enabled:true}}));setMessage('تم تشغيل إشعارات هذا الجهاز.');
+   ++statusRevision.current;
+   if(enabled){
+    try{await disablePush({userId,isCurrent:()=>current(userId,epoch)});}
+    finally{
+     if(current(userId,epoch))window.dispatchEvent(new CustomEvent('solar-push-setting',{detail:{userId,enabled:false}}));
+    }
+    setMessage('تم إيقاف إشعارات هذا الجهاز.');
+    return;
+   }
+   const audio=unlockNotificationSound();
+   await enablePush(userId);
+   if(!current(userId,epoch))return;
+   window.dispatchEvent(new CustomEvent('solar-push-setting',{detail:{userId,enabled:true}}));
+   setBlocked(false);
+   // Retain an explicit in-app mute when enabling system notifications again.
+   try{if(localStorage.getItem(soundKey(userId))===null)setSoundEnabled(userId,true);}catch{}
+   await audio;
+   setMessage('تم تشغيل إشعارات هذا الجهاز.');
   });
  }
- async function openNotice(notice){
+ async function testPush(){
+  await action(async()=>{
+   const {error}=await supabase.rpc('solar_push_test');
+   if(error)throw new Error('تعذّر إرسال التجربة. انتظر دقيقة إذا أرسلت إشعاراً للتو.');
+   setMessage('تم طلب إشعار تجريبي. راقب إشعارات الجهاز.');
+   await load();
+  });
+ }
+ async function openNotice(notice,fromToast=false){
   const owner=userId,epoch=sessionEpoch.current;
   await markOneRead(notice);
   if(!current(owner,epoch))return;
@@ -124,31 +273,77 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
   else if(notice.transfer_id){setOpen(false);onTransfer?.(notice.transfer_id);}
   else if(notice.job_id&&notice.event?.startsWith('warehouse_')){setOpen(false);onWarehouse?.(String(notice.job_id),notice.event);}
   else if(notice.job_id){setOpen(false);onOpen(String(notice.job_id));}
+  else if(fromToast)showInbox(notice.id);
  }
- const toastText=notificationPreview(toast);
- const visibleNotices=noticeOwner===userId?notices:[],visibleUnreadTotal=noticeOwner===userId?unreadTotal:null,unread=noticeOwner===userId?(visibleUnreadTotal??visibleNotices.filter(n=>!n.read_at).length):0;
+ const visibleNotices=noticeOwner===userId?notices:[];
+ const total=noticeOwner===userId?unreadTotal:null;
+ const unread=total??visibleNotices.filter(n=>!n.read_at).length;
+ const tabs=[['inbox','الوارد'],['settings','الإعدادات']];
+ if(admin)tabs.push(['send','إرسال إشعار']);
+ function switchTab(next){
+  setTab(next);setLinkedId('');setReadMessage('');
+  if(next==='settings'&&!busy)void checkDevice();
+ }
+ function refreshInbox(){
+  setRefresh(n=>n+1);
+  setReadMessage('');
+  void load();
+ }
  return <div className="notificationDock" aria-label="الإشعارات">
-  <button className="notificationBell" aria-label="فتح الإشعارات" title="الإشعارات" aria-expanded={open} onClick={()=>{setOpen(true);load()}}><BellIcon/>{unread>0&&<span>{unread>9?'9+':unread}</span>}</button>
-  <button className={'pushToggle '+(enabled?'enabled':'disabled')} aria-label={enabled?'إيقاف إشعارات هذا الجهاز':'تشغيل إشعارات هذا الجهاز'} title={enabled?'إيقاف الإشعارات':'تشغيل الإشعارات'} disabled={busy} onClick={togglePush}><PowerIcon/></button>
-  {toast&&noticeOwner===userId&&createPortal(<button className="notificationToast" role="status" onClick={()=>{if(profitNotificationTarget(toast)?.tab==='transfers')void openNotice(toast);else setOpen(true);setToast(null);}}><b>{toastText.title}</b><span>{toastText.body}</span></button>,document.body)}
-  {open&&createPortal(<div className="notificationOverlay" role="presentation" onClick={()=>setOpen(false)}><section ref={panel} className="notificationPanel" role="dialog" aria-modal="true" aria-labelledby="notification-title" onClick={e=>e.stopPropagation()}>
-   <header><div><h2 id="notification-title">الإشعارات</h2><small className={enabled?'on':'off'}>{enabled?'الإشعارات مفعّلة على هذا الجهاز':'الإشعارات متوقفة على هذا الجهاز'}</small></div><button className="notificationClose" aria-label="إغلاق" onClick={()=>setOpen(false)}>×</button></header>
-   {!supported&&<p className="pushHint">افتح التطبيق بمتصفح يدعم الإشعارات. في iPhone أضفه للشاشة الرئيسية وافتحه من الأيقونة.</p>}
-   {supported&&<div className="panelPushActions"><button className={enabled?'stop':'start'} disabled={busy} onClick={togglePush}><PowerIcon/>{enabled?'إيقاف الإشعارات':'تشغيل الإشعارات'}</button>{enabled&&<button className="pushTest" disabled={busy} onClick={()=>action(async()=>{const {error}=await supabase.rpc('solar_push_test');if(error)throw new Error('تعذر إرسال التجربة. انتظر دقيقة إذا أرسلت إشعاراً للتو.');setMessage('تم طلب الإشعار التجريبي. راقب إشعارات الموبايل.');await load()})}>إرسال تجربة</button>}</div>}
-   <div className="panelPushActions"><button type="button" onClick={async()=>{if(sound){setSoundEnabled(userId,false);setSound(false);}else{const ready=await unlockNotificationSound();setSoundEnabled(userId,true);setSound(true);const played=ready&&await playNotificationSound();if(!played)setMessage('تعذر تشغيل الصوت. جرّب من المتصفح وارفع صوت الجهاز.');}}}>{sound?'إيقاف صوت التنبيهات':'تشغيل صوت التنبيهات'}</button>{sound&&<button type="button" onClick={()=>playNotificationSound()}>تجربة الصوت</button>}</div>
-   {warehouse&&!enabled&&<p className="pushHint">فعّل الإشعارات على جهاز مسؤول التجهيز حتى تصله الفواتير الجديدة خارج البرنامج.</p>}
-   {message&&<p role={error?'alert':'status'} className={error?'pushMessage error':'pushMessage'}>{message}</p>}
-   {admin&&<AdminAnnouncement onSent={()=>load()}/>}
-   <div className="notificationReadActions"><span data-testid="notification-unread-count" aria-live="polite">{visibleUnreadTotal===null?'عدد غير المقروء غير مؤكد':visibleUnreadTotal+' غير مقروء'}</span><button type="button" disabled={readBusy||loading||visibleUnreadTotal===null||visibleUnreadTotal===0||!visibleNotices.length} onClick={markAllRead}>{readBusy?'جاري تعليم الإشعارات…':'الكل مقروء'}</button></div>
-   {readMessage&&noticeOwner===userId&&<p role={readError?'alert':'status'} className={'notificationReadMessage'+(readError?' error':'')}>{readMessage}</p>}
-   <div className="notificationList" aria-busy={loading||readBusy}>{loadError&&<p role="alert">{loadError}<button type="button" disabled={loading} onClick={()=>load()}>إعادة المحاولة</button></p>}{loading&&!visibleNotices.length&&<p role="status">جاري تحميل الإشعارات…</p>}{visibleNotices.length?visibleNotices.map(n=>{const details=structuredNotification(n);return details?<StructuredNotification key={n.id} notice={n} data={details} onRead={()=>void markOneRead(n)}/>:<button key={n.id} data-notification-id={n.id} className={n.read_at?'read':''} onClick={()=>void openNotice(n)}><b>{n.title}</b><span>{n.body}</span><small>{new Date(n.created_at).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'})}</small></button>}):!loading&&!loadError?<p>لا توجد إشعارات بعد.</p>:null}</div>
-  </section></div>,document.body)}
+  <button type="button" className="notificationBell" aria-label="فتح الإشعارات" title="الإشعارات" aria-expanded={open} onClick={()=>showInbox()}>
+   <BellIcon/>{unread>0&&<span dir="ltr">{unread>99?'99+':unread}</span>}
+  </button>
+  <button type="button" className={'pushToggle '+(enabled?'enabled':'disabled')} aria-label={enabled?'إيقاف إشعارات هذا الجهاز':'تشغيل إشعارات هذا الجهاز'} title={enabled?'إيقاف الإشعارات':'تشغيل الإشعارات'} disabled={busy||checking} onClick={togglePush}><PowerIcon/></button>
+  {toast&&!open&&noticeOwner===userId&&createPortal(<NoticeToast notice={toast} onOpen={()=>{setToast(null);void openNotice(toast,true);}} onClose={()=>setToast(null)}/>,document.body)}
+  {open&&createPortal(<div dir="rtl" className="notificationOverlay noticeLayer" role="presentation" onClick={()=>setOpen(false)}>
+   <section ref={panel} className="notificationPanel noticeCenter" role="dialog" aria-modal="true" aria-labelledby="notification-title" onClick={e=>e.stopPropagation()}>
+    <header className="noticeHead">
+     <div className="noticeHeading">
+      <span className="noticeHeadBell"><BellIcon/></span>
+      <div><h2 id="notification-title">الإشعارات</h2><small data-testid="notification-unread-count" aria-live="polite">
+       {total===null?(loadError?'تعذّر تحديث العدد':'جاري التحديث…'):total+' غير مقروء'}
+      </small></div>
+     </div>
+     <div>
+      {tab==='inbox'&&!linkedId&&<button type="button" className="noticeIconButton" aria-label="تحديث الإشعارات" onClick={refreshInbox} disabled={loading||readBusy}><AppIcon name="refresh" size={18}/></button>}
+      <button type="button" className="notificationClose noticeIconButton" aria-label="إغلاق" onClick={()=>setOpen(false)}><AppIcon name="close" size={21}/></button>
+     </div>
+    </header>
+    <nav className="noticeTabs" aria-label="أقسام الإشعارات">
+     {tabs.map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>switchTab(key)}>{label}</button>)}
+    </nav>
+    {tab==='inbox'&&readMessage&&<p role={readError?'alert':'status'} className={'notificationReadMessage'+(readError?' error':'')}>{readMessage}</p>}
+    {tab==='inbox'&&(linkedId?<LinkedNotice key={linkedId} userId={userId} id={linkedId} confirmedReads={confirmedReads.current} onBack={()=>setLinkedId('')} onOpen={openNotice} onRead={markOneRead}/>:
+     <NotificationInbox userId={userId} rows={visibleNotices} unreadTotal={total} confirmedReads={confirmedReads.current} loading={loading}
+      loadError={loadError} refresh={refresh} onRefresh={refreshInbox} onRead={markOneRead} onOpen={openNotice} readBusy={readBusy} onMarkAll={markAllRead}/>)}
+    {tab==='settings'&&<div className="noticeSettings">
+     <section className="noticeDevice">
+      <div><h3><BellIcon/>إشعارات الجهاز</h3><span className={enabled?'active':''}>{checking?'جاري التحقق…':!supported?'غير مدعومة':blocked?'محظورة':enabled?'مفعّلة':'متوقفة'}</span></div>
+      {!supported&&<p className="pushHint">استخدم متصفحاً يدعم الإشعارات. على iPhone أضف البرنامج للشاشة الرئيسية وافتحه من الأيقونة.</p>}
+      {blocked&&<p className="pushHint">اسمح بالإشعارات من إعدادات الموقع في المتصفح، ثم ارجع للبرنامج وفعّلها.</p>}
+      {supported&&!blocked&&warehouse&&!enabled&&<p className="pushHint">فعّلها لتصلك طلبات التجهيز حتى عند إغلاق البرنامج.</p>}
+      {blocked&&<div className="panelPushActions">
+       <button type="button" disabled={checking||busy} onClick={()=>{setMessage('');void checkDevice();}}><AppIcon name="refresh" size={17}/>تحقّق من الإذن</button>
+      </div>}
+      {supported&&!blocked&&<div className="panelPushActions">
+       <button type="button" className={enabled?'stop':'start'} disabled={busy||checking} onClick={togglePush}>
+        <PowerIcon/>{enabled?'إيقاف الإشعارات':'تشغيل الإشعارات'}
+       </button>
+       {enabled&&<button type="button" className="pushTest" disabled={busy} onClick={testPush}>إرسال تجربة</button>}
+      </div>}
+      {message&&<p role={error?'alert':'status'} className={error?'pushMessage error':'pushMessage'}>{message}</p>}
+     </section>
+     <NotificationAudioSettings userId={userId}/>
+    </div>}
+    {admin&&<div className="noticeCompose" hidden={tab!=='send'}><AdminAnnouncement onSent={()=>load()}/></div>}
+   </section>
+  </div>,document.body)}
  </div>;
 }
 
 export function WarehouseAlerts({userId}){
  const [enabled,setEnabled]=useState(false),[sound,setSound]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- useEffect(()=>{let live=true;registeredOnThisDevice(userId).then(ok=>live&&setEnabled(ok)).catch(()=>{});setSound(soundEnabled(userId));const changed=e=>{if(e.detail?.userId!==userId)return;if(e.type==='solar-push-setting')setEnabled(!!e.detail.enabled);setSound(soundEnabled(userId));};window.addEventListener('solar-push-setting',changed);window.addEventListener('solar-sound-setting',changed);return()=>{live=false;window.removeEventListener('solar-push-setting',changed);window.removeEventListener('solar-sound-setting',changed)};},[userId]);
- async function activate(){if(busy)return;setBusy(true);setMessage('');const audio=unlockNotificationSound();try{if(!enabled)await enablePush(userId);setEnabled(true);window.dispatchEvent(new CustomEvent('solar-push-setting',{detail:{userId,enabled:true}}));await audio;setSoundEnabled(userId,true);setSound(true);const played=await playNotificationSound();setMessage(played?'تم تفعيل تنبيهات التجهيز والصوت على هذا الجهاز.':'الإشعارات مفعّلة؛ ارفع صوت الجهاز واضغط تجربة الصوت.');}catch(err){setMessage(err.message||'تعذر تفعيل تنبيهات الجهاز.');}finally{setBusy(false);}}
- return <section className="warehouseAlertSetup"><div><b>تنبيهات التجهيز على هذا الجهاز</b><small>{enabled&&sound?'الإشعارات والصوت مفعّلان':'فعّل الإشعارات والصوت حتى تصلك الفاتورة الجديدة.'}</small></div><button type="button" disabled={busy} onClick={enabled&&sound?()=>playNotificationSound():activate}>{busy?'جاري التفعيل…':enabled&&sound?'تجربة الصوت':'تفعيل الإشعارات والصوت'}</button>{message&&<p role="status">{message}</p>}</section>;
+ useEffect(()=>{let live=true;registeredOnThisDevice(userId).then(ok=>live&&setEnabled(ok)).catch(()=>{});setSound(soundEnabled(userId));const changed=e=>{if(e.detail?.userId!==userId)return;if(e.type==='solar-push-setting')setEnabled(!!e.detail.enabled);setSound(soundEnabled(userId));};window.addEventListener('solar-push-setting',changed);const unsubscribe=watchNotificationSound(userId,()=>setSound(soundEnabled(userId)));return()=>{live=false;window.removeEventListener('solar-push-setting',changed);unsubscribe()};},[userId]);
+ async function activate(){if(busy)return;setBusy(true);setMessage('');const audio=unlockNotificationSound();try{if(!enabled)await enablePush(userId);setEnabled(true);window.dispatchEvent(new CustomEvent('solar-push-setting',{detail:{userId,enabled:true}}));await audio;setSoundEnabled(userId,true);setSound(true);const played=await playNotificationSound(userId,{preview:true});setMessage(played?'تم تفعيل تنبيهات التجهيز والصوت على هذا الجهاز.':'الإشعارات مفعّلة؛ ارفع صوت الجهاز واضغط تجربة الصوت.');}catch(err){setMessage(err.message||'تعذر تفعيل تنبيهات الجهاز.');}finally{setBusy(false);}}
+ return <section className="warehouseAlertSetup"><div><b>تنبيهات التجهيز على هذا الجهاز</b><small>{enabled&&sound?'الإشعارات والصوت مفعّلان':'فعّل الإشعارات والصوت حتى تصلك الفاتورة الجديدة.'}</small></div><button type="button" disabled={busy} onClick={enabled&&sound?()=>playNotificationSound(userId,{preview:true}):activate}>{busy?'جاري التفعيل…':enabled&&sound?'تجربة الصوت':'تفعيل الإشعارات والصوت'}</button>{message&&<p role="status">{message}</p>}</section>;
 }

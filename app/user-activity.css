@@ -111,3 +111,231 @@
  .activityBucket{align-items:flex-start;flex-wrap:wrap}.activityBucketButtons{margin-inline-start:auto}
  .activityTableScroll th,.activityTableScroll td{padding:.36rem .25rem;font-size:.78rem}
 }
+
+/* User selection & period controls */
+.userActivity .activityScope {
+ border:1px solid var(--activity-line);
+ border-radius:16px;
+ background:#fff;
+ margin-top:10px;
+ overflow:hidden;
+}
+.activityScope .activityIdentity {
+ background:linear-gradient(115deg,#edf5fb,#ecf8f4);
+ border:0;
+ border-bottom:1px solid var(--activity-line);
+ border-radius:0;
+ margin:0;
+ padding:12px 16px;
+}
+.activityIdentity>div {gap:0}
+.activityIdentity>div>span {font-size:.83rem}
+.activityScope h1 {font-size:clamp(1.1rem,2.5vw,1.4rem);text-align:start}
+.userActivity .activitySwitcher {
+ position:relative;
+ display:inline-flex;
+ justify-content:center;
+ align-items:center;
+ gap:6px;
+ border:1px solid #bad9d8;
+ border-radius:10px;
+ min-height:44px;
+ padding:6px 12px;
+ background:white;
+ font-size:.86rem;
+ font-weight:650;
+ color:#075e59;
+}
+.activitySwitcher select {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.activitySwitcher>span {font-size:13px;color:#075850;font-weight:700}
+.activityFinancialGrid .activityLink:not([aria-expanded]) svg {transform:rotate(90deg)}
+.activityDebts .activityLink[aria-expanded=true] svg {transform:rotate(180deg)}
+.activitySwitcher:focus-within,.userActivity select:focus-visible,.userActivity summary:focus-visible {outline:3px solid #248c84;outline-offset:2px}
+.activityPeriodForm {padding:12px 16px;display:grid;gap:10px;align-items:end}
+.activityPresets {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;background:#eef4f5;border-radius:12px}
+.userActivity .activityPresets button {
+ border:1px solid transparent;
+ color:#36565f;
+ border-radius:9px;
+ background:none;
+ box-shadow:none;
+ font-size:.88rem;
+ font-weight:650;
+ line-height:1.45;
+ padding:6px 3px;
+}
+.userActivity .activityPresets [aria-pressed=true] {background:#fff;border-color:#c2dedd;color:#076e63;box-shadow:0 2px 6px #114a530a}
+.activityPeriodForm .activityDates {padding:8px 0 0;border:0}
+.activityCustom {min-width:0}
+.activityCustom summary {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ list-style:none;
+ min-height:44px;
+ padding:6px 10px;
+ color:#006b60;
+ font-size:.88rem;
+ border:1px solid var(--activity-line);
+ border-radius:10px;
+ cursor:pointer;
+}
+.activityCustom summary>span:first-child {display:inline-flex;gap:6px;align-items:center;font-weight:700}
+.activityCustom summary::-webkit-details-marker {display:none}
+.activityCustom[open] summary>svg {transform:rotate(180deg)}
+.activityCustom .activityPeriod small {display:block;color:#88500e}
+
+.activityDates input {text-align:center;direction:ltr}
+.userActivity .activityDates button:disabled {opacity:.55;cursor:default}
+.activityPeriodForm .activityPeriod {grid-column:1/-1;margin:0!important;line-height:1.75}
+.activityPeriodTools {margin:4px 0;gap:4px}
+.activityPeriodTools small {color:var(--activity-sub);align-content:center}
+.userActivity .activityLink,.userActivity .activityMore {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ border:0;
+ background:transparent;
+ color:#006e64;
+ font-weight:700;
+ padding:6px 2px;
+ font-size:.88rem;
+ box-shadow:none;
+}
+.userActivity .activityLink:hover {text-decoration:underline}
+.userActivity .activityTabs {
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,122px),1fr));
+ gap:6px;
+ scroll-margin-top:100px;
+ margin-bottom:14px;
+}
+.userActivity .activityTabs button {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ font-size:.88rem;
+ line-height:1.55;
+ padding:9px 4px;
+ font-weight:650;
+}
+.userActivity .activityTabs button[aria-pressed=true] {color:#fff;background:#086f68;border-color:#086f68}
+.activityView,.activityExport {min-width:0;overflow-wrap:anywhere}
+.activityExport {scroll-margin-top:100px;margin-top:14px}
+.activityFinancialGrid>.activityLedger {grid-column:1/-1}
+.activityFinancialGrid .activityHandovers {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+.activityHandovers :is(.activityCardHeading,.activityLink) {grid-column:1/-1}
+.activityHandovers .activityHandover {border-top:1px solid var(--activity-line)}
+.activityExpenses h4 {margin-bottom:5px;font-size:.9rem}
+.activityFinancialGrid dl+dl {margin-top:7px}
+.activityFinancialGrid .activityCard:has(>.activityLink) {padding-bottom:7px}
+.activityFinancialGrid .activityCard>.activityLink {margin-top:4px;width:100%;justify-content:space-between}
+.activityFinancialGrid .activityMetric:last-child:nth-child(odd) {grid-column:1/-1}
+.activityFinancialGrid .activityPair dd {font-size:clamp(1rem,2.3vw,1.13rem)}
+@media(min-width:875px) {
+ .activityPeriodForm {grid-template-columns:.95fr 1.15fr;align-items:start;gap:10px 16px}
+ .activityCustom summary {min-height:50px}
+ .activityPeriodForm .activityDates label {flex-basis:120px}
+}
+@media(max-width:875px) {
+ .userActivity .activityTabs {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .userActivity .activityTabs button {font-size:.85rem;padding:6px 2px}
+}
+@media(max-width:620px) {
+ .activityFinancialGrid .activityHandovers {grid-template-columns:minmax(0,1fr)}
+ .activityScope .activityIdentity {gap:8px;padding:12px}
+ .userActivity .activitySwitcher {font-size:.84rem;gap:2px;padding:5px 8px}
+ .activityPeriodForm {padding:9px;gap:6px}
+ .activityPeriodForm .activityDates {gap:6px}
+ .activityPeriodForm .activityDates small {grid-column:1/-1}
+ .activityPeriodForm .activityDates input {padding:5px 3px;font-size:.89rem}
+ .activityPresets {grid-template-columns:.74fr 1fr 1.23fr 1fr}
+ .userActivity .activityPresets button {font-size:.8rem;padding-inline:1px}
+ .activityPeriodTools small {font-size:.74rem}
+ .activityPeriodTools .activityLink {font-size:.82rem}
+ .activityPeriodForm .activityPeriod {font-size:.78rem}
+ .activityPerformanceCards dd {font-size:clamp(1rem,4vw,1.15rem)}
+}
+@media(max-width:465px) {
+ .userActivity .activityTabs button svg {display:none}
+}
+@media(max-width:375px) {
+ .activityCustom summary {font-size:.8rem;padding:5px;gap:4px}
+ .activityCustom summary>span:first-child svg {display:none}
+ .userActivity .activityTabs button {font-size:.8rem}
+ .userActivity .activityTabs {grid-template-columns:1fr 1fr 1.1fr}
+
+ .activityIdentity .activityAvatar {display:none}
+ .userActivity .activityDetailHead button {font-size:.84rem;padding:5px 7px}
+}
+
+/* Per-receipt and cash statement details */
+.activityBreakdown {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.activityBreakdown .activityCard {padding:clamp(12px,2.7vw,18px)}
+.activityBreakdown h3,.activitySettlements>summary {font-size:1.05rem;font-weight:700}
+.activityBreakdown p,.activityLedger p {margin-top:8px;font-size:.88rem;line-height:1.85;color:var(--activity-sub)}
+.activityFigures {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-variant-numeric:tabular-nums}
+.activityCard .activityFigures {margin-top:12px}
+.activityFigures:has(>div:nth-child(6)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+.activityInvoice .activityFigures {grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.activityFigures>div {padding:11px 12px;background:#f2f7f8;border:1px solid #e1eced;border-radius:10px}
+.activityFigures>div:last-child {background:#e6f5ee;border-color:#c8e5d9;color:#075b50}
+.activityFigures dt {font-size:.85rem;color:#415f69;line-height:1.55}
+.activityFigures dd {font-size:clamp(1rem,2.5vw,1.18rem);margin-top:5px}
+.activityFigures small,.activityEntryValue small {font-weight:500;font-size:.78rem;color:inherit}
+.activityLedgerHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.activityLedgerHead>span,.activitySettlements summary span {font-size:.84rem;font-weight:600;color:var(--activity-sub)}
+.activityLedgerTools {display:flex;align-items:center;gap:8px;margin:12px 0 8px}
+.activityLedgerTools label {display:flex;position:relative;align-items:center;flex:1;min-width:0;color:var(--activity-sub)}
+.activityLedgerTools label svg {position:absolute;inset-inline-start:12px;pointer-events:none}
+.userActivity .activityLedgerTools :is(input,select) {min-width:0;max-width:100%;font:inherit;font-size:1rem;line-height:1.6;min-height:44px;border:1px solid #c8dadc;border-radius:10px;background-color:white;color:var(--activity-ink)}
+.userActivity .activityLedgerTools input {width:100%;padding:5px 9px;padding-inline-start:36px}
+body.premiumSolar .appContent .userActivity .activityLedgerTools input {padding-inline-start:36px!important}
+.userActivity .activityLedgerTools select {width:30%;padding-block:5px;padding-inline-start:10px}
+.activityEntries {list-style:none;margin:0;padding:0}
+.activityEntries>li {padding:12px 0}
+.activityEntries>li+li {border-top:1px solid var(--activity-line)}
+.activityEntries>li:last-child {padding-bottom:0}
+.activityEntries>li:has(.profitMovement) {border:0;padding:6px 0}
+.activityEntry {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px;align-items:center}
+.activityEntry>div {min-width:0;display:grid;gap:3px}
+.activityEntry strong {font-size:1rem}
+.activityEntry span {font-size:.9rem;color:#365963}
+.activityEntry small {font-size:.8rem}
+.activityEntryValue {text-align:end;font-size:1.12rem;font-variant-numeric:tabular-nums}
+.activityEntryValue>span b {color:var(--activity-ink)}
+.activityEntryValue>span bdi {white-space:normal}
+.activityBreakdown .activityGain {color:#00725a}
+.activityBreakdown .activityLoss {color:#a13534}
+.activityBreakdown .activityWaiting {color:#88500e}
+.activityInvoice summary {list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;cursor:pointer}
+.activityInvoice summary::-webkit-details-marker {display:none}
+.activityInvoice summary>svg {color:var(--activity-teal)}
+.activityInvoice[open] summary>svg {transform:rotate(180deg)}
+.activityInvoice .activityFigures>div {background:#f5f8fa;border-color:#e0ebed;color:var(--activity-ink)}
+.activitySettlements summary {min-height:44px;align-content:center;cursor:pointer}
+.activitySettlements section {border-top:1px solid var(--activity-line);padding-block:12px}
+.activityPending {border-color:#e4ca98;background:#fffaf1}
+.activityPending h3 {color:#795016}
+.userActivity .activityMore {width:100%;border:1px solid var(--activity-line);border-radius:10px;margin-top:12px;background:#f4faf9}
+@media(max-width:740px) {
+ .activityBreakdown .activityFigures {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .activityFigures>div {padding:9px}
+ .activityFigures>div:only-child {grid-column:1/-1}
+ .activityEntry {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .activityEntryValue {font-size:1rem}
+ .activityEntryValue>span {font-size:.82rem}
+ .activityEntryValue>span>b {display:block}
+ .activityInvoice summary {gap:5px}
+ .activityLedgerTools {gap:6px}
+ .userActivity .activityLedgerTools select {width:35%;padding-inline-start:5px;font-size:.9rem}
+}
+@media(max-width:375px) {
+ .activityLedgerTools {flex-direction:column;align-items:stretch}
+ .userActivity .activityLedgerTools select {width:100%}
+ .activityEntry {grid-template-columns:minmax(0,1fr)}
+ .activityEntry .activityEntryValue {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+}

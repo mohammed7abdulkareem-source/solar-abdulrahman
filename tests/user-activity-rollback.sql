@@ -30,7 +30,8 @@ set local session_replication_role=origin;
 insert into public.customers(id,name,customer_type,owner_id,created_at) values
  (-414101,'زبون النشاط','wholesale',pg_temp.person(2),'2024-05-01'),
  (-414102,'زبون برصيد دائن','wholesale',pg_temp.person(2),'2024-05-01'),
- (-414103,'زبون المستخدم الثاني','system',pg_temp.person(3),'2024-05-01');
+ (-414103,'زبون المستخدم الثاني','system',pg_temp.person(3),'2024-05-01'),
+ (-414104,'زبون بلا حركات','wholesale',pg_temp.person(9),'2024-05-01');
 -- Times straddling midnight in Baghdad prove inclusion of both date bounds.
 insert into public.transactions(id,kind,party_id,party_type,payment_mode,subtotal,total,cost,profit,
  expenses,expenses_on_customer,fx_pricing,cash,created_by,cashbox_user_id,created_at)
@@ -137,7 +138,7 @@ set local role authenticated;
 select pg_temp.login(1);
 select set_config('test.activity.before',pg_temp.fingerprint(),true);
 do $$
-declare d jsonb; list jsonb; ops jsonb; n int;
+declare d jsonb; list jsonb; ops jsonb; n int; ledger jsonb; movement jsonb; running numeric;
 begin
  list:=public.solar_user_activity('{}');
  assert jsonb_typeof(list->'users')='array' and list ? 'asOf';
@@ -152,10 +153,42 @@ begin
  assert (d#>>'{collections,IQD}')::numeric=300 and (d#>>'{collections,USD}')::numeric=3 and (d#>>'{collections,count}')::int=2,d->'collections';
  assert (d#>>'{debts,dueIQD}')::numeric=12350 and (d#>>'{debts,creditIQD}')::numeric=160 and (d#>>'{debts,netIQD}')::numeric=12190,d->'debts';
  assert (d#>>'{debts,debtorCount}')::int=1 and (d#>>'{debts,customerCount}')::int=2,d->'debts';
+ -- Include the other cashier's payment of 100 and ignore the next day's sale.
+ assert d->'customerBalances'='[{"id":-414101,"party":"زبون النشاط","balanceIQD":12350},
+   {"id":-414102,"party":"زبون برصيد دائن","balanceIQD":-160}]'::jsonb,d->'customerBalances';
+ assert (select sum((r->>'balanceIQD')::numeric) from jsonb_array_elements(d->'customerBalances') r)
+   =(d#>>'{debts,netIQD}')::numeric;
+ assert pg_temp.detail(9)->'customerBalances'='[{"id":-414104,"party":"زبون بلا حركات","balanceIQD":0}]'::jsonb;
+ assert pg_temp.detail(8)->'customerBalances'='[]'::jsonb;
  assert (d#>>'{handovers,outgoing,IQD}')::numeric=120 and (d#>>'{handovers,outgoing,count}')::int=1,d->'handovers';
  assert (d#>>'{handovers,incoming,IQD}')::numeric=70 and (d#>>'{handovers,incoming,USD}')::numeric=4 and (d#>>'{handovers,incoming,count}')::int=2,d->'handovers';
  assert (d#>>'{handovers,pendingOutgoing,IQD}')::numeric=60 and (d#>>'{handovers,pendingOutgoing,count}')::int=1,d->'handovers';
+ assert jsonb_array_length(d->'pendingTransfers')=1 and d#>>'{pendingTransfers,0,direction}'='outgoing'
+   and d#>>'{pendingTransfers,0,party}'='المستخدم الثاني' and (d#>>'{pendingTransfers,0,amount}')::numeric=60;
+ assert (pg_temp.detail(3)#>>'{handovers,pendingIncoming,IQD}')::numeric=60
+   and pg_temp.detail(3)#>>'{pendingTransfers,0,direction}'='incoming';
+ assert d->'accounting'=public.solar_profit_workspace('balance',null,jsonb_build_object(
+   'ownerId',pg_temp.person(2),'from','2024-05-10','to','2024-05-10','type','all'));
+ assert not exists(select from jsonb_array_elements(d#>'{accounting,rows}') r
+   where r->>'key'='tx:-414106' or r->>'ownerId' is distinct from pg_temp.person(2)::text);
+ assert (d#>>'{invoices,1,id}')::int=-414106 and (d#>>'{invoices,1,companyProfitIQD}')::numeric=400
+   and (d#>>'{invoices,1,installationExpensesIQD}')::numeric=60 and d#>>'{invoices,0,party}'='زبون النشاط';
  assert (d#>>'{cash,USD}')::numeric=5 and (d#>>'{cash,IQD}')::numeric=-248,d->'cash';
+ -- The period ends before the current balance. Opening and closing must
+ -- agree with the signed movements, even when timestamps coincide.
+ assert jsonb_array_length(d->'cashLedgers')=2 and d#>>'{cashLedgers,0,currency}'='IQD'
+   and (d#>>'{cashLedgers,0,opening}')::numeric=-125 and (d#>>'{cashLedgers,0,closing}')::numeric=-265
+   and d#>>'{cashLedgers,1,currency}'='USD' and (d#>>'{cashLedgers,1,closing}')::numeric=5;
+ assert d#>>'{cashLedgers,1,rows,0,party}'='المستخدم الثاني','Legacy transfer without senderName';
+ for ledger in select * from jsonb_array_elements(d->'cashLedgers') loop
+  running:=(ledger->>'opening')::numeric;
+  for movement in select row from jsonb_array_elements(ledger->'rows') with ordinality as r(row,nr) order by nr desc loop
+   running:=running+(movement->>'amount')::numeric;
+   assert running=(movement->>'balance')::numeric,movement;
+  end loop;
+  assert running=(ledger->>'closing')::numeric and
+    running=(ledger->>'opening')::numeric+(ledger->>'incoming')::numeric-(ledger->>'outgoing')::numeric,ledger;
+ end loop;
  assert (d#>>'{expenses,cash,IQD}')::numeric=30 and (d#>>'{expenses,cash,USD}')::numeric=2 and (d#>>'{expenses,cash,count}')::int=2,d->'expenses';
  assert (d#>>'{expenses,companySaleIQD}')::numeric=70 and (d#>>'{expenses,customerSaleIQD}')::numeric=15
   and (d#>>'{expenses,personalProfitIQD}')::numeric=10 and (d#>>'{expenses,systemInstallationIQD}')::numeric=60,d->'expenses';
@@ -166,6 +199,8 @@ begin
  assert (public.solar_user_activity(jsonb_build_object('ownerId',pg_temp.person(2)))#>>'{profit,earnedIQD}')::numeric=-2725,
   'Personal external balance adjustment counted as earned company income';
  assert (pg_temp.detail(9)#>>'{user,active}')::boolean=false and (pg_temp.detail(9)#>>'{sales,count}')::int=0;
+ assert (pg_temp.detail(9)#>>'{cashLedgers,0,closing}')::numeric=0 and pg_temp.detail(9)#>'{accounting,rows}'='[]'::jsonb;
+ assert pg_temp.detail(4)->'cashLedgers'='[]'::jsonb and pg_temp.detail(5)->'accounting'='null'::jsonb;
  ops:=pg_temp.detail(4)->'operations';
  assert (ops#>>'{warehouse,prepared}')::int=1 and (ops#>>'{warehouse,edited}')::int=1 and (ops#>>'{warehouse,reopened}')::int=1 and (ops#>>'{warehouse,transfersPrepared}')::int=1,ops;
  assert jsonb_array_length(ops->'recent')>=4,ops;
@@ -188,6 +223,8 @@ begin
  assert pg_temp.fingerprint()=current_setting('test.activity.before'),'Activity reads changed ledger history';
  assert not has_function_privilege('anon','public.solar_user_activity(jsonb)','EXECUTE');
  assert not has_function_privilege('authenticated','solar_private.user_activity_operations(uuid,date,date)','EXECUTE');
+ assert not has_function_privilege('authenticated','solar_private.activity_cash_ledgers(uuid,date,date)','EXECUTE');
+ assert not has_function_privilege('authenticated','solar_private.activity_financial_details(public.profiles,date,date)','EXECUTE');
 end $$;
 reset role;
 rollback;

@@ -1,5 +1,6 @@
 import {escapeHtml} from './document-format.mjs';
-import {formatMoney,currencyUnit} from './money-format.mjs';
+import {formatMoney,currencyName,currencyUnit} from './money-format.mjs';
+import {cashKind} from './cash-utils.mjs';
 
 const roleNames={warehouse:'المخزن',installer:'التنصيب'};
 const operations={
@@ -7,6 +8,18 @@ const operations={
  installer:[['scheduled','مواعيد التنصيب'],['started','تنصيبات بدأها'],['completed','تقارير إنجاز رفعها'],['closed','ملفات أغلقتها الإدارة']]
 };
 const periodTypes={day:'اليومية',month:'الشهرية',year:'السنوية'};
+const dateTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',dateStyle:'short',timeStyle:'medium'});
+function timestamp(value){
+ const date=new Date(value);
+ if(!value||!Number.isFinite(date.getTime()))return '—';
+ return '<bdi dir="ltr">'+dateTime.format(date).replace(', ',' ')+'</bdi>';
+}
+function label(row,text,extra){
+ if(row.receiptRestricted)return 'أثر حسابي';
+ return '<strong>'+escapeHtml(text)+'</strong>'+
+  (row.receiptNo!=null?' <bdi dir="ltr">#'+escapeHtml(row.receiptNo)+'</bdi>':'')+
+  (extra?'<br><bdi>'+escapeHtml(extra)+'</bdi>':'');
+}
 
 function numeric(value){
  if(typeof value!=='number'&&(typeof value!=='string'||!value.trim()))return null;
@@ -25,7 +38,7 @@ function metric(label,value){
 function table(title,columns,rows){
  const headers=columns.map(label=>'<th scope="col">'+label+'</th>').join('');
  const body=rows.map(cells=>'<tr>'+cells.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('');
- return '<table><caption>'+title+'</caption><thead><tr>'+headers+'</tr></thead><tbody>'+body+'</tbody></table>';
+ return '<table data-pdf-paginate><caption>'+title+'</caption><thead><tr>'+headers+'</tr></thead><tbody>'+body+'</tbody></table>';
 }
 function dates(start,end){
  const first=escapeHtml(start||'البداية'),last=escapeHtml(end||'—');
@@ -53,9 +66,96 @@ function chart(series,key,label,color){
   '<div class="uaDateAxis"><bdi>'+escapeHtml(series[0].start)+'</bdi><bdi>'+escapeHtml(series[end].end)+'</bdi></div></figure>';
 }
 
-export function userActivityDocument(data){
+function profitSummary({accounting,profit={}}){
+ const {period,comparison}=accounting||{};
+ const rows=[
+  ['صافي نتيجة المستخدم خلال الفترة',number(period?period.earned:profit.earnedIQD)],
+  ...(comparison?[['نتيجة الحركات نفسها على كلفة الشركة',number(comparison.companyEarned)]]:[]),
+  ...(period?[
+   ['أثر التسويات الخارجية على الرصيد',number(period.adjustments)],
+   ['المسوّى من أرباح الفترة',number(period.settled)],
+   ['غير المسوّى من أرباح الفترة',number(period.available)]
+  ]:[]),
+  ['رصيد أرباح المستخدم الآن · كل الفترات',number(period?accounting.remaining:profit.remainingIQD)]
+ ];
+ return table('حساب أرباح المستخدم',['البند','المبلغ (د.ع)'],rows)+
+  '<p class="uaProfitBasis">صافي نتيجة المستخدم يشمل الحركات المنسوبة إلى حساب أرباحه على أساس سعر المادة المعتمد له. قد يختلف عن ربح الفواتير التي أصدرها عند تحويل الأرباح بين المستخدمين.</p>';
+}
+
+function cashSummary({cash={},cashLedgers=[],collections={},handovers={},expenses={},review}){
+ const ledgers=cashLedgers.filter(row=>['IQD','USD'].includes(row.currency));
+ const balances=ledgers.length?table('حركة القاصة خلال الفترة',['العملة','رصيد البداية','الداخل','الخارج','رصيد النهاية','الرصيد الآن'],
+  ledgers.map(row=>[currencyName(row.currency),...[row.opening,row.incoming,row.outgoing,row.closing,cash[row.currency]].map(value=>number(value,row.currency))])):'';
+ const flows=[
+  ['تحصيلات الزبائن',collections],['مصاريف نقدية',expenses.cash],
+  ['تسليمات للمستخدمين',handovers.outgoing],['استلامات من المستخدمين',handovers.incoming],
+  ['صادر بانتظار الاستلام',handovers.pendingOutgoing],['وارد بانتظار الاستلام',handovers.pendingIncoming]
+ ].filter(([,values])=>values).map(([text,values])=>[text,number(values.count),number(values.IQD,'IQD'),number(values.USD,'USD')]);
+ if(!ledgers.length)flows.unshift(['رصيد القاصة الآن','—',number(cash.IQD,'IQD'),number(cash.USD,'USD')]);
+ const totals=flows.length?table('التحصيل والصرف والتسليم خلال الفترة',['البند','عدد الحركات','دينار عراقي','دولار أمريكي'],flows):'';
+ const audit=review?'<p class="uaProfitBasis">التحويلات المفحوصة '+number(review.checkedTransfers)+' · قيود تحتاج إلى مراجعة '+number(review.differenceCount)+'</p>':'';
+ return balances+totals+audit;
+}
+
+function detailTable(title,columns,rows,cells){
+ return rows?.length?table(title+' · '+number(rows.length),columns,rows.map(cells)):'';
+}
+function detailTables({invoices,accounting,settlements,cashLedgers=[],pendingTransfers,review,operations,customerBalances,to}){
+ const balances=detailTable('أرصدة الزبائن المسندين حالياً إلى المستخدم حتى '+escapeHtml(to||'تاريخ التقرير')+' · د.ع',
+  ['اسم الزبون','عليه','له','حالة الحساب'],customerBalances,row=>{
+   const balance=numeric(row.balanceIQD);
+   return ['<bdi>'+escapeHtml(row.party||'—')+'</bdi>',
+    balance>0?number(balance):'—',balance<0?number(-balance):'—',
+    balance===null?'غير متاح':balance>0?'مدين':balance<0?'دائن':'متوازن'];
+  });
+ const sales=detailTable('فواتير أصدرها المستخدم · د.ع',
+  ['التاريخ','الفاتورة والزبون','قيمة الفاتورة','المصاريف','ربح الشركة'],invoices,row=>{
+   const system=row.kind==='system';
+   const expenseType=system?'الفاتورة':row.expensesOnCustomer===false?'على الشركة':'على الزبون';
+   const expense=number(row.expensesIQD)+(numeric(row.expensesIQD)?' '+expenseType:'')+
+    (system?'<br>'+number(row.installationExpensesIQD)+' تنصيب':'');
+   return [timestamp(row.date),label(row,system?'منظومة':'جملة',row.party),number(row.totalIQD),
+    expense,row.recognized?number(row.companyProfitIQD):system?'بانتظار الإغلاق':'غير محتسب'];
+  });
+ const profits=detailTable('قيود حساب أرباح المستخدم · د.ع',
+  ['التاريخ','الحركة والوصل','أثر الحركة','المسوّى','غير المسوّى'],accounting?.rows,row=>{
+   const basis=!row.receiptRestricted&&numeric(row.companyReceiptProfit)!==null?
+    '<br>ربح الشركة '+number(row.companyReceiptProfit)+
+     (row.personalMaterialCost!=null?'<br>قيمة المواد المعتمدة '+number(row.personalMaterialCost):''):'';
+   return [timestamp(row.date),label(row,row.label||'حركة أرباح',row.deleted?'ملغاة':'')+basis,
+    number(row.value),number(row.settled),number(row.available)];
+  });
+ const approvals=detailTable('التسويات المعتمدة خلال الفترة · د.ع',
+  ['تاريخ الاعتماد','فترة التسوية','الأرباح المشمولة','حصة المستخدم','المقيّد للمورد','المتبقي للشركة'],settlements,row=>[
+   timestamp(row.date),dates(row.from,row.to),number(row.profit),number(row.share),number(row.supplierShare),number(row.legacyRetained)
+  ]);
+ const cashRows=cashLedgers.filter(row=>['IQD','USD'].includes(row.currency)).map(({currency,rows})=>
+  detailTable('قيود القاصة · '+currencyName(currency),['التاريخ','الحركة والطرف','داخل','خارج','الرصيد بعد الحركة'],rows,row=>{
+   const amount=numeric(row.amount);
+   return [timestamp(row.date),label(row,cashKind(row.kind)||'حركة نقدية',row.party),
+    amount===null?'غير متاح':amount<0?'—':number(amount,currency),
+    amount===null||amount>=0?'—':number(-amount,currency),number(row.balance,currency)];
+  })).join('');
+ const pending=detailTable('طلبات التسليم المعلّقة من الفترة',['تاريخ الطلب','الاتجاه والطرف','المبلغ'],pendingTransfers,row=>[
+  timestamp(row.date),label(row,row.direction==='incoming'?'من':'إلى',row.party),number(row.amount,row.currency)
+ ]);
+ const gaps=detailTable('أحدث قيود التحويل التي تحتاج مراجعة من أصل '+number(review?.differenceCount),
+  ['التاريخ','القيد','المتوقّع','المسجّل','الفرق','عدد القيود المتوقّع / المسجّل'],review?.differences,row=>{
+   const expected=numeric(row.expected),posted=numeric(row.posted);
+   return [timestamp(row.at),label(row,cashKind(row.kind)||'تحويل'),number(expected,row.currency),number(posted,row.currency),
+    number(expected===null||posted===null?null:posted-expected,row.currency),number(row.expectedCount)+' / '+number(row.postedCount)];
+  });
+ const actions=detailTable('آخر عمليات المستخدم في الفترة',['التاريخ','العملية والوصل','المخزن'],operations?.recent,row=>[
+  timestamp(row.at),label(row,row.label||'عملية',row.archived?'وصل مؤرشف':''),row.receiptRestricted?'—':escapeHtml(row.warehouseName||'—')
+ ]);
+ return sales+profits+approvals+cashRows+pending+gaps+balances+actions||'<p class="reportEmpty">لا توجد قيود تفصيلية لعرضها ضمن هذه الفترة.</p>';
+}
+
+export function userActivityDocument(data,{detailed=false}={}){
  if(!data?.user?.id||!data.performance||!Array.isArray(data.performance.series))return null;
- const {user,performance:p,sales={},profit={},cash={},debts={},collections={},handovers={},expenses={}}=data;
+ const {user,performance:p,sales={},debts={},expenses={}}=data;
+ if([data.accounting,data.review].some(section=>section?.ownerId&&section.ownerId!==user.id))return null;
+ if(['from','to'].some(key=>data.accounting?.[key]!==undefined&&data.accounting[key]!==data[key]))return null;
  const period=dates(data.from,data.to),role=roleNames[user.userType]||'المكتب';
  const count=numeric(sales.count),revenue=numeric(sales.totalIQD);
  const average=count>0&&revenue!==null?number(revenue/count,'IQD'):'غير محتسب';
@@ -64,7 +164,8 @@ export function userActivityDocument(data){
   metric('ربح الشركة من فواتير المستخدم',number(p.companyProfitIQD,'IQD')),metric('هامش ربح الفواتير المؤهلة',percent(p.marginPercent)),metric('حصة المستخدم المعتمدة بالتسويات',number(p.approvedShareIQD,'IQD'))
  ].join('')+'</div>';
  const definition='<p class="uaProfitBasis">ربح الشركة هو ربح فواتير الجملة والمنظومات المغلقة التي أصدرها المستخدم، قبل توزيع الأرباح وبحسب تاريخ الفاتورة. '+
-  'أساس الهامش هو قيمة بضاعة الجملة وقيمة المنظومات المغلقة، ومجموعهما '+number(p.eligibleSalesIQD,'IQD')+'. حصة المستخدم هي المبلغ المخصّص له في التسويات التي اعتُمِدت خلال الفترة.</p>';
+  'أساس الهامش هو قيمة بضاعة الجملة وقيمة المنظومات المغلقة، ومجموعهما '+number(p.eligibleSalesIQD,'IQD')+'. حصة المستخدم هي المبلغ المخصّص له في التسويات التي اعتُمِدت خلال الفترة.'+
+  (data.asOf?'<br>الأرصدة الحالية كما في '+timestamp(data.asOf)+' بتوقيت بغداد.':'')+'</p>';
  const series=p.series;
  const plots=chart(series,'salesIQD','المبيعات خلال الفترة','#136597')+chart(series,'companyProfitIQD','ربح الشركة خلال الفترة','#177454');
  const timeline=series.length?table('تفاصيل المبيعات والأرباح '+(periodTypes[p.granularity]||'خلال الفترة'),
@@ -77,17 +178,14 @@ export function userActivityDocument(data){
  const shares=table('تسويات حصة المستخدم خلال الفترة',['عدد التسويات المعتمدة','الأرباح المشمولة (د.ع)','حصة المستخدم (د.ع)','نسبة الحصة من الأرباح المشمولة'],[
   [number(p.approvedShareCount),number(p.approvedShareBaseIQD),number(p.approvedShareIQD),percent(p.approvedSharePercent)]
  ]);
- const account=table('الأرباح وديون الزبائن',['البند','المبلغ (د.ع)'],[
-  ['صافي نتيجة المستخدم خلال الفترة',number(profit.earnedIQD)],['رصيد أرباح المستخدم الآن · كل الفترات',number(profit.remainingIQD)],
-  ['ديون الزبائن حتى '+escapeHtml(data.to||'تاريخ التقرير'),number(debts.dueIQD)],['أرصدة لصالح الزبائن حتى نفس التاريخ',number(debts.creditIQD)]
- ]);
- const finance=table('القاصة والتحصيل',['البند','دينار عراقي','دولار أمريكي'],[
-  ['رصيد القاصة الآن',number(cash.IQD),number(cash.USD)],
-  ['تحصيلات الزبائن خلال الفترة',number(collections.IQD),number(collections.USD)],
-  ['المصاريف النقدية خلال الفترة',number(expenses.cash?.IQD),number(expenses.cash?.USD)],
-  ['تسليمات للمستخدمين خلال الفترة',number(handovers.outgoing?.IQD),number(handovers.outgoing?.USD)],
-  ['استلامات من المستخدمين خلال الفترة',number(handovers.incoming?.IQD),number(handovers.incoming?.USD)]
- ]);
+ const customers=table('أرصدة الزبائن حتى '+escapeHtml(data.to||'تاريخ التقرير')+' · د.ع',
+  ['عدد الزبائن','عليهم دين','ديون الزبائن','لصالح الزبائن','الصافي'],[
+   [number(debts.customerCount),number(debts.debtorCount),number(debts.dueIQD),number(debts.creditIQD),number(debts.netIQD)]
+  ]);
+ const expensesTable=table('المصاريف خلال الفترة · د.ع',
+  ['من أرباح المستخدم','بيع على الشركة','بيع على الزبون','تنصيب معتمد'],[
+   [number(expenses.personalProfitIQD),number(expenses.companySaleIQD),number(expenses.customerSaleIQD),number(expenses.systemInstallationIQD)]
+  ]);
  const fields=operations[user.userType],roleMetrics=data.operations?.[user.userType];
  const operationsTable=fields&&roleMetrics?table('نشاط '+role+' خلال الفترة',['العملية','العدد'],
   fields.map(([key,label])=>[label,number(roleMetrics[key])])):'';
@@ -100,8 +198,9 @@ export function userActivityDocument(data){
   '.activityReportDocument .uaScale{min-width:82px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:11px;color:#405968}'+
   '.activityReportDocument .uaDateAxis{direction:ltr;display:flex;justify-content:space-between;gap:8px;margin-left:90px;font-size:10px;color:#405968}'+
   '.activityReportDocument table{margin:12px 0 0}.activityReportDocument caption{font-weight:bold;text-align:right;color:#173e4c;font-size:14px;padding:6px 0}'+
-  '</style>'+summary+definition+plots+details+operationsTable+shares+account+
-  '<p class="uaProfitBasis">صافي نتيجة المستخدم هو صافي الحركات المنسوبة إلى حساب أرباحه خلال الفترة.</p>'+finance+timeline+'</section>';
- return {title:'تقرير نشاط المستخدم',subtitle:escapeHtml(user.name)+' · '+role+' · '+period,body,
-  filename:['نشاط',user.name,data.from||'البداية',data.to].filter(Boolean).join('-')};
+  '.activityReportDocument th,.activityReportDocument td{font-size:11px;padding:6px}.activityReportDocument table bdi{font-variant-numeric:tabular-nums}'+
+  '</style>'+summary+definition+plots+details+operationsTable+profitSummary(data)+shares+expensesTable+customers+cashSummary(data)+timeline+
+  (detailed?detailTables(data):'')+'</section>';
+ return {title:'تقرير نشاط المستخدم',subtitle:escapeHtml(user.name)+' · '+role+' · '+period+(detailed?' · تفصيلي':''),body,
+  filename:['نشاط',user.name,detailed?'تفصيلي':'',data.from||'البداية',data.to].filter(Boolean).join('-')};
 }

@@ -1,0 +1,167 @@
+'use client';
+
+import {useMemo,useState} from 'react';
+import AppIcon from './app-icons';
+import {cashKind} from './cash-utils.mjs';
+import {currencyUnit,formatMoney} from './money-format.mjs';
+import {normalizeSearch} from './party-search-utils.mjs';
+import {dateKey} from './supplier-utils.mjs';
+import ProfitMovement from './profit-movement';
+import './profit-settlements.css';
+
+const pageSize=15;
+const cashTime=new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',hour:'numeric',minute:'2-digit'});
+const saleTypes={sale:'جملة',system:'منظومة'};
+const sourceNames={sale:'جملة',system:'منظومة',external_profit:'ربح خارجي',external_adjustment:'تسوية خارجية',personal_distribution:'توزيع أرباح',profit_expense:'مصروف من الأرباح',expense:'مصروف',fx:'فرق صرف'};
+
+function Amount({value,currency='IQD',signed=false}){
+ if(value==null||!Number.isFinite(Number(value)))return <span>غير متاح</span>;
+ return <b className={value<0?'activityLoss':signed&&value>0?'activityGain':''}>
+  <bdi dir="ltr">{signed&&value>0?'+':''}{formatMoney(value,currency)}</bdi> <small>{currencyUnit(currency)}</small>
+ </b>;
+}
+
+function Figures({items,currency}){
+ return <dl className="activityFigures">{items.map(([label,value])=>
+  <div key={label}><dt>{label}</dt><dd><Amount value={value} currency={currency}/></dd></div>
+ )}</dl>;
+}
+
+function identity(row){
+ return [row.label,row.party,row.receiptNo,row.date&&dateKey(row.date),sourceNames[row.kind]||cashKind(row.kind)];
+}
+
+function Ledger({title,rows,filters=[],initialFilter='',hint,placeholder="الاسم، الوصل أو التاريخ",empty="لا توجد حركات خلال الفترة المختارة.",children}){
+ const [search,setSearch]=useState(''),[filter,setFilter]=useState(initialFilter),[limit,setLimit]=useState(pageSize);
+ const searching=search.trim().length>0;
+ const index=useMemo(()=>searching&&Array.isArray(rows)?rows.map(row=>normalizeSearch(identity(row).join(' '))):null,[rows,searching]);
+ if(!Array.isArray(rows))return <p className="activityFeedback">تفاصيل {title} غير متاحة.</p>;
+ const predicate=filters.find(([key])=>filter===key)?.[2];
+ const words=normalizeSearch(search).replace(/#/g,'').split(/\s+/).filter(Boolean);
+ const matching=rows.filter((row,i)=>{
+  if(predicate&&!predicate(row))return false;
+  if(!words.length)return true;
+  return words.every(word=>index[i].includes(word));
+ });
+ return <section className="activityCard activityLedger" aria-label={title}>
+  <div className="activityLedgerHead"><h3>{title}</h3><span>{formatMoney(matching.length)} من {formatMoney(rows.length)}</span></div>
+  {hint&&rows.length>0&&<p>{hint}</p>}
+  {rows.length>0&&<div className="activityLedgerTools">
+   <label><AppIcon name="search" size={17}/><input type="search" aria-label={'بحث في '+title} placeholder={placeholder} maxLength={120}
+    value={search} onChange={e=>{setSearch(e.target.value);setLimit(pageSize);}}/></label>
+   {filters.length>0&&<select aria-label={'تصفية '+title} value={filter} onChange={e=>{setFilter(e.target.value);setLimit(pageSize);}}>
+    <option value="">الكل</option>{filters.map(([key,name])=><option key={key} value={key}>{name}</option>)}
+   </select>}
+  </div>}
+  {matching.length?<ul className="activityEntries">{matching.slice(0,limit).map(row=>
+   <li key={row.key??row.id}>{children(row)}</li>
+  )}</ul>:<p className="activityFeedback">{rows.length?'لا توجد نتائج مطابقة.':empty}</p>}
+  {matching.length>limit&&<button type="button" className="activityMore" onClick={()=>setLimit(n=>n+pageSize)}>عرض المزيد <AppIcon name="chevron" size={18}/></button>}
+ </section>;
+}
+
+function Entry({title,row,children}){
+ return <div className="activityEntry">
+  <div><strong dir="auto">{title}</strong>{row.party&&<span dir="auto">{row.party}</span>}
+   <small><bdi>{dateKey(row.date)}</bdi> · {cashTime.format(new Date(row.date))}{row.receiptNo!=null&&<> · وصل <bdi>#{row.receiptNo}</bdi></>}</small>
+  </div>
+  <div className="activityEntryValue">{children}</div>
+ </div>;
+}
+
+export function ActivityCustomers({data}){
+ const filters=[['debtor','عليهم دين',r=>r.balanceIQD>0],['credit','لهم رصيد',r=>r.balanceIQD<0],['zero','حساب متعادل',r=>Number(r.balanceIQD)===0]];
+ return <Ledger title="أرصدة الزبائن" rows={data.customerBalances} filters={filters} placeholder="ابحث باسم الزبون"
+  empty="لا يوجد زبائن مرتبطون بهذا المستخدم."
+  hint={<>الزبائن المرتبطون بالمستخدم حالياً. يشمل رصيد كل زبون جميع حركاته حتى <bdi>{data.to||'اليوم'}</bdi>، بما فيها الحركات السابقة للفترة.</>}>
+  {row=><div className="activityEntry">
+   <div><strong dir="auto">{row.party||'زبون بلا اسم'}</strong></div>
+   <div className="activityEntryValue"><Amount value={Math.abs(row.balanceIQD)}/>
+    <span>{row.balanceIQD>0?'على الزبون':row.balanceIQD<0?'لصالح الزبون':'حساب متعادل'}</span>
+   </div>
+  </div>}
+ </Ledger>;
+}
+
+export function ActivityInvoices({data}){
+ const filters=[['sale','الجملة',r=>r.kind==='sale'],['system','المنظومات',r=>r.kind==='system'],
+  ['open','بانتظار الإغلاق',r=>r.kind==='system'&&!r.recognized],['loss','الخسائر',r=>r.recognized&&r.companyProfitIQD<0]];
+ return <div className="activityBreakdown">
+  <Figures items={[['جملة',data.sales.wholesaleIQD],['منظومات',data.sales.systemIQD],['إجمالي المبيعات',data.sales.totalIQD],['ربح الشركة المحقّق',data.performance?.companyProfitIQD]]}/>
+  <Ledger rows={data.invoices} title="فواتير البيع" filters={filters}>{row=>
+   <details className="activityInvoice">
+    <summary>
+     <Entry title={saleTypes[row.kind]} row={row}>
+      <Amount value={row.totalIQD}/>
+      {row.recognized?<span>ربح الشركة <Amount value={row.companyProfitIQD}/></span>:<span className="activityWaiting">{row.kind==='system'?'بانتظار إغلاق المنظومة':'غير محتسب'}</span>}
+     </Entry>
+     <AppIcon name="chevron" size={17}/>
+    </summary>
+    <Figures items={[[row.expensesOnCustomer?'مصاريف على الزبون':'مصاريف الفاتورة',row.expensesIQD],
+     ...(row.kind==='system'?[['مصاريف التنصيب',row.installationExpensesIQD]]:[])]}/>
+    <p>{row.recognized?'ربح الشركة يشمل أثر المصاريف التي تتحمّلها.':'قيمة الفاتورة ضمن المبيعات. يُحتسب ربحها عند إغلاق الملف.'}</p>
+   </details>
+  }</Ledger>
+ </div>;
+}
+
+export function ActivityProfit({data,a4}){
+ const account=data.accounting;
+ if(!account)return <p className="activityFeedback">تفاصيل حساب الأرباح غير متاحة.</p>;
+ const filters=[['invoices','أرباح الفواتير',r=>['sale','system'].includes(r.kind)],['other','حركات أخرى',r=>!['sale','system'].includes(r.kind)],
+  ['negative','أثر سالب',r=>r.value<0],['unsettled','غير مسوّى',r=>r.available!==0]];
+ return <div className="activityBreakdown">
+  <section className="activityCard">
+   <h3>أرباح المستخدم خلال الفترة</h3>
+   <Figures items={[['نفس الحركات على كلفة الشركة',account.comparison?.companyEarned],['المعتمد للمستخدم',account.period.earned],
+    ['المسوّى من الحركات',account.period.settled],['المتبقي للتسوية',account.period.available],
+    ['أثر التسويات الخارجية',account.period.adjustments],['الرصيد الآن لكل الفترات',account.remaining]]}/>
+   <p>يشمل الحساب الأرباح المحوّلة للمستخدم ويستبعد ما حوّله لغيره. تُحسب أرباحه وفق أسعار المواد المعتمدة له عند إصدار الوصل.</p>
+  </section>
+  <details className="activityCard activitySettlements"><summary>التسويات المعتمدة خلال الفترة <span>({data.settlements?.length??0})</span></summary>
+   {data.settlements?.length?data.settlements.map(row=><section key={row.id}>
+    <h4>اعتماد <bdi>{dateKey(row.date)}</bdi></h4>
+    <p>فترة التسوية من <bdi>{row.from||'البداية'}</bdi> إلى <bdi>{row.to||dateKey(row.date)}</bdi></p>
+    <Figures items={[['أرباح التسوية',row.profit],['حصة المستخدم',row.share],['حصة المورد',row.supplierShare],['المتبقي للشركة',row.legacyRetained]]}/>
+   </section>):<p>لا توجد تسويات معتمدة في الفترة.</p>}
+  </details>
+  <Ledger rows={account.rows} title="حركات الربح" hint="المبلغ البارز هو المتبقي من الحركة. افتح الحركة لمراجعة طريقة احتسابها." filters={filters}>{row=>
+   <ProfitMovement row={row} ownerId={data.user.id} a4={a4}
+    meta={'أثر الحركة '+formatMoney(row.value)+' د.ع · المسوّى '+formatMoney(row.settled)+' د.ع'}/>
+  }</Ledger>
+ </div>;
+}
+
+export function ActivityCash({data,initialFilter}){
+ const amounts=initialFilter==='collections'?data.collections:initialFilter==='expenses'?data.expenses?.cash:null;
+ const [currency,setCurrency]=useState(amounts?.USD&&!Number(amounts.IQD)?'USD':'IQD');
+ const ledger=data.cashLedgers?.find(item=>item.currency===currency);
+ const pending=(data.pendingTransfers||[]).filter(row=>row.currency===currency);
+ const filters=[['in','داخل',r=>r.amount>0],['out','خارج',r=>r.amount<0],['transfers','التحويلات',r=>r.kind?.includes('transfer')],
+  ['collections','قبض من الزبائن',r=>['customer_payment','system_payment'].includes(r.kind)],
+  ['expenses','المصاريف',r=>['expense','cash_expense','handover_expense'].includes(r.kind)],
+  ['capital','رأس المال والأرباح',r=>['capital_deposit','capital_withdraw','profit_distribution','distribution','external_profit'].includes(r.kind)]];
+ return <div className="activityBreakdown">
+  {data.cashLedgers?.length>0&&<section className="activityCard">
+   <div className="activityLedgerHead"><h3>القاصة خلال الفترة</h3>
+    <div className="activityChartSwitch" role="group" aria-label="عملة كشف القاصة">
+     {['IQD','USD'].map(code=><button type="button" key={code} aria-pressed={currency===code} onClick={()=>setCurrency(code)}>{code==='USD'?'دولار':'دينار'}</button>)}
+    </div>
+   </div>
+   {ledger?<Figures currency={currency} items={[['أول الفترة',ledger.opening],['المبالغ الداخلة',ledger.incoming],['المبالغ الخارجة',ledger.outgoing],['آخر الفترة',ledger.closing]]}/>:<p>كشف هذه العملة غير متاح.</p>}
+  </section>}
+  {pending.length>0&&<section className="activityCard activityPending">
+   <h3>قيد الاستلام · طلبات الفترة</h3>
+   <ul className="activityEntries">{pending.map(row=><li key={row.id}>
+    <Entry row={row} title={row.direction==='incoming'?'وارد من':'صادر إلى'}><Amount value={row.amount} currency={row.currency}/></Entry>
+   </li>)}</ul>
+  </section>}
+  {ledger&&<Ledger key={currency} rows={ledger.rows} title="حركات القاصة" filters={filters} initialFilter={initialFilter}
+   hint="الأرصدة تشمل كل قيود القاصة حتى وقت الحركة، حتى عند تصفية القائمة.">{row=>
+   <Entry title={cashKind(row.kind)} row={row}>
+    <Amount value={row.amount} currency={currency} signed/>
+    <span>الرصيد بعد الحركة <Amount value={row.balance} currency={currency}/></span>
+   </Entry>
+  }</Ledger>}
+ </div>;
+}

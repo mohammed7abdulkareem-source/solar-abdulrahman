@@ -83,16 +83,22 @@ export default function ActivityPerformance({data}){
  return <section className="activityPerformance" aria-label="أداء المبيعات والأرباح">
   <dl className="activityPerformanceCards">
    <div className="performanceSales"><dt>إجمالي مبيعات المستخدم</dt><dd><DataValue value={data.sales?.totalIQD} metric="salesIQD" activityMetric="sales.totalIQD" unit="د.ع"/></dd>
-    <dd className="activityKpiFoot">عدد الفواتير <DataValue value={data.sales?.count} metric="invoiceCount" activityMetric="sales.count"/></dd></div>
+    <dd className="activityKpiFoot">عدد الفواتير <DataValue value={data.sales?.count} metric="invoiceCount" activityMetric="sales.count"/></dd>
+    <dd className="activityKpiFoot">متوسط الفاتورة <DataValue value={average} metric="averageInvoiceIQD" unit="د.ع" unavailable="غير محتسب"/></dd></div>
    <div className="performanceCompany"><dt>ربح الشركة من فواتير المستخدم</dt><dd><DataValue value={p.companyProfitIQD} metric="companyProfitIQD" unit="د.ع"/></dd>
     <dd className="activityKpiFoot">هامش ربح الفواتير المؤهلة <DataValue value={p.marginPercent} metric="marginPercent" unit="%" unavailable="غير محتسب"/></dd></div>
+   <div className="performanceMean"><dt>صافي ربح المستخدم للفترة</dt>
+    <dd><DataValue value={data.accounting?.period.earned??data.profit?.earnedIQD} metric="personalEarnedIQD" activityMetric="profit.earnedIQD" unit="د.ع"/></dd>
+    {data.accounting&&<dd className="activityKpiFoot">المسوّى <DataValue value={data.accounting.period.settled} metric="settledIQD" unit="د.ع"/></dd>}
+   </div>
    <div className="performanceShare"><dt>حصة المستخدم المعتمدة بالتسويات</dt><dd><DataValue value={p.approvedShareIQD} metric="approvedShareIQD" unit="د.ع"/></dd>
     <dd className="activityKpiFoot">نسبته من أرباح التسويات <DataValue value={p.approvedSharePercent} metric="approvedSharePercent" unit="%" unavailable="غير محتسبة"/></dd></div>
-   <div className="performanceMean"><dt>متوسط قيمة الفاتورة</dt><dd><DataValue value={average} metric="averageInvoiceIQD" unit="د.ع" unavailable="غير محتسب"/></dd></div>
+
   </dl>
   <Chart performance={p}/>
   <details className="activityPerformanceBasis"><summary>كيف تُحسب الأرباح والحصص؟</summary>
    <p>يُحسب هامش الشركة بقسمة ربح مبيعات المستخدم على قيمة المبيعات الداخلة بحساب الربح، وهي <DataValue value={p.eligibleSalesIQD} metric="eligibleSalesIQD" unit="د.ع"/>. يشمل الأساس قيمة مواد الجملة بعد استبعاد المصاريف المحمّلة على الزبون، وقيمة فواتير المنظومات المغلقة.</p>
+   <p>ربح الشركة هنا يخصّ الفواتير التي أصدرها المستخدم. يشمل صافي ربح المستخدم الحركات المسجّلة لحسابه وفق أسعار مواده المعتمدة، بما فيها الأرباح المحوّلة والمصاريف.</p>
    <p>تظهر المبيعات وأرباحها حسب تاريخ الفاتورة. يدخل ربح المنظومة بعد إغلاقها. حصة المستخدم هي مجموع المبالغ المعتمدة له حسب تاريخ اعتماد التسوية.</p>
    <p>تُحسب نسبة حصة المستخدم من أرباح التسويات المعتمدة بقسمة حصته على مجموع أرباح تلك التسويات، وهو <DataValue value={p.approvedShareBaseIQD} metric="approvedShareBaseIQD" unit="د.ع"/>. عدد التسويات المعتمدة في الفترة <DataValue value={p.approvedShareCount} metric="approvedShareCount"/>.</p>
   </details>

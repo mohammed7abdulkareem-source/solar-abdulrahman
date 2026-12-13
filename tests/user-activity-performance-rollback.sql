@@ -46,6 +46,13 @@ begin
  assert (p->>'approvedShareIQD')::numeric=250 and (p->>'approvedShareBaseIQD')::numeric=1000 and (p->>'approvedShareCount')::int=3
   and (p->>'approvedSharePercent')::numeric=25;
  assert (d#>>'{profit,earnedIQD}')::numeric<>700 and jsonb_array_length(d->'recent')=50;
+ assert jsonb_array_length(d->'invoices')=65
+   and (select sum((r->>'companyProfitIQD')::numeric) from jsonb_array_elements(d->'invoices') r)=700;
+ assert (d#>>'{invoices,0,id}')::int=-416805 and not (d#>>'{invoices,0,recognized}')::boolean
+   and d#>'{invoices,0,companyProfitIQD}'='null'::jsonb,'Unclosed system became earned profit';
+ assert jsonb_array_length(d->'settlements')=3
+   and (select sum((r->>'share')::numeric) from jsonb_array_elements(d->'settlements') r)=250
+   and (select sum((r->>'legacyRetained')::numeric) from jsonb_array_elements(d->'settlements') r)=750;
  assert p->>'granularity'='day' and p->>'from'='2024-02-28' and p->>'to'='2024-03-02' and p->>'currency'='IQD';
  assert jsonb_array_length(p->'series')=4;
  select v into row from jsonb_array_elements(p->'series') v where v->>'start'='2024-02-29';

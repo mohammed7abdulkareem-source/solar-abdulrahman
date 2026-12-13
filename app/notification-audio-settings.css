@@ -1,0 +1,107 @@
+.notificationPanel .noticeAudio {
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:10px;
+ padding:13px 15px;
+ border:1px solid #d8e4e5;
+ border-radius:16px;
+ background:#fff;
+ color:#173f4a;
+}
+.noticeAudioHeading,.noticeAudioHeading h3,.notificationPanel .noticeAudio button {
+ display:flex;
+ align-items:center;
+ gap:7px;
+}
+.noticeAudioHeading {justify-content:space-between}
+.noticeAudioHeading h3 {font-size:16px;line-height:1.6;margin:0;font-weight:700}
+.noticeAudioHeading h3 svg {color:#087a6b;flex:none}
+.notificationPanel .noticeAudio button {
+ min-width:0;
+ min-height:44px;
+ justify-content:center;
+ padding:5px;
+ font:inherit;
+ font-weight:700;
+ font-size:14px;
+ line-height:1.5;
+ border:1px solid transparent;
+ border-radius:10px;
+ box-shadow:none;
+ cursor:pointer;
+}
+.notificationPanel .noticeAudio .noticeAudioToggle {
+ background:none;
+ padding-inline:0;
+ color:#516871;
+ font-size:13px;
+ flex-shrink:0;
+}
+.noticeAudioToggle span {
+ display:flex;
+ align-items:center;
+ width:38px;
+ height:22px;
+ padding:3px;
+ border-radius:22px;
+ box-sizing:border-box;
+ background:#70828b;
+}
+.noticeAudioToggle span::before {content:"";width:16px;height:16px;border-radius:50%;background:#fff}
+.notificationPanel .noticeAudio .noticeAudioToggle[aria-pressed=true] {color:#076959}
+.noticeAudioToggle[aria-pressed=true] span {background:#07816e;justify-content:flex-end}
+.notificationPanel .noticeAudioConfirmations {
+ display:flex;
+ align-items:center;
+ gap:8px;
+ min-height:44px;
+ font-size:14px;
+ color:#284c56;
+ cursor:pointer;
+}
+.notificationPanel .noticeAudioConfirmations input[type=checkbox] {
+ margin:0;
+ padding:0;
+ width:18px;
+ height:18px;
+ accent-color:#087568;
+ cursor:pointer;
+}
+.noticeAudioTones {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.noticeAudioTones svg {flex-shrink:0}
+.notificationPanel .noticeAudioTones button {background:#f8fafb;border-color:#dee7e9;color:#375663;gap:3px}
+.notificationPanel .noticeAudioTones button[aria-pressed=true] {color:#075e53;border-color:#69b7a7;background:#e3f5f0}
+.notificationPanel .noticeAudioLevel {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;
+ gap:0 8px;
+ color:#284c56;
+ font-size:14px;
+ font-weight:700;
+}
+.noticeAudioLevel bdi {font-variant-numeric:tabular-nums;color:#076959}
+.notificationPanel .noticeAudioLevel input[type=range] {
+ grid-column:1/-1;
+ width:100%;
+ max-width:100%;
+ min-width:0;
+ height:44px;
+ margin:0;
+ padding:0;
+ border:0;
+ background:transparent;
+ box-shadow:none;
+ accent-color:#087e6c;
+ cursor:pointer;
+ appearance:auto;
+}
+.notificationPanel .noticeAudio .noticeAudioPreview {background:#087568;color:#fff}
+.notificationPanel .noticeAudio :focus-visible {outline:3px solid #138f80;outline-offset:2px}
+.notificationPanel .noticeAudio p {margin:0;font-size:13px;line-height:1.7;color:#516971}
+.notificationPanel .noticeAudio p[role] {color:#913b29}
+@media(max-width:360px){
+ .notificationPanel .noticeAudio {padding:10px}
+ .noticeAudioHeading h3 {font-size:15px;gap:4px}
+ .notificationPanel .noticeAudio .noticeAudioTones button {font-size:13px;padding-inline:1px}
+}

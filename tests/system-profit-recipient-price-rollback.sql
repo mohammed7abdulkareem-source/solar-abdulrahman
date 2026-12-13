@@ -124,6 +124,9 @@ begin
  assert (directory_row#>>'{comparison,companyEarned}')::numeric=460 and
         (directory_row#>>'{comparison,personalEarned}')::numeric=380 and
         (directory_row#>>'{period,earned}')::numeric=380,'admin report lost the actual/personal difference';
+ balance:=public.solar_user_activity(jsonb_build_object('ownerId',receiver))->'accounting';
+ assert balance->'comparison'=directory_row->'comparison' and balance->'period'=directory_row->'period'
+    and (balance->>'remaining')::numeric=380,'Activity lost the recipient price on transferred profit';
  assert (public.solar_company_profit_detail('tx:'||receipt,receiver)#>>'{breakdown,netProfit}')::numeric=460;
  perform public.solar_profit_basis_users('save',gen_random_uuid(),jsonb_build_object(
   'token',public.solar_profit_basis_users()->>'token',

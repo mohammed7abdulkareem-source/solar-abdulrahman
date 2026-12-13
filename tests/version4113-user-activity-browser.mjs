@@ -31,6 +31,7 @@ async function setDateRange(page,region,owner,day){
  const action=page.waitForResponse(res=>res.url().endsWith('/rpc/solar_user_activity')
   &&res.request().postDataJSON()?.payload?.ownerId===owner
   &&res.request().postDataJSON()?.payload?.to===day);
+ if(!await region.getByLabel('من تاريخ النشاط').isVisible())await region.getByText('فترة مخصصة',{exact:true}).click();
  await region.getByLabel('من تاريخ النشاط').fill(day);
  await region.getByLabel('إلى تاريخ النشاط').fill(day);
  await checkButton(region,'تطبيق الفترة').click();
