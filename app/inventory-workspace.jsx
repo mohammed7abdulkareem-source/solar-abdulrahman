@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
 import AppIcon from './app-icons';
+import TransferActions from './transfer-changes';
 import ReportActions from './report-actions';
 import {StockReconciliation} from './reconciliation-workspace';
 import {inventoryCall,useInventoryRequest,useWarehouseInventory,WarehouseField} from './warehouse-data';
@@ -96,7 +97,7 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,init
    {inventory.canAdjust&&!inventory.warehouseId&&<p className="inventoryHint">اختر مخزناً محدداً لإجراء تسوية الجرد عليه.</p>}
   </section>}
   {tab==='new'&&inventory.canTransfer&&<TransferForm onSaved={()=>{changed();setTab('transfers');}}/>}
-  {tab==='transfers'&&<TransferHistory initialTransferId={initialTransferId} showCost={inventory.showCost&&!personalPrices} admin={inventory.canManage} a4={a4} onChanged={changed}/>}
+  {tab==='transfers'&&<TransferHistory initialTransferId={initialTransferId} showCost={inventory.showCost&&!personalPrices} a4={a4} onChanged={changed}/>}
   {tab==='manage'&&inventory.canManage&&<WarehouseManagement onChanged={changed}/>}
  </section>;
 }
@@ -140,12 +141,49 @@ function TransferForm({onSaved}){
   <div className="inventoryFormActions"><button type="button" disabled={locked||inventory.loading} onClick={()=>{setError('');inventory.refresh();}}>تحديث الكميات</button><button type="submit" className="inventoryPrimary" disabled={busy||(!retryPayload&&(!inventory.ready||!items.length||!dest))}>{busy?'جاري إرسال الطلب…':retryPayload?'إعادة تأكيد نفس الطلب':'إرسال طلب النقل للتجهيز'}</button></div>
  </form>;
 }
-function TransferHistory({showCost,admin,a4,onChanged,initialTransferId=''}){
- const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(initialTransferId||null),[busy,setBusy]=useState(false);const send=useInventoryRequest();
- const load=useCallback(async()=>{setLoading(true);try{setRows(await inventoryCall('transfers',initialTransferId?{id:initialTransferId}:{}));setError('');}catch(e){setError(e.message||'تعذر تحميل وصولات النقل');}finally{setLoading(false);}},[initialTransferId]);
- useEffect(()=>{let live=true;inventoryCall('transfers',initialTransferId?{id:initialTransferId}:{}).then(r=>live&&setRows(r)).catch(e=>live&&setError(e.message)).finally(()=>live&&setLoading(false));return()=>{live=false;};},[initialTransferId]);
- async function reverse(t){if(busy||!confirm('إلغاء النقل #'+t.receiptNo+' وإرجاع جميع مواده؟ يجب أن تكون متوفرة في مخزن الاستلام.'))return;setBusy(true);setError('');try{await send('reverse_transfer',{id:t.id,expectedRevision:t.revision});setSelected(null);await load();onChanged?.();}catch(e){setError(e.message||'تعذر إلغاء النقل');}finally{setBusy(false);}}
- return <div className="inventoryCard"><div className="inventorySectionTitle"><h3>وصولات النقل</h3><button type="button" className="inventoryRefresh" aria-label="تحديث وصولات النقل" onClick={load} disabled={loading}><AppIcon name="refresh" size={18}/></button></div>{error&&<p role="alert" className="workflowError">{error}</p>}{loading?<p className="inventoryEmpty">جاري التحميل…</p>:rows.map(t=><article className="inventoryTransferReceipt" key={t.id}><button className="inventoryReceiptHead" onClick={()=>setSelected(selected===t.id?null:t.id)} aria-expanded={selected===t.id}><span><b>نقل #{t.receiptNo}</b><small>{t.fromName} ← {t.toName}</small><small>{warehouseDate(t.date)} · {t.actor}</small></span><span className={'inventoryStatus '+t.status}>{transferStatus(t.status,t.preparedAt)}</span></button>{selected===t.id&&<div className="inventoryReceiptDetails">{(t.directInbound||t.inbound||t.expectsMainReceipt)&&<p>{t.directInbound?'دخول مباشر':'استلام المخزن الرئيسي'}{t.inbound?.responsible&&<> · مسؤول الدخول {t.inbound.responsible}</>}{t.inbound?.at&&<> · {warehouseDate(t.inbound.at)}</>}</p>}{t.items.map((i,n)=><div key={n}><b>{i.name}</b><span>{quantity(i.qty)}</span>{showCost&&<small>كلفة مثبتة: {formatMoney(i.unitCost)} د.ع للوحدة</small>}</div>)}{t.note&&<p>{t.note}</p>}{t.preparedBy&&<p className="sourceTransferPrepared">✓ جهّزها {t.preparedBy} · {warehouseDate(t.preparedAt)}</p>}<ReportActions showPrint enabled html={a4(t.status==='pending'?'طلب تجهيز نقل مخزني':'وصل نقل بين المخازن',transferDocument(t,showCost),'','وصل نقل #'+t.receiptNo)} filename={'وصل-نقل-'+t.receiptNo}/>{t.canPrepare&&<button className="inventoryPrimary" disabled={busy} onClick={async()=>{if(busy||!confirm('تأكيد تجهيز جميع مواد النقل #'+t.receiptNo+'؟'))return;setBusy(true);setError('');try{await send('prepare_transfer',{id:t.id,expectedRevision:t.revision});await load();onChanged?.();}catch(e){setError(e.message);}finally{setBusy(false);}}}>تأكيد تجهيز النقل</button>}{t.canCancel&&<button className="inventoryDanger" disabled={busy} onClick={async()=>{if(busy||!confirm(t.status==='awaiting_receipt'?'هل عادت المواد فعلياً إلى المصدر؟ تأكيد الإلغاء يعيد المتاح إلى رصيده ويلغي طلب الاستلام.':'إلغاء طلب النقل وإرجاع الكميات المحجوزة؟'))return;setBusy(true);setError('');try{await send('cancel_transfer',{id:t.id,expectedRevision:t.revision});await load();onChanged?.();}catch(e){setError(e.message);}finally{setBusy(false);}}}>إلغاء طلب النقل</button>}{t.canReverse&&<button className="inventoryDanger" disabled={busy} onClick={()=>reverse(t)}>إلغاء النقل وإرجاع مواده</button>}</div>}</article>)}{!loading&&!rows.length&&<p className="inventoryEmpty">لا توجد وصولات نقل بعد.</p>}<small className="inventoryHint">آخر 200 وصل نقل. كل وصل يحتفظ بكلفته وقت النقل.</small></div>;
+function TransferHistory({showCost,a4,onChanged,initialTransferId=''}){
+ const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [selected,setSelected]=useState(initialTransferId||null),[busy,setBusy]=useState(false);
+ const send=useInventoryRequest();
+ const load=useCallback(async()=>{
+  setLoading(true);
+  try{setRows(await inventoryCall('transfers',initialTransferId?{id:initialTransferId}:{}));setError('');}
+  catch(e){setRows([]);setError(e.message||'تعذر تحميل وصولات النقل');}
+  finally{setLoading(false);}
+ },[initialTransferId]);
+ useEffect(()=>{load();},[load]);
+ const updated=async text=>{setMessage(text);await load();onChanged?.();};
+ return <div className="inventoryCard">
+  <div className="inventorySectionTitle"><h3>وصولات النقل</h3>
+   <button type="button" className="inventoryRefresh" aria-label="تحديث وصولات النقل" onClick={load} disabled={loading||busy}><AppIcon name="refresh" size={18}/></button>
+  </div>
+  {error&&<p role="alert" className="workflowError">{error}</p>}
+  {message&&<p role="status" className="workflowSuccess">{message}</p>}
+  {loading?<p className="inventoryEmpty">جاري التحميل…</p>:rows.map(t=><article className="inventoryTransferReceipt" key={t.id}>
+   <button className="inventoryReceiptHead" onClick={()=>setSelected(selected===t.id?null:t.id)} aria-expanded={selected===t.id}>
+    <span><b>نقل #{t.receiptNo}</b><small>{t.fromName} ← {t.toName}</small><small>{warehouseDate(t.date)} · {t.actor}</small></span>
+    <span className={'inventoryStatus '+t.status}>{transferStatus(t.status,t.preparedAt)}</span>
+   </button>
+   {selected===t.id&&<div className="inventoryReceiptDetails">
+    {(t.directInbound||t.inbound||t.expectsMainReceipt)&&<p>{t.directInbound?'دخول مباشر':'استلام المخزن الرئيسي'}{t.inbound?.responsible&&<> · مسؤول الدخول {t.inbound.responsible}</>}{t.inbound?.at&&<> · {warehouseDate(t.inbound.at)}</>}</p>}
+    {t.items.map((i,n)=><div key={n}><b>{i.name}</b><span>{quantity(i.qty)}</span>{showCost&&<small>كلفة مثبتة: {formatMoney(i.unitCost)} د.ع للوحدة</small>}</div>)}
+    {t.note&&<p>{t.note}</p>}{t.preparedBy&&<p className="sourceTransferPrepared">✓ جهّزها {t.preparedBy} · {warehouseDate(t.preparedAt)}</p>}
+    <TransferActions row={t} working={busy} onUpdated={updated}>
+     {t.canPrepare&&<button className="inventoryPrimary sourceTransferConfirm" disabled={busy} onClick={async()=>{
+      if(busy||!confirm('تأكيد تجهيز جميع مواد النقل #'+t.receiptNo+'؟'))return;
+      setBusy(true);setError('');setMessage('');
+      try{
+       const data=await send('prepare_transfer',{id:t.id,expectedRevision:t.revision});
+       await updated(data.status==='awaiting_receipt'?'تم التجهيز بانتظار استلام المخزن الرئيسي.':'تم تجهيز النقل وتحديث رصيد المخزنين.');
+      }catch(e){setError(e.message);}finally{setBusy(false);}
+     }}><AppIcon name="check" size={17}/>تأكيد تجهيز النقل</button>}
+    </TransferActions>
+    <ReportActions showPrint enabled html={a4(t.status==='pending'?'طلب تجهيز نقل مخزني':'وصل نقل بين المخازن',transferDocument(t,showCost),'','وصل نقل #'+t.receiptNo)} filename={'وصل-نقل-'+t.receiptNo}/>
+   </div>}
+  </article>)}
+  {!loading&&!rows.length&&<p className="inventoryEmpty">لا توجد وصولات نقل بعد.</p>}
+  <small className="inventoryHint">آخر 200 وصل نقل. كل وصل يحتفظ بكلفته وقت النقل.</small>
+ </div>;
 }
 function WarehouseManagement({onChanged}){
  const [data,setData]=useState(null),[name,setName]=useState(''),[edit,setEdit]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');const send=useInventoryRequest();

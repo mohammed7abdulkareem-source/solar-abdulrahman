@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {supabase} from './supabase';
-import {bindSoundUser,createNoticeTracker,soundEnabled,soundKey,setSoundEnabled,unlockNotificationSound,playNotificationSound,watchNotificationSound} from './notification-sound.mjs';
+import {bindSoundUser,createNoticeTracker,soundEnabled,soundKey,setSoundEnabled,unlockNotificationSound} from './notification-sound.mjs';
 import AdminAnnouncement from './admin-announcement';
 import {enablePush,disablePush,pushSupported,registeredOnThisDevice} from './push-client';
 import {notificationReadBoundary,applyConfirmedNotificationReads,mergeNotificationRows,markAllNotificationsRead,markNotificationIdsRead} from './notification-read-state.mjs';
@@ -45,6 +45,7 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
    for(const row of unread)void coordinator.current?.notify(row.id);
   }
   window.dispatchEvent(new Event('solar-notification'));
+  if(fresh.some(n=>n.stock_transfer_id||n.inbound_receipt_id))window.dispatchEvent(new Event('solar-warehouse-queue-changed'));
   if(fresh.some(n=>profitNotificationTarget(n)?.tab==='transfers'))window.dispatchEvent(new Event('solar-profit-handoff-change'));
  }
  async function load(initial=false){
@@ -339,11 +340,4 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
    </section>
   </div>,document.body)}
  </div>;
-}
-
-export function WarehouseAlerts({userId}){
- const [enabled,setEnabled]=useState(false),[sound,setSound]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
- useEffect(()=>{let live=true;registeredOnThisDevice(userId).then(ok=>live&&setEnabled(ok)).catch(()=>{});setSound(soundEnabled(userId));const changed=e=>{if(e.detail?.userId!==userId)return;if(e.type==='solar-push-setting')setEnabled(!!e.detail.enabled);setSound(soundEnabled(userId));};window.addEventListener('solar-push-setting',changed);const unsubscribe=watchNotificationSound(userId,()=>setSound(soundEnabled(userId)));return()=>{live=false;window.removeEventListener('solar-push-setting',changed);unsubscribe()};},[userId]);
- async function activate(){if(busy)return;setBusy(true);setMessage('');const audio=unlockNotificationSound();try{if(!enabled)await enablePush(userId);setEnabled(true);window.dispatchEvent(new CustomEvent('solar-push-setting',{detail:{userId,enabled:true}}));await audio;setSoundEnabled(userId,true);setSound(true);const played=await playNotificationSound(userId,{preview:true});setMessage(played?'تم تفعيل تنبيهات التجهيز والصوت على هذا الجهاز.':'الإشعارات مفعّلة؛ ارفع صوت الجهاز واضغط تجربة الصوت.');}catch(err){setMessage(err.message||'تعذر تفعيل تنبيهات الجهاز.');}finally{setBusy(false);}}
- return <section className="warehouseAlertSetup"><div><b>تنبيهات التجهيز على هذا الجهاز</b><small>{enabled&&sound?'الإشعارات والصوت مفعّلان':'فعّل الإشعارات والصوت حتى تصلك الفاتورة الجديدة.'}</small></div><button type="button" disabled={busy} onClick={enabled&&sound?()=>playNotificationSound(userId,{preview:true}):activate}>{busy?'جاري التفعيل…':enabled&&sound?'تجربة الصوت':'تفعيل الإشعارات والصوت'}</button>{message&&<p role="status">{message}</p>}</section>;
 }

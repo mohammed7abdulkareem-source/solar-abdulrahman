@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import AppIcon from './app-icons';
 import {materialQuantity} from './material-movement-utils.mjs';
+import TransferActions from './transfer-changes';
 import WarehouseReceiptActions from './warehouse-receipt-actions';
 import {inventoryCall,useInventoryRequest,WarehouseField} from './warehouse-data';
 import WarehouseQueueRow,{QueueStates} from './warehouse-queue-row';
@@ -76,7 +77,12 @@ export default function TransferPreparation({inventory,a4,onChanged,refreshVersi
    identity={<>طلب نقل <bdi>#{t.receiptNo}</bdi></>} title={<>{t.fromName} <span className="warehouseRouteArrow">إلى</span> {t.toName}</>} context={<><span title="مقدم الطلب"><AppIcon name="user" size={14}/>{t.actor||'غير محدد'}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(t.date)}</span></>}>
    {()=><><div className="warehouseRowItems sourceTransferItems"><header className="warehouseMaterialsHeading"><h3>مواد طلب النقل</h3><span>الكمية</span></header>{t.items.map((i,n)=><div key={n} className="warehouseOrderLine"><span><b dir="auto">{i.name}</b><small>{[i.code,i.brand,i.category].filter(Boolean).join(' · ')}</small></span><strong dir="ltr">{materialQuantity(i.qty)}</strong></div>)}</div>
     {(t.directInbound||t.inbound||t.expectsMainReceipt)&&<p>{t.directInbound?'دخول مباشر':'استلام المخزن الرئيسي'}{t.inbound?.responsible&&<> · مسؤول الدخول {t.inbound.responsible}</>}</p>}{t.note&&<p>{t.note}</p>}{t.preparedBy&&<p className="sourceTransferPrepared">جهّزها {t.preparedBy} · {warehouseDate(t.preparedAt)}</p>}
+    <TransferActions row={t} working={working} onUpdated={async text=>{
+      setMessage(text);setError('');
+      await Promise.allSettled([load(),Promise.resolve().then(onChanged)]);
+    }}>
     {t.status==='pending'&&t.canPrepare&&<button type="button" className="inventoryPrimary sourceTransferConfirm" disabled={working} onClick={()=>prepare(t)}><AppIcon name="check" size={17}/>{working?'جاري تأكيد التجهيز…':'تأكيد تجهيز النقل'}</button>}
+    </TransferActions>
     <WarehouseReceiptActions row={t} transfer a4={a4}/>
    </>}
   </WarehouseQueueRow>)}

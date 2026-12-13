@@ -11,9 +11,11 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {inventoryCall,useWarehouseInventory,WarehouseField} from './warehouse-data';
 import TransferPreparation from './transfer-preparation';
 import InboundReceiving,{useInboundQueue} from './inbound-receiving';
+import WarehouseOrderActions from './warehouse-order-actions';
 import WarehouseOrderEditor from './warehouse-order-editor';
 import WarehousePricing from './warehouse-pricing';
-import {WarehouseAlerts} from './notification-center';
+import WarehouseAlerts from './warehouse-alerts';
+import './warehouse-desk.css';
 import {supabase} from './supabase';
 import {downloadPdf} from './pdf-share.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
@@ -54,6 +56,11 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
   if(canPrepare&&stock.pendingTransferCount>0&&result.statusCounts?.pending===0)setPane('transfers');
  },[stock.ready,stock.pendingTransferCount,loadedScope,scope,error,canPrepare,result.statusCounts]);
  function choosePane(value){queueSeeded.current=true;setPane(value);}
+ useEffect(()=>{
+  const update=()=>stock.refresh();
+  window.addEventListener('solar-warehouse-queue-changed',update);
+  return ()=>window.removeEventListener('solar-warehouse-queue-changed',update);
+ },[stock.refresh]);
  const loadId=useRef(0),readSlot=useRef(null);
  const load=useCallback(async({background=false}={})=>{
   const request=beginWarehouseQueueRead(readSlot,{background});
@@ -77,17 +84,25 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
   const timer=setInterval(refresh,10000);
   return()=>{++loadId.current;readSlot.current?.abort();window.removeEventListener('solar-notification',refresh);window.removeEventListener('focus',refresh);clearInterval(timer);};
  },[load]);
- async function action(row,action,lines=null,note=row.note||''){
+ async function action(row,action,lines=null,note=row.note||'',requestId=null){
   if(actionLock.current)return;
   actionLock.current=true;setBusy(true);setMessage('');setError('');
   try{
-   const {error}=await supabase.rpc('solar_warehouse_action',{invoice_id:row.id,expected_token:row.token,action,lines,note});
+   const {error}=action==='cancel'
+    ? await supabase.rpc('solar_warehouse_cancel_sale',{invoice_id:row.id,expected_token:row.token,reason:note,request_id:requestId})
+    : await supabase.rpc('solar_warehouse_action',{invoice_id:row.id,expected_token:row.token,action,lines,note});
    if(error)throw error;
-   setMessage(action==='ready'?'تم التجهيز وإشعار صاحب الفاتورة.':action==='save'?(row.kind==='sale'&&lines?.some(i=>i.lineId==null)?'تم إرسال جميع فقرات التعديل للإدارة لتسعير المواد الجديدة.':'تم حفظ المواد وتصحيح الرصيد وإشعار صاحب الفاتورة.'):'أعيدت الفاتورة لقائمة التجهيز.');
+   if(action==='cancel'){
+    // Discard the old receipt even if the follow-up refresh loses connectivity.
+    setLoadedScope(null);
+    setResult({rows:[],count:0});
+    window.dispatchEvent(new Event('solar-warehouse-changed'));
+   }
+   setMessage(action==='cancel'?'أُلغي الوصل رقم '+row.receiptNo+' وعادت الكميات إلى المخزن.':action==='ready'?'تم التجهيز وإشعار صاحب الفاتورة.':action==='save'?(row.kind==='sale'&&lines?.some(i=>i.lineId==null)?'تم إرسال جميع فقرات التعديل للإدارة لتسعير المواد الجديدة.':'تم حفظ المواد وتصحيح الرصيد وإشعار صاحب الفاتورة.'):'أعيدت الفاتورة لقائمة التجهيز.');
    setEditing(null);
    await Promise.allSettled([load(),stock.refresh(),Promise.resolve().then(onChanged)]);
    return {ok:true};
-  }catch(e){const message=e.message||'تعذر تنفيذ العملية';setError(message);return {ok:false,error:message,stale:e.code==='PT409'};}
+  }catch(e){const message=e.message||'تعذر تنفيذ العملية';if(action!=='cancel')setError(message);return {ok:false,error:message,stale:e.code==='PT409'};}
   finally{actionLock.current=false;setBusy(false);}
  }
  const showRows=loadedScope===scope, rows=showRows?result.rows:[];
@@ -109,14 +124,15 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
  };
  return <section className="dailyWarehouse" aria-label="تجهيز المخزن" data-testid="warehouse-daily-queue">
   <header className="warehouseDayHead"><button className="warehouseQueueBack" type="button" onClick={onBack} aria-label="الرجوع إلى الشاشة السابقة" title="رجوع"><AppIcon name="arrow" size={20}/></button><div><h1>قائمة تجهيز المخزن</h1><small><AppIcon name="calendar" size={14}/>{new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',weekday:'long',day:'numeric',month:'long'}).format(new Date())}</small></div>
-   <button type="button" className="warehouseDayRefresh" disabled={busy||(pane==='invoices'&&loading)} aria-label="تحديث قائمة التجهيز" onClick={refresh}><AppIcon name="refresh" size={17}/>تحديث</button></header>
+   <button type="button" className="warehouseDayRefresh" disabled={busy||(pane==='invoices'&&loading)} aria-label="تحديث قائمة التجهيز" onClick={refresh}><AppIcon name="refresh" size={17}/><span>تحديث</span></button></header>
+  {profile?.user_type==='warehouse'&&<WarehouseAlerts userId={profile.id} warehouses={stock.warehouses}/>}
   {canPrepare&&<nav className={inboundQueue.canReview?"warehouseWorkTabs withInbound":"warehouseWorkTabs"} aria-label="نوع تجهيز المخزن">
-   <button type="button" aria-pressed={pane==='invoices'} onClick={()=>choosePane('invoices')}><AppIcon name="receipt" size={17}/>فواتير البيع</button>
-   <button type="button" aria-pressed={pane==='transfers'} onClick={()=>choosePane('transfers')}><AppIcon name="truck" size={17}/>طلبات نقل المخازن {Number(stock.pendingTransferCount)>0&&<b>{stock.pendingTransferCount}</b>}</button>
+   <button type="button" aria-pressed={pane==='invoices'} onClick={()=>choosePane('invoices')}><AppIcon name="receipt" size={17}/>فواتير البيع{!search&&showRows&&result.statusCounts?.pending>0&&<b>{quantity(result.statusCounts.pending)}</b>}</button>
+   <button type="button" aria-pressed={pane==='transfers'} aria-label="طلبات نقل المخازن" onClick={()=>choosePane('transfers')}><AppIcon name="truck" size={17}/>طلبات النقل {Number(stock.pendingTransferCount)>0&&<b>{stock.pendingTransferCount}</b>}</button>
    {inboundQueue.canReview&&<button type="button" aria-pressed={pane==='inbound'} onClick={()=>choosePane('inbound')}><AppIcon name="warehouse" size={17}/>استلام المواد {inboundQueue.count>0&&<b>{inboundQueue.count}</b>}</button>}
   </nav>}
   {canPrepare&&pane!=='inbound'&&inboundQueue.error&&<p className="workflowError" role="alert">{inboundQueue.error} <button type="button" onClick={()=>inboundQueue.refresh()}>إعادة المحاولة</button></p>}
-  {pane==='inbound'?<InboundReceiving queue={inboundQueue} selected={selectedInbound} onReceived={()=>{stock.refresh();onChanged?.();}}/>:pane==='transfers' &&canPrepare?<TransferPreparation inventory={stock} a4={a4} refreshVersion={transferRefresh} selectedTransfer={selectedTransfer} onClearSelection={onClearTransfer} onChanged={()=>{stock.refresh();onChanged?.();}}/>:
+  {pane==='inbound'?<InboundReceiving queue={inboundQueue} selected={selectedInbound} onReceived={()=>{stock.refresh();setTransferRefresh(r=>r+1);onChanged?.();}}/>:pane==='transfers' &&canPrepare?<TransferPreparation inventory={stock} a4={a4} refreshVersion={transferRefresh} selectedTransfer={selectedTransfer} onClearSelection={onClearTransfer} onChanged={()=>{stock.refresh();inboundQueue.refresh();onChanged?.();}}/>:
   <section className="warehouseWorkspace warehouseDailyOrders">
    <QueueStates label="قوائم التجهيز" choices={[[ 'pending','بانتظار التجهيز'],['ready','تم التجهيز'],['','كل الفواتير']]} counts={showRows?result.statusCounts:null} value={state} onChange={chooseState}/>
    <form className="card warehouseFilters warehouseDailySearch" onSubmit={event=>{
@@ -141,22 +157,22 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
      label={'تفاصيل وصل #'+row.receiptNo} identity={<>{row.kind==='system'?'منظومة':'جملة'} · وصل <bdi>#{row.receiptNo}</bdi></>}
      title={row.party||'زبون نقدي'} context={<><span title="مخزن التجهيز"><AppIcon name="warehouse" size={14}/>{row.warehouseName||'مخزن غير محدد'}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(row.date)}</span></>}
      items={row.items} quantityLabel={ready?'المجهّز':'المطلوب'} quantityTestId={ready?'warehouse-prepared-quantity':'warehouse-required-quantity'}>
-     {()=><><div className="warehouseRowItems"><header className="warehouseMaterialsHeading"><h3>مواد الوصل</h3><span>الكمية</span></header>
+     {()=><>{editing?.id!==row.id&&<><div className="warehouseRowItems"><header className="warehouseMaterialsHeading"><h3>مواد الوصل</h3><span>الكمية</span></header>
       {row.items.map(item=><div className="warehouseOrderLine" key={item.lineId??'pending-'+item.productId}><span><b dir="auto">{item.name}</b><small>{[item.code,item.brand,item.category].filter(Boolean).join(' · ')}</small></span><strong dir="ltr">{materialQuantity(item.qty)}</strong></div>)}
      </div><PhoneActions phone={row.phone} label={row.party||'الزبون'}/>{row.address&&<p>{row.address}</p>}
      {pricing&&<p className="warehousePricingBadge">تعديلات المواد بانتظار تسعير الإدارة</p>}
-     {row.preparedBy&&<p>جهّزها: {row.preparedBy} • {warehouseDate(row.preparedAt)}</p>}{row.note&&<p>{row.note}</p>}
+     {row.preparedBy&&<p>جهّزها: {row.preparedBy} • {warehouseDate(row.preparedAt)}</p>}{row.note&&<p>{row.note}</p>}</>}
      {editing?.id===row.id?<WarehouseOrderEditor key={editing.token} row={editing} onReload={async()=>{
       const fresh=await inventoryCall('orders',{warehouseId:editing.warehouseId,search:'@id:'+editing.id,state:''});
+      if(!fresh.rows?.[0]?.canEdit){
+       setEditing(null);await load();setMessage('لم يعد الوصل متاحاً للتعديل. تم تحديث القائمة.');return;
+      }
       if(fresh.rows?.[0]){const latest=fresh.rows[0];setEditing(latest);setResult(current=>({...current,rows:current.rows.map(item=>String(item.id)===String(latest.id)?latest:item)}));}
      }} onSave={(lines,note)=>action(editing,'save',lines,note)} onCancel={()=>setEditing(null)} busy={busy}/>:
-     <div className="warehouseActions warehousePrepareActions">
-      {!ready&&<button type="button" className="warehouseConfirmReady" disabled={busy||pricing} onClick={()=>{if(confirm('تأكيد تجهيز جميع مواد الوصل #'+row.receiptNo+'؟'))void action(row,'ready');}}>تم التجهيز ✓</button>}
-      <button type="button" disabled={busy||!row.canEdit} onClick={()=>setEditing(row)}>تعديل المواد</button>
-      {ready&&<button type="button" disabled={busy||!row.canEdit} onClick={()=>action(row,'reopen')}>إعادة للتجهيز</button>}
-     </div>}
-     {!row.canEdit&&<small>ملف التنصيب قيد التنفيذ أو مكتمل؛ تعديل المواد مقفل.</small>}
-     <WarehouseReceiptActions row={row} a4={a4}/>
+     <WarehouseOrderActions row={row} busy={busy} canCancel={canPrepare} onEdit={()=>setEditing(row)}
+      onReady={()=>action(row,'ready')} onReopen={()=>action(row,'reopen')}
+      onVoid={(reason,requestId)=>action(row,'cancel',null,reason,requestId)} onReload={load}/>}
+     {editing?.id!==row.id&&<WarehouseReceiptActions row={row} a4={a4}/>}
      </>}
     </WarehouseQueueRow>;
    })}
@@ -164,7 +180,7 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
     {state==='pending'&&Number(result.statusCounts?.ready)>0&&<button type="button" onClick={()=>chooseState('ready')}>عرض {quantity(result.statusCounts.ready)} فاتورة مجهّزة</button>}</section>}
    {showRows&&(result.count>30||offset>0)&&<div className="archivePagination"><button disabled={offset===0||loading} onClick={()=>setOffset(Math.max(0,offset-30))}>السابق</button><span>{Math.floor(offset/30)+1} / {Math.max(1,Math.ceil(result.count/30))}</span><button disabled={offset+30>=result.count||loading} onClick={()=>setOffset(offset+30)}>التالي</button></div>}
   </section>}
+  {profile?.id&&profile.user_type!=='warehouse'&&<WarehouseAlerts userId={profile.id} warehouses={stock.warehouses}/>}
   <WarehousePricing profile={profile} onChanged={()=>{load();stock.refresh();onChanged?.();}}/>
-  {profile?.id&&<WarehouseAlerts userId={profile.id}/>}
  </section>;
 }

@@ -129,3 +129,11 @@ test('mismatched owners or periods are never exported, restricted entries retain
  assert.doesNotMatch(body,/9834|طرف مقيّد|script|6,522|1,433/);
  assert.match(body,/أثر حسابي.*>-608</);
 });
+
+test('warehouse report separates cancelled sales, changed transfers and refused deliveries',()=>{
+ const warehouse={...sample.operations.warehouse,cancelled:3,transfersEdited:5,transfersCancelled:1,inboundDeclined:2};
+ const {body}=userActivityDocument({...sample,operations:{warehouse}});
+ for(const [label,count] of [['إلغاء التجهيز والفاتورة',3],['تعديلات مواد النقل',5],['إلغاء النقل من المصدر',1],['رفض استلام المواد الواردة',2]]){
+  assert.ok(body.includes('<td>'+label+'</td><td><bdi dir="ltr">'+count+'</bdi></td>'),label);
+ }
+});

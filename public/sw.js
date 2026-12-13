@@ -1,4 +1,4 @@
-const CACHE='abdulrahman-solar-v4-1-48';
+const CACHE='abdulrahman-solar-v4-1-49';
 const CORE=['/manifest.webmanifest','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/fonts/noto-naskh-arabic-regular.woff2','/fonts/noto-naskh-arabic-bold.woff2'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('abdulrahman-solar-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
@@ -66,6 +66,7 @@ self.addEventListener('push',event=>{
    body:data.body||'لديك تحديث جديد في البرنامج',icon:'/icon-192.png',badge:'/icon-192.png',
    tag:'solar-'+data.id,lang:'ar',dir:'rtl',data:{id:data.id,inboundReceiptId:data.inboundReceiptId,deleteRequestId:data.deleteRequestId,profitTransferRequestId:data.profitTransferRequestId,jobId:data.jobId,userId:data.userId,transferId:data.transferId,stockTransferId:data.stockTransferId,event:data.event,invoiceKind:data.invoiceKind},
    ...(played?{silent:true}:{silent:false,vibrate:[200,90,200]}),
+   requireInteraction:['warehouse_new','warehouse_reopened','stock_transfer_pending','inbound_receipt_pending'].includes(data.event),
    renotify:!!(data.event==='inbound_receipt_pending'||data.event?.startsWith('warehouse_')||data.event?.startsWith('stock_transfer_')||data.event?.startsWith('profit_'))
   });
  })());

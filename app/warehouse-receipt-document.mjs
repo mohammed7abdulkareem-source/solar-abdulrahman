@@ -57,7 +57,10 @@ export function warehouseReceiptDocument(row,transfer=false){
   field('هاتف الزبون',row.phone,true)+field('عنوان التجهيز',row.address)+field('مسؤول الفاتورة',row.creatorName);
  const preparation=prepared?field('جهّز الوصل',row.preparedBy||'اسم المجهّز غير مسجّل')+field('تاريخ التجهيز',row.preparedAt?invoiceDate(row.preparedAt):null,true):'';
  const cancelledDate=status==='cancelled'?row.cancelledAt:status==='reversed'?row.reversedAt:null;
- const info=fields+preparation+field('تاريخ الإلغاء',cancelledDate?invoiceDate(cancelledDate):null,true)+
+ const changes=transfer?field('آخر تعديل للمواد',row.lastEdit?.actor)+
+  field('وقت التعديل',row.lastEdit?.at?invoiceDate(row.lastEdit.at):null,true)+
+  field('ألغى الوصل',cancelledDate?row.cancelledBy:null):'';
+ const info=fields+preparation+changes+field('تاريخ الإلغاء',cancelledDate?invoiceDate(cancelledDate):null,true)+
   (qr?'<div class="wsQr"><dt>فحص ضمان الوصل</dt><dd>'+qr+'</dd></div>':'');
  const scope=transfer?'رقم طلب النقل':row.kind==='system'?'رقم فاتورة المنظومة':'رقم فاتورة البيع';
  const head='<header class="wsHead"><div class="wsIdentifier"><small>'+scope+'</small><strong><bdi dir="ltr">#'+escape(row.receiptNo??'—')+'</bdi></strong></div><div class="wsWhen"><span class="wsStatus '+status+'">'+statusLabel+'</span><bdi dir="ltr">'+invoiceDate(row.date)+'</bdi></div></header>';

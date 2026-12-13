@@ -1,0 +1,126 @@
+/* Keep the three work queues and their status filters visually distinct. */
+.dailyWarehouse {
+ --warehouse-ink:#10394b;--warehouse-muted:#4b6571;--warehouse-border:#d5e3e8;--warehouse-gap:12px;
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--warehouse-gap);
+}
+.dailyWarehouse .warehouseDayHead {
+ background:radial-gradient(ellipse at 18% -50%,#2483748c,transparent 65%),linear-gradient(116deg,#075d60,#10394b 82%);
+ border:0;border-radius:17px;gap:12px;padding:15px 17px;color:white;
+ box-shadow:0 6px 15px #133a5012;
+}
+.dailyWarehouse .warehouseDayHead>div {display:grid;gap:4px;min-width:0}
+.dailyWarehouse .warehouseDayHead h1 {font-weight:700;font-size:clamp(18px,3.5vw,23px)}
+.dailyWarehouse .warehouseDayHead small {font-size:13px;color:#d0ebeb}
+.dailyWarehouse .warehouseDayHead small svg {color:#ffda8d}
+.dailyWarehouse .warehouseDayHead :is(.warehouseDayRefresh,.warehouseQueueBack) {
+ background:#ffffff12;color:#fff;min-width:44px;min-height:44px;border:1px solid #ffffff52;border-radius:12px;
+}
+.dailyWarehouse .warehouseDevice {
+ background:white;border:1px solid var(--warehouse-border);border-radius:14px;min-width:0;padding:6px 11px;
+}
+.dailyWarehouse .warehouseDeviceRow {display:flex;align-items:center;gap:8px;justify-content:space-between}
+.dailyWarehouse .warehouseDeviceRow button {display:inline-flex;align-items:center;gap:7px;line-height:1.35;min-height:44px;margin:0;padding:0;border:0;box-shadow:none}
+.dailyWarehouse .warehouseDeviceRow .warehouseDeviceInfo {background:transparent;text-align:start;color:var(--warehouse-ink);font-size:14px;min-width:0}
+.warehouseDeviceInfo svg {flex:none;color:#936120}
+.warehouseDevice[data-active=true] .warehouseDeviceInfo svg {color:#08776b}
+.warehouseDeviceInfo svg:last-child {color:#587682}
+.warehouseDeviceInfo[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.dailyWarehouse .warehouseDeviceInfo small {display:block;color:var(--warehouse-muted);font-size:12px;margin-top:3px}
+.dailyWarehouse .warehouseDeviceRow .warehouseDeviceEnable {
+ padding-inline:12px;border-radius:10px;background:#eaf3ff;color:#18578a;font-size:14px;font-weight:700;
+}
+.dailyWarehouse .warehouseDevice[data-active=true] .warehouseDeviceEnable {background:#e5f6ef;color:#09695f}
+.warehouseDevice p {font-size:14px;margin:5px 0;color:var(--warehouse-muted);line-height:1.65}
+.warehouseDevice p[role=status],.warehouseDevice>div[id]:not([hidden]) {padding-block:7px;border-top:1px solid #dbe7ea}
+.dailyWarehouse .warehouseWorkTabs {
+ background:#fff;gap:5px;padding:4px;margin:0;border:1px solid var(--warehouse-border);border-radius:15px;
+}
+.dailyWarehouse nav.warehouseWorkTabs.withInbound {grid-template-columns:repeat(3,minmax(0,1fr))}
+.dailyWarehouse nav.warehouseWorkTabs.withInbound>button:last-child {grid-column:auto}
+.dailyWarehouse nav.warehouseWorkTabs button {
+ font-size:15px!important;min-height:47px;line-height:1.4;gap:6px;position:relative;
+ border-radius:11px!important;box-shadow:none;color:#395666!important;
+}
+.dailyWarehouse nav.warehouseWorkTabs button[aria-pressed=true] {
+ color:#fff!important;background:#08776b!important;border-color:#08776b!important;
+}
+.dailyWarehouse nav.warehouseWorkTabs b {
+ background:#ebf2f5;color:#224e62;font-size:13px;line-height:1.5;min-width:21px;border-radius:7px;
+}
+.dailyWarehouse nav.warehouseWorkTabs button[aria-pressed=true] b {color:#60400c;background:#ffdfa0}
+.dailyWarehouse nav.warehouseQueueTabs {gap:9px}
+.dailyWarehouse nav.warehouseQueueTabs .warehouseStateFilter {
+ border-radius:13px;text-align:right;min-width:0;font-weight:600;font-size:15px;padding:10px 14px;gap:7px;
+}
+.dailyWarehouse nav.warehouseQueueTabs button[data-queue-filter=pending] {--metric-ink:#805514;--metric-surface:#fff6de;--metric-border:#edcf87}
+.dailyWarehouse nav.warehouseQueueTabs button:is([data-queue-filter=ready],[data-queue-filter=resolved]) {--metric-ink:#086452;--metric-surface:#e6f7ef;--metric-border:#b6e2ce}
+.dailyWarehouse nav.warehouseQueueTabs button[aria-pressed=true] {border-color:var(--metric-ink);box-shadow:inset 0 -3px 0 var(--metric-ink)}
+.dailyWarehouse .warehouseMetric bdi {font-size:23px}
+.dailyWarehouse .warehouseMetric svg {opacity:.95}
+body.premiumSolar .appContent .dailyWarehouse .warehouseDailySearch {
+ padding:12px;gap:10px;border-radius:15px;background:#fff;margin:0;box-shadow:0 2px 5px #11394a03;
+}
+body.premiumSolar .appContent .dailyWarehouse .warehouseDailySearch :is(.warehouseSearchBox,.warehouseLocationField select) {
+ background:#f6f9fb!important;min-height:46px!important;border:1px solid #d2e0e6!important;border-radius:11px;
+}
+body.premiumSolar .smoothFrame .appContent main .dailyWarehouse .warehouseDailySearch .warehouseSearchBox input[aria-label] {
+ box-shadow:none!important;outline-offset:0!important;border:0!important;background:transparent!important;
+ padding:0!important;margin:0!important;min-height:42px!important;border-radius:0!important;
+}
+body.premiumSolar .appContent .dailyWarehouse .warehouseSearchBox input:focus {outline:0!important}
+.dailyWarehouse .warehouseDailySearch button[type=submit] {color:white;background:#164d5c;border:0;border-radius:11px;min-height:46px;font-size:14px}
+.dailyWarehouse .warehouseDailySearch .warehouseLocationField {font-size:14px;text-align:start;color:#436270!important}
+.dailyWarehouse .warehouseListHead h2 {display:flex;align-items:center;gap:7px;font-size:18px}
+.dailyWarehouse .warehouseListHead h2:before {content:'';height:18px;width:4px;background:#c18a34;border-radius:6px}
+.dailyWarehouse .warehouseListHead small {font-size:15px}
+.dailyWarehouse .warehouseListHead button {color:#0c655c;font-size:14px}
+.dailyWarehouse article.warehouseQueueRow {
+ border-radius:16px;box-shadow:0 3px 9px #0e354909;border-inline-start-width:4px;overflow-wrap:anywhere;
+}
+.dailyWarehouse article.warehouseQueueRow[data-row-state=awaiting_receipt] {--row-ink:#17547e;--row-line:#3887be;--row-wash:#e8f4ff}
+.dailyWarehouse article.warehouseQueueRow:is([data-row-state=cancelled],[data-row-state=reversed]) {--row-ink:#a32935;--row-line:#cc616a;--row-wash:#fff1f1}
+.dailyWarehouse .warehouseQueueRow summary.warehouseRowSummary {padding:14px 16px;border-radius:14px;gap:8px 14px}
+.dailyWarehouse .warehouseQueueRow details[open]>summary {background:#f8fbfc;border-radius:14px 14px 0 0}
+.dailyWarehouse .warehouseRowMain {gap:7px}
+.dailyWarehouse .warehouseRowMain .warehouseRowTitle {font-size:18px;color:var(--warehouse-ink)}
+.dailyWarehouse .warehouseRowIdentity {font-size:14px;color:#365f71}
+.dailyWarehouse .warehouseRowContext {font-size:14px}
+.dailyWarehouse .warehouseRowStats {gap:7px}
+.dailyWarehouse .warehouseRowStats .warehouseBadge {padding:4px 9px;border-radius:8px;font-size:13px;font-weight:650}
+.dailyWarehouse .warehouseRowCounts {font-size:14px}
+.dailyWarehouse .warehouseRowCounts bdi {font-size:16px;color:var(--warehouse-ink)}
+.dailyWarehouse .warehouseExpandIcon {width:26px;height:26px;border-radius:9px;color:#17565c;background:#e5eff1}
+.dailyWarehouse .warehouseRowBody {padding:14px;gap:12px}
+.dailyWarehouse .warehouseRowBody>.warehouseReceiptActions {padding-top:4px}
+.dailyWarehouse .warehouseReceiptActions .reportButton {border-radius:10px}
+.dailyWarehouse :is(.workflowSuccess,.workflowError) {margin:0;border-radius:12px;font-size:15px}
+@media(max-width:650px){
+ .dailyWarehouse {--warehouse-gap:10px}
+ .dailyWarehouse .warehouseDayHead {padding:12px;gap:9px}
+ .dailyWarehouse .warehouseDayRefresh {padding:0}
+ .dailyWarehouse .warehouseDayRefresh span {display:none}
+ .dailyWarehouse .warehouseRowBody {padding:10px;gap:10px}
+ .dailyWarehouse .warehouseQueueRow summary.warehouseRowSummary {padding:12px 10px;gap:5px 7px}
+ .dailyWarehouse .warehouseRowStats {justify-items:end;gap:5px}
+ .dailyWarehouse nav.warehouseQueueTabs {gap:6px}
+ .dailyWarehouse nav.warehouseQueueTabs .warehouseStateFilter {padding:8px;font-size:14px}
+ .dailyWarehouse .warehouseRowContext {font-size:13px}
+ .dailyWarehouse .warehouseRowStats .warehouseBadge {font-size:12px;padding:4px 6px}
+ .dailyWarehouse .warehouseRowMain .warehouseRowTitle {font-size:17px}
+ .dailyWarehouse nav.warehouseWorkTabs button {padding:6px 3px!important;gap:5px;font-size:14px!important}
+ .dailyWarehouse nav.warehouseWorkTabs.withInbound button {flex-direction:column;gap:3px}
+ .dailyWarehouse nav.warehouseWorkTabs.withInbound b {position:absolute;inset-inline-end:4px;top:3px;font-size:12px;padding:0 3px;min-width:18px}
+ .dailyWarehouse .warehouseDailySearch .warehouseLocationField {grid-template-columns:minmax(0,1fr)!important;gap:5px;text-align:start}
+ .dailyWarehouse .warehouseDailySearch .warehouseLocationField select {font-size:15px!important}
+ .dailyWarehouse .warehouseSearchBox input::placeholder {font-size:14px}
+}
+@media(max-width:365px){
+ .dailyWarehouse .warehouseDayHead {gap:7px;padding:10px}
+ .dailyWarehouse .warehouseDevice {padding-inline:7px}
+ .dailyWarehouse .warehouseDeviceRow button {gap:4px}
+ .dailyWarehouse .warehouseDeviceRow .warehouseDeviceEnable {font-size:13px;padding-inline:8px}
+ .dailyWarehouse nav.warehouseWorkTabs button {font-size:13px!important}
+ .dailyWarehouse nav.warehouseQueueTabs .warehouseStateFilter {font-size:13px;padding:8px 5px}
+ body.premiumSolar .appContent .dailyWarehouse .warehouseDailySearch {padding:9px;gap:7px}
+ .dailyWarehouse .warehouseDailySearch button[type=submit] {font-size:13px;padding-inline:8px}
+}

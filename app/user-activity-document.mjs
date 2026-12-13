@@ -1,12 +1,9 @@
+import {operationFields} from './user-activity-operations.mjs';
 import {escapeHtml} from './document-format.mjs';
 import {formatMoney,currencyName,currencyUnit} from './money-format.mjs';
 import {cashKind} from './cash-utils.mjs';
 
 const roleNames={warehouse:'المخزن',installer:'التنصيب'};
-const operations={
- warehouse:[['prepared','وصولات جُهّزت'],['edited','تعديلات التجهيز'],['reopened','إعادة فتح التجهيز'],['transfersPrepared','مناقلات مخزنية جُهّزت']],
- installer:[['scheduled','مواعيد التنصيب'],['started','تنصيبات بدأها'],['completed','تقارير إنجاز رفعها'],['closed','ملفات أغلقتها الإدارة']]
-};
 const periodTypes={day:'اليومية',month:'الشهرية',year:'السنوية'};
 const dateTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',dateStyle:'short',timeStyle:'medium'});
 function timestamp(value){
@@ -186,7 +183,7 @@ export function userActivityDocument(data,{detailed=false}={}){
   ['من أرباح المستخدم','بيع على الشركة','بيع على الزبون','تنصيب معتمد'],[
    [number(expenses.personalProfitIQD),number(expenses.companySaleIQD),number(expenses.customerSaleIQD),number(expenses.systemInstallationIQD)]
   ]);
- const fields=operations[user.userType],roleMetrics=data.operations?.[user.userType];
+ const fields=operationFields[user.userType],roleMetrics=data.operations?.[user.userType];
  const operationsTable=fields&&roleMetrics?table('نشاط '+role+' خلال الفترة',['العملية','العدد'],
   fields.map(([key,label])=>[label,number(roleMetrics[key])])):'';
  const body='<section class="activityReportDocument"><style>'+

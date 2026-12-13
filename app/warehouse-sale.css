@@ -1,0 +1,165 @@
+/* Keep the three choices (fulfil, edit, void) distinct from export controls. */
+.dailyWarehouse .warehouseOrder {
+ --sale-ink:#10394b;
+ --sale-muted:#506976;
+ --sale-border:#cedfe5;
+ --sale-primary:#08776b;
+ --sale-blue:#1c5986;
+ --sale-danger:#a22c35;
+}
+.dailyWarehouse .warehouseOrder .warehouseRowItems {border-radius:12px;border-color:#d7e5e8}
+.dailyWarehouse .warehouseOrder .warehouseMaterialsHeading {padding:8px 12px;background:#eef5f8}
+.dailyWarehouse .warehouseOrder .warehouseMaterialsHeading h3 {font-size:15px;color:var(--sale-ink)}
+.dailyWarehouse .warehouseOrder .warehouseMaterialsHeading span {font-size:13px;color:var(--sale-muted)}
+.dailyWarehouse .warehouseOrder .warehouseOrderLine {padding:10px 12px}
+.dailyWarehouse .warehouseOrder .warehouseOrderLine b {font-size:16px;color:var(--sale-ink);line-height:1.5}
+.dailyWarehouse .warehouseOrder .warehouseOrderLine small {font-size:13px;color:var(--sale-muted)}
+.dailyWarehouse .warehouseOrder .warehouseOrderLine strong {
+ background:#e8f6f1;color:#07625a;min-width:38px;padding:5px 9px;
+ border-radius:8px;line-height:1.4;font-size:18px;text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+.dailyWarehouse .warehouseOrder .warehousePrepareActions,
+.dailyWarehouse .warehouseOrder .warehouseEditActions,
+.dailyWarehouse .warehouseOrder .warehouseVoidButtons {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ margin:0;padding:0;min-width:0;
+}
+.dailyWarehouse .warehouseOrder .warehousePrepareActions[data-options="3"] {grid-template-columns:repeat(3,minmax(0,1fr))}
+.dailyWarehouse .warehouseOrder :is(.warehousePrepareActions,.warehouseMaterialEditor,.warehouseVoidButtons) button {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;
+ min-height:44px;border-radius:10px;padding:8px 10px;line-height:1.45;
+ font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere;
+ border:1px solid var(--sale-border);background:#fff;color:var(--sale-ink);
+}
+.dailyWarehouse .warehouseOrder :is(.warehousePrepareActions,.warehouseMaterialEditor,.warehouseSaleVoid) svg {flex:none}
+.dailyWarehouse .warehouseOrder :is(.warehousePrepareActions,.warehouseMaterialEditor) :is(.warehouseConfirmReady,.warehouseSaveLines):not(:disabled) {
+ background:var(--sale-primary);color:white;border-color:var(--sale-primary);
+}
+.dailyWarehouse .warehouseOrder .warehousePrepareActions .warehouseSaleReopen {
+ background:#eaf6f1;color:#06675c;border-color:#bcded2;
+}
+.dailyWarehouse .warehouseOrder :is(.warehousePrepareActions,.warehouseVoidButtons) .warehouseSaleEdit {
+ background:#edf5ff;color:var(--sale-blue);border-color:#c7dff5;
+}
+.dailyWarehouse .warehouseOrder :is(.warehousePrepareActions,.warehouseMaterialEditor) :is(.warehouseSaleCancel,.warehouseRemoveItem) {
+ background:#fff4f3;color:var(--sale-danger);border-color:#f1c9c4;
+}
+.dailyWarehouse .warehouseOrder :is(.warehousePrepareActions,.warehouseMaterialEditor,.warehouseVoidButtons) button:disabled {
+ opacity:1;color:#64757f;border-color:#dce4e8;background:#eef2f4;cursor:not-allowed;
+}
+.dailyWarehouse .warehouseOrder .warehouseSaleConstraint {
+ display:flex;gap:6px;align-items:flex-start;padding:9px 10px;
+ color:#754908;background:#fff6df;border-radius:9px;font-size:14px;
+}
+.dailyWarehouse .warehouseSaleConstraint svg {flex:none;margin-top:3px}
+.dailyWarehouse .warehouseOrder :is(.warehouseSaleVoid,.warehouseMaterialEditor) {
+ display:grid;min-width:0;padding:14px;gap:12px;border-radius:14px;margin:0;
+ scroll-margin-top:90px;color:var(--sale-ink);overflow-wrap:anywhere;
+}
+.dailyWarehouse .warehouseOrder .warehouseSaleVoid {border:1px solid #edc4be;background:#fff8f7}
+.dailyWarehouse .warehouseOrder :is(.warehouseSaleVoid,.warehouseMaterialEditor)>header {
+ display:grid;gap:4px;justify-content:start;align-items:start;color:var(--sale-muted);font-size:14px;
+}
+.dailyWarehouse .warehouseOrder :is(.warehouseSaleVoid,.warehouseMaterialEditor)>header :is(h3,h4) {
+ display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:17px;
+ line-height:1.5;color:var(--sale-danger);margin:0;scroll-margin-top:96px;outline:none;
+}
+.dailyWarehouse .warehouseOrder .warehouseSaleVoid p,
+.dailyWarehouse .warehouseOrder .warehouseMaterialEditor p {margin:0;line-height:1.65;font-size:14px}
+.dailyWarehouse .warehouseOrder .warehouseSaleVoid .warehouseVoidReturn {color:#77510c}
+body.premiumSolar .appContent .dailyWarehouse .warehouseOrder :is(.warehouseVoidReason,.warehouseVoidVerify,.warehouseMaterialEditor label) {
+ display:grid;min-width:0;gap:5px;font-weight:600!important;font-size:14px!important;line-height:1.55;color:var(--sale-ink)!important;
+}
+body.premiumSolar .appContent .dailyWarehouse .warehouseOrder .warehouseSaleVoid .warehouseVoidVerify {
+ grid-template-columns:20px minmax(0,1fr);align-items:start;gap:9px;
+ padding:10px 11px;background:white;border:1px solid #eed1ce;border-radius:10px;
+}
+.dailyWarehouse .warehouseOrder .warehouseSaleVoid .warehouseVoidVerify input {
+ margin:1px 0;min-height:20px;height:20px;width:20px;accent-color:var(--sale-danger);
+}
+.dailyWarehouse .warehouseOrder .warehouseVoidVerify small {display:block;color:var(--sale-muted);font-size:13px;margin-top:3px}
+.dailyWarehouse .warehouseOrder :is(.warehouseSaleVoid,.warehouseMaterialEditor) textarea {
+ min-height:70px;resize:vertical;line-height:1.6;font-weight:400;font-size:16px;
+}
+.dailyWarehouse .warehouseOrder .warehouseVoidButtons {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.dailyWarehouse .warehouseOrder .warehouseVoidButtons .warehouseVoidSubmit:not(:disabled) {
+ background:#a72732;color:white;border-color:#a72732;
+}
+.dailyWarehouse .warehouseOrder .warehouseSaleError {border-radius:8px;background:#fce6e3;color:#872331;padding:8px 10px}
+
+/* The editor always starts with the invoice lines. */
+.dailyWarehouse .warehouseOrder .warehouseMaterialEditor {background:#f2f7fc;border:1px solid #c9deef}
+.dailyWarehouse .warehouseOrder .warehouseMaterialEditor>header h4 {color:var(--sale-blue)}
+.dailyWarehouse .warehouseOrder .warehouseMaterialEditor>header small {font-size:14px}
+.dailyWarehouse .warehouseOrder .warehouseFinalHeading {font-size:15px}
+.dailyWarehouse .warehouseOrder .warehouseFinalHeading span {font-size:14px}
+.dailyWarehouse .warehouseOrder .warehouseFinalLines>article {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(244px,0.65fr);
+ align-items:center;gap:10px;padding:12px;border-color:var(--sale-border);
+}
+.dailyWarehouse .warehouseOrder .warehouseMaterialIdentity b {font-size:16px}
+.dailyWarehouse .warehouseOrder .warehouseMaterialIdentity small {font-size:13px}
+.dailyWarehouse .warehouseOrder .warehouseMaterialQuantity {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
+ margin:0;min-width:0;
+}
+.dailyWarehouse .warehouseOrder .warehouseQuantityBar {
+ display:grid;grid-template-columns:44px minmax(0,1fr) 44px;min-width:0;
+ align-items:center;border-radius:10px;background:#edf6fd;border:1px solid #c7dff5;
+}
+.dailyWarehouse .warehouseOrder .warehouseMaterialQuantity .warehouseStep {
+ color:var(--sale-blue);font-size:22px;background:transparent;border:0;line-height:1;
+}
+.dailyWarehouse .warehouseOrder .warehouseMaterialQuantity .warehouseStep:disabled {color:#8ba6b7}
+body.premiumSolar .appContent .dailyWarehouse .warehouseOrder .warehouseQuantityBar input[data-material-quantity] {
+ text-align:center;width:100%;min-height:42px!important;height:42px!important;padding:3px!important;
+ border-radius:7px!important;background:white!important;color:var(--sale-ink)!important;
+ border:1px solid #c7dff5!important;font-size:17px!important;font-weight:700;
+ font-variant-numeric:tabular-nums;
+}
+.dailyWarehouse .warehouseOrder .warehouseMaterialQuantity>small {
+ grid-column:1/-1;color:var(--sale-muted);font-size:13px;
+}
+.dailyWarehouse .warehouseOrder .warehouseMaterialQuantity>small[data-over-limit=true] {color:var(--sale-danger)}
+.dailyWarehouse .warehouseOrder .warehouseRemovedLines>div span {min-width:0;overflow-wrap:anywhere}
+.dailyWarehouse .warehouseOrder .warehouseMaterialEditor .warehouseRestore {font-size:14px;flex:none}
+.dailyWarehouse .warehouseOrder .warehouseMaterialPicker {background:#fff;padding:11px;border-color:var(--sale-border)}
+.dailyWarehouse .warehouseOrder .warehouseMaterialSearch {margin:0}
+.dailyWarehouse .warehouseOrder .warehouseMaterialSearch svg {pointer-events:none;z-index:1}
+body.premiumSolar .appContent .dailyWarehouse .warehouseOrder .warehouseMaterialSearch input[type=search] {padding-inline-start:35px!important}
+.dailyWarehouse .warehouseOrder .warehouseMaterialMatches {max-height:190px}
+.dailyWarehouse .warehouseOrder .warehouseMaterialMatches .warehouseMatch {
+ background:#f4faf8;border-color:#d7e9e4;text-align:start;justify-content:space-between;
+}
+.dailyWarehouse .warehouseOrder .warehouseMaterialMatches .warehouseMatch small {font-size:13px;font-weight:400}
+.dailyWarehouse .warehouseOrder .warehouseMaterialEditor .warehouseShowMore {width:100%;margin-top:8px;font-size:14px}
+.dailyWarehouse .warehouseOrder .warehouseEditSummary {display:grid;gap:3px;font-size:14px}
+.dailyWarehouse .warehouseOrder .warehouseHint {color:var(--sale-muted)}
+@media(min-width:760px){
+ .dailyWarehouse .warehouseOrder .warehouseMaterialEditor fieldset {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dailyWarehouse .warehouseOrder .warehouseMaterialEditor fieldset>:not(.warehouseMaterialPicker):not(label) {grid-column:1/-1}
+ .dailyWarehouse .warehouseOrder .warehouseMaterialEditor fieldset>label {grid-template-rows:auto 1fr}
+ .dailyWarehouse .warehouseOrder .warehouseMaterialEditor fieldset>label textarea {height:100%}
+ .dailyWarehouse .warehouseOrder .warehouseEditSummary {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .dailyWarehouse .warehouseOrder .warehouseSaleVoid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dailyWarehouse .warehouseOrder .warehouseSaleVoid>:not(label) {grid-column:1/-1}
+ .dailyWarehouse .warehouseOrder .warehouseSaleVoid .warehouseVoidVerify {align-self:end}
+ .dailyWarehouse .warehouseOrder .warehouseVoidButtons {justify-self:end;grid-template-columns:190px 130px}
+}
+@media(max-width:700px){
+ .dailyWarehouse .warehouseOrder .warehouseFinalLines>article {grid-template-columns:minmax(0,1fr)}
+ .dailyWarehouse .warehouseOrder .warehouseMaterialQuantity {grid-template-columns:minmax(0,1fr) auto}
+}
+@media(max-width:540px){
+ .dailyWarehouse .warehouseOrder .warehousePrepareActions[data-options="3"] {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dailyWarehouse .warehouseOrder .warehousePrepareActions[data-options="3"]>button:first-child {grid-column:1/-1}
+ .dailyWarehouse .warehouseOrder :is(.warehouseSaleVoid,.warehouseMaterialEditor) {padding:10px;gap:9px}
+ .dailyWarehouse .warehouseOrder .warehouseFinalLines>article {padding:9px}
+ .dailyWarehouse .warehouseOrder .warehouseVoidButtons button {padding-inline:6px;font-size:14px}
+ .dailyWarehouse .warehouseOrder .warehouseVoidButtons {grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+}
+@media(max-width:368px){
+ .dailyWarehouse .warehouseOrder .warehouseMaterialQuantity .warehouseRemoveItem {padding-inline:7px}
+ .dailyWarehouse .warehouseOrder .warehouseMaterialQuantity .warehouseRemoveItem svg {display:none}
+ .dailyWarehouse .warehouseOrder .warehouseRemovedLines>div {flex-wrap:wrap}
+}

@@ -1,0 +1,86 @@
+/* Shared source preparation and transfer-receipt actions. */
+.transferAdjustments {
+ --transfer-ink:#10394b;--transfer-teal:#08776b;--transfer-red:#a62e3d;--transfer-muted:#476874;
+ display:grid;gap:9px;min-width:0;color:var(--transfer-ink);overflow-wrap:anywhere;
+}
+.inventoryReceiptDetails .transferAdjustments {margin:12px 0}
+.transferAdjustments:empty {display:none}
+.transferAdjustments .transferActionButtons,.transferAdjustments .transferAmendFoot {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0
+}
+.transferActionButtons>button:only-child {grid-column:1/-1}
+body.premiumSolar .transferAdjustments button {
+ display:inline-flex;justify-content:center;align-items:center;gap:6px;min-width:0;min-height:44px;
+ padding:7px 10px!important;border-radius:11px!important;font-size:15px!important;
+ font-weight:700;line-height:1.5;box-shadow:none;margin:0;
+}
+.transferAdjustments svg {flex-shrink:0}
+body.premiumSolar .transferAdjustments button:is(.transferAmendBtn,[data-transfer-add]) {
+ background:#ecf5ff!important;color:#155884!important;border:1px solid #bcd9ef!important;
+}
+body.premiumSolar .transferAdjustments button:is(.transferCancelBtn,[data-transfer-remove]){
+ background:#fff2f2!important;color:var(--transfer-red)!important;border:1px solid #f2c5ca!important;
+}
+body.premiumSolar .transferAdjustments .sourceTransferConfirm {
+ margin:0!important;background:var(--transfer-teal)!important;color:white!important;border:1px solid #076659!important;min-height:48px;
+}
+.transferAdjustments :is(.transferAmend,.transferActionNote) {
+ --accent:#1c6395;--surface:#f4f9ff;--line:#cae0ef;
+ display:grid;min-width:0;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;
+ background:var(--surface);color:var(--transfer-ink);margin:0;
+}
+.transferAdjustments :is(.isCancel,.isCancelled) {--accent:var(--transfer-red);--surface:#fff7f6;--line:#f1ccd0}
+.transferAdjustments .transferActionNote {font-weight:700;color:var(--accent);gap:3px;padding:8px 11px;font-size:14px}
+.transferActionNote span {color:var(--transfer-ink);font-weight:500;white-space:pre-wrap}
+.transferAmendTitle,.transferStockHead,.transferAmendTotal {display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.transferAmendTitle {color:var(--accent);font-size:17px}
+.transferStockHead,.transferAmendTotal {justify-content:space-between}
+.transferAdjustments .transferImpact,.transferAmend p {font-size:14px;color:var(--transfer-muted);margin:0;line-height:1.65}
+.transferAmend p[role=alert],.transferAmend .transferQuantityError {color:var(--transfer-red)!important;font-weight:700}
+.transferAmend .transferQuantityError {grid-column:1/-1}
+body.premiumSolar .transferAdjustments :is(.transferStockHead,.transferAmendFoot) button {
+ background:white!important;color:var(--transfer-ink)!important;border:1px solid #c1d7df!important;
+}
+body.premiumSolar .transferAdjustments .transferStockHead button {font-size:14px!important}
+.transferAmend label {display:grid;gap:5px;color:var(--transfer-ink);min-width:0;font-size:15px;font-weight:700;margin:0}
+body.premiumSolar .transferAdjustments .transferAmend :is(input,textarea) {
+ margin:0;width:100%;min-width:0;max-width:100%;min-height:45px;border:1px solid #c0d6e0!important;
+ background:white!important;padding:8px 10px!important;border-radius:10px!important;font-size:16px!important;
+ color:var(--transfer-ink);line-height:1.5;box-shadow:none;resize:vertical;
+}
+body.premiumSolar .transferAdjustments .transferAmend input[aria-invalid=true] {border-color:#c94f58!important}
+.transferAmendLine {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,23%);gap:7px 8px;min-width:0;
+ background:white;border:1px solid #d1e3ec;border-radius:11px;padding:9px;align-items:center;
+}
+.transferAmendLine [data-transfer-remove] {justify-self:end;width:44px}
+.transferAmendLine input {text-align:center;font-weight:700}
+.transferAmend :is(.transferAmendLine,.transferChoices) b {display:block;font-size:15px;line-height:1.45;text-align:start}
+.transferAmend :is(.transferAmendLine,.transferChoices) small {display:block;font-size:13px;color:var(--transfer-muted)}
+.transferLimits {display:grid;gap:2px;font-size:13px;color:var(--transfer-muted)}
+.transferLimits span {display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.transferLimits bdi,.transferAmendTotal bdi {color:var(--transfer-teal);font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.transferAmendTotal {padding:8px 10px;border-radius:9px;color:#095d55;background:#e6f6f2;font-weight:700}
+.transferChoices {display:grid;gap:4px;max-height:245px;overflow-y:auto;overscroll-behavior:contain}
+.transferChoices span {min-width:0;flex:1;text-align:start}
+body.premiumSolar .transferAdjustments .transferAmendFoot button[type=submit] {
+ color:white!important;background:var(--accent)!important;border-color:var(--accent)!important;
+}
+.transferAdjustments button:disabled {opacity:.55;cursor:wait}
+.dailyWarehouse .sourceTransferOrder .warehouseRowItems.sourceTransferItems {border-radius:12px}
+.dailyWarehouse .sourceTransferOrder .warehouseMaterialsHeading {margin:0;background:#e9f2f5;padding:9px 12px}
+.dailyWarehouse .sourceTransferOrder .warehouseOrderLine {padding:11px 12px}
+.dailyWarehouse .sourceTransferOrder .warehouseOrderLine b {font-size:16px;color:#12384a}
+.dailyWarehouse .sourceTransferOrder .warehouseOrderLine small {font-size:13px;color:#46616d}
+.dailyWarehouse .sourceTransferOrder .warehouseOrderLine strong {
+ color:#06685e;background:#e1f4ef;border:1px solid #c5e8df;border-radius:9px;
+ min-width:44px;text-align:center;font-size:18px;padding:5px 9px;max-width:48%;white-space:normal;overflow-wrap:anywhere;
+}
+@media(min-width:700px){
+ .transferAdjustments .transferAmend {padding:18px}
+ .transferAmend .transferAmendLine {grid-template-columns:minmax(0,1fr) 44px minmax(165px,25%) minmax(100px,16%);gap:14px}
+}
+@media(max-width:365px) {
+ .transferAdjustments .transferAmend {padding:8px}
+ body.premiumSolar .transferAdjustments button {padding-inline:5px!important;font-size:14px!important}
+}

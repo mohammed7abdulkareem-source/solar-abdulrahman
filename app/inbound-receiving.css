@@ -1,0 +1,30 @@
+.dailyWarehouse .warehouseIntakes .intakeSource {
+ padding:2px 9px;border-radius:7px;background:#e7f5f2;color:#075c54;font-weight:700;
+}
+.dailyWarehouse .warehouseIntakes .intakeSource.transfer {background:#e9f1fe;color:#194f86}
+.dailyWarehouse .warehouseIntakes :is(.workflowError,.successMsg,.inboundCancelForm h3) {scroll-margin-block:100px}
+.warehouseIntakes .inboundControls {
+ display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;
+}
+.dailyWarehouse .warehouseIntakes .inboundControls button {
+ display:flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;padding:8px 12px;min-height:46px;min-width:0;
+ border:1px solid #ccdbdf;border-radius:11px;background:#fff;color:#10394b;box-shadow:none;font-size:15px;line-height:1.5;font-weight:700;
+}
+.dailyWarehouse .warehouseIntakes .inboundControls button.warehouseConfirmReady {flex-grow:3;background:#08776b;color:white;border-color:#08776b}
+.dailyWarehouse .warehouseIntakes .inboundControls button.inboundDecline {color:#9d303a;background:#fff8f7;border-color:#edc4c6}
+.dailyWarehouse .warehouseIntakes .inboundControls button.inboundCancelSubmit {background:#ab2d39;color:white;border-color:#ab2d39}
+.dailyWarehouse .warehouseIntakes .inboundControls button:disabled {opacity:.58}
+.dailyWarehouse .warehouseIntakes .inboundControls button:not(:disabled):hover {filter:brightness(.94)}
+.warehouseIntakes .inboundCancelForm {
+ display:grid;gap:10px;min-width:0;margin:0;padding:12px;border:1px solid #efc2c5;border-radius:13px;background:#fff7f6;color:#662e34;
+}
+.dailyWarehouse .inboundCancelForm h3 {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0;color:#972834;font-size:17px}
+.dailyWarehouse .inboundCancelForm p {color:#69353a;margin:0;font-size:15px;line-height:1.7}
+body.premiumSolar .dailyWarehouse .warehouseIntakes .inboundCancelForm label {display:grid;gap:4px;font-size:15px!important;color:#533136!important;font-weight:600}
+.dailyWarehouse .inboundCancelForm textarea {min-height:68px;padding:10px;border:1px solid #dfbcbf;border-radius:9px;background:#fff;color:#10394b;font-size:16px;resize:vertical}
+body.premiumSolar .dailyWarehouse .warehouseIntakes .inboundCancelForm .inboundVerify {display:flex;gap:9px;align-items:center;min-height:42px;cursor:pointer;background:white;border-radius:9px;border:1px solid #eed1ce;padding:8px}
+.dailyWarehouse .inboundCancelForm .inboundVerify span {font-size:14px!important;color:#533136!important}
+.dailyWarehouse .inboundCancelForm .inboundVerify input {flex:none;width:20px;height:20px;min-height:20px;margin:0;accent-color:#ab2d39}
+@media(max-width:355px){
+ .dailyWarehouse .warehouseIntakes .inboundControls button {padding-inline:8px;gap:4px;font-size:14px}
+}

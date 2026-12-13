@@ -72,3 +72,11 @@ test('incoming transfer slip records dispatch and the responsible receiver separ
   assert.ok(slip.includes('<dt>مسؤول الدخول</dt>')&&slip.includes(responsible)&&slip.includes('مجهّز المصدر'));
  }
 });
+
+test('a reversed transfer slip identifies the editor and canceller with escaped labels',()=>{
+ const slip=warehouseDocument({
+  receiptNo:842,status:'reversed',items:[],lastEdit:{actor:'معدل <الطلب>',at:'2026-12-12T11:12:13Z'},
+  reversedAt:'2026-12-13T11:12:13Z',cancelledBy:'مدير <المخزن>',cancellationNote:'تمت الإعادة'
+ },true);
+ for(const label of ['ملغى بعد التجهيز','آخر تعديل للمواد','معدل &lt;الطلب&gt;','ألغى الوصل','مدير &lt;المخزن&gt;','تمت الإعادة'])assert.ok(slip.includes(label),label);
+});

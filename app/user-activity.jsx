@@ -12,6 +12,7 @@ import {normalizeSearch} from './party-search-utils.mjs';
 import {currencyUnit,formatMoney} from './money-format.mjs';
 import {partyInitials} from './compact-party-utils.mjs';
 import {supabase} from './supabase';
+import {operationFields} from './user-activity-operations.mjs';
 import './user-activity.css';
 
 const roleOf=user=>user.userType==='warehouse'?'warehouse':user.userType==='installer'?'installer':'office';
@@ -127,10 +128,6 @@ function FinancialSummary({data,onSection}){
   </section>
  </div>;
 }
-const operationFields={
- warehouse:[['prepared','عمليات تجهيز الوصولات'],['preparedWholesale','تجهيزات الجملة'],['preparedSystems','تجهيزات المنظومات'],['edited','تعديلات التجهيز'],['reopened','إعادة فتح التجهيز'],['transfersPrepared','مناقلات مخزنية جهّزها']],
- installer:[['scheduled','مواعيد التنصيب'],['started','تنصيبات بدأها'],['completed','تقارير إنجاز رفعها'],['closed','ملفاته التي أغلقتها الإدارة']]
-};
 const kindNames={expense:'مصروف من القاصة',profit_expense:'مصروف من الأرباح',system_payment:'تسديد منظومة',sale:'بيع جملة',system:'بيع منظومة',purchase:'شراء مواد',customer_payment:'تسديد زبون',collection:'تحصيل زبون',handover_in:'استلام قاصة',handover_out:'تسليم قاصة',cash_in:'استلام قاصة',cash_out:'تسليم قاصة',handover_pending:'تسليم بانتظار الاستلام',prepared:'تجهيز وصل',edited:'تعديل التجهيز',reopened:'إعادة فتح التجهيز',transfersPrepared:'تجهيز مناقلة',scheduled:'موعد تنصيب',started:'بدء التنصيب',completed:'رفع تقرير الإنجاز',closed:'إغلاق ملف التنصيب'};
 function ActivityRows({rows}){
  if(!Array.isArray(rows))return <p className="activityFeedback">تعذّر عرض سجل الحركات.</p>;
