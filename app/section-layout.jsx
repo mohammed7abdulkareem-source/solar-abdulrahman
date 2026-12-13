@@ -4,14 +4,28 @@ import {supabase} from './supabase';
 import AppIcon from './app-icons';
 import {defaultSectionLayout,orderedSections,moveSection} from './section-layout-utils.mjs';
 export const SectionLayoutContext=createContext(null);
-export function useSectionLayout(userId){
+const readLayout=()=>supabase.rpc('solar_section_layout',{action:'get'});
+export function startSectionLayout(userId){
+ const start={userId};
+ start.request=readLayout().then(result=>{
+  if(!result.error)start.layout={...defaultSectionLayout,...result.data};
+  return result;
+ }).catch(error=>({error}));
+ return start;
+}
+export function useSectionLayout(userId,layoutStart){
  const shared=useContext(SectionLayoutContext),inherited=shared?.userId===userId?shared:null;
- const [layout,updateLayout]=useState(defaultSectionLayout),[error,setError]=useState(''),[loading,setLoading]=useState(true);
+ const [initial]=useState(()=>layoutStart?.current?.userId===userId?layoutStart.current:null);
+ const [revision,reload]=useState(0);
+ const refresh=useCallback(()=>reload(v=>v+1),[]);
+ const [layout,updateLayout]=useState(initial?.layout||defaultSectionLayout),[error,setError]=useState(''),[loading,setLoading]=useState(true);
  const setLayout=useCallback(next=>{updateLayout(next);window.dispatchEvent(new CustomEvent('solar-section-layout',{detail:{userId,layout:next}}));},[userId]);
- useEffect(()=>{if(inherited)return;let live=true;updateLayout(defaultSectionLayout);setLoading(true);setError('');
+ useEffect(()=>{if(inherited)return;let live=true;setLoading(true);setError('');
   const receive=e=>{if(e.detail?.userId===userId)updateLayout(current=>e.detail.layout.revision>=current.revision?e.detail.layout:current);};window.addEventListener('solar-section-layout',receive);
-  supabase.rpc('solar_section_layout',{action:'get'}).then(({data,error})=>{if(live){if(error)setError('تعذر تحميل ترتيب الأقسام.');else{updateLayout(current=>data.revision>=current.revision?{...defaultSectionLayout,...data}:current);setError('');}}}).catch(()=>live&&setError('تعذر تحميل ترتيب الأقسام.')).finally(()=>live&&setLoading(false));return()=>{live=false;window.removeEventListener('solar-section-layout',receive);};},[userId,!!inherited]);
- return inherited||{layout,setLayout,error,setError,loading};
+  if(initial&&layoutStart?.current===initial)layoutStart.current=null;
+  const request=revision===0&&initial?initial.request:readLayout();
+  request.then(({data,error})=>{if(live){if(error)setError('تعذر تحميل ترتيب الأقسام.');else{updateLayout(current=>data.revision>=current.revision?{...defaultSectionLayout,...data}:current);setError('');}}}).catch(()=>live&&setError('تعذر تحميل ترتيب الأقسام.')).finally(()=>live&&setLoading(false));return()=>{live=false;window.removeEventListener('solar-section-layout',receive);};},[userId,!!inherited,revision,initial,layoutStart]);
+ return inherited||{layout,setLayout,error,setError,loading,refresh};
 }
 
 export default function SectionLayoutEditor({layout,rows,onSaved,onCancel}){

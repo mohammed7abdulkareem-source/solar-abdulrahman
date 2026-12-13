@@ -1,8 +1,12 @@
 export const VALUATION_EVENT='solar-exchange-rate-updated';
 let revision=null;
-export function publishValuation(settings){
+export function publishValuation(settings,{initialProbe=false}={}){
  if(typeof window==='undefined'||settings?.revision==null||Number(settings.revision)===revision)return;
+ const baseline=revision===null&&initialProbe;
  revision=Number(settings.revision);
+ // The initial rate check runs alongside the first catalog fetch. A real
+ // revision change or an explicit save must still invalidate live prices.
+ if(baseline)return;
  window.dispatchEvent(new CustomEvent(VALUATION_EVENT,{detail:settings}));
 }
 export function refreshValuation(){

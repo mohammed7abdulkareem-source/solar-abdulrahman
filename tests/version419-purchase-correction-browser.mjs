@@ -40,9 +40,12 @@ async function correction(row,qty,price){
 }
 async function purchaseCard(page,row){
  await page.goto(base+'/?section=purchase');await page.waitForLoadState('networkidle');await page.locator('.deskHistory > summary').click();
- await page.getByLabel('بحث الفواتير السابقة').fill(String(row.receipt_no));const card=page.locator('.historyItem').filter({has:page.locator('summary').filter({hasText:'فاتورة شراء رقم '+row.receipt_no})});await card.waitFor();return card;
+ await page.getByLabel('بحث المشتريات السابقة').fill(String(row.receipt_no));
+ const card=page.locator('[data-purchase-id="'+row.id+'"]');
+ await card.locator('.purchaseHubSummary').click();
+ return card;
 }
-async function edit(page,row){const card=await purchaseCard(page,row);await card.getByRole('button',{name:'تعديل',exact:true}).click();const name=sql('select name from products where id=(select product_id from transaction_items where transaction_id='+row.id+' limit 1)');const qty=page.getByLabel('الكمية — '+name,{exact:true}),price=page.getByLabel('سعر الشراء — '+name,{exact:true});await qty.waitFor();await page.getByRole('button',{name:'معاينة تعديل الشراء',exact:true}).waitFor();return {qty,price};}
+async function edit(page,row){const card=await purchaseCard(page,row);await card.getByRole('button',{name:'تعديل الوصل رقم '+row.receipt_no,exact:true}).click();const name=sql('select name from products where id=(select product_id from transaction_items where transaction_id='+row.id+' limit 1)');const qty=page.getByLabel('الكمية — '+name,{exact:true}),price=page.getByLabel('سعر الشراء — '+name,{exact:true});await qty.waitFor();await page.getByRole('button',{name:'معاينة تعديل الشراء',exact:true}).waitFor();return {qty,price};}
 async function preview(page){await page.getByRole('button',{name:'معاينة تعديل الشراء',exact:true}).click();const region=page.locator('[data-purchase-correction-review]');await region.waitFor();return region;}
 const saveCalls=(id)=>h.calls.filter(c=>c.channel!=='isolated-api'&&c.path.endsWith('/solar_invoice_save')&&c.body?.payload?.invoiceId===id);
 const lastSavedCall=id=>saveCalls(id).at(-1);
@@ -69,7 +72,7 @@ try{
  await controls.qty.fill('16');await review.waitFor({state:'hidden'});await p.getByRole('button',{name:'التحقق من الحفظ السابق',exact:true}).click();await p.getByRole('dialog',{name:'نتيجة تأكيد حفظ الفاتورة'}).waitFor();assert.equal(saveCalls(main.id).length,sent);assert.equal(fingerprint(),committed);assert.match(await p.getByRole('dialog',{name:'نتيجة تأكيد حفظ الفاتورة'}).innerText(),/الفاتورة محفوظة بالفعل/);await rpc(users.owner,'solar_invoice_save',{request_id:attempt.requestId,payload:attempt.payload});assert.equal(fingerprint(),committed);h.setIntercept(null);h.checks.cumulativeCorrectionLostAcknowledgementCannotDuplicate=true;
  await p.getByRole('button',{name:'سأكمل بعملية أخرى',exact:true}).click();
  // Current physical/available stock permits removal even after later sales.
- const card=await purchaseCard(p,byId(main.id));const [deletedNotice]=await Promise.all([p.waitForEvent('dialog',{predicate:d=>d.type()==='alert'}),card.getByRole('button',{name:'حذف',exact:true}).click()]);assert.match(deletedNotice.message(),/تم حذف الوصل وتصحيح أثره/);
+ const card=await purchaseCard(p,byId(main.id));const [deletedNotice]=await Promise.all([p.waitForEvent('dialog',{predicate:d=>d.type()==='alert'}),card.getByRole('button',{name:'حذف الوصل رقم '+main.receipt_no,exact:true}).click()]);assert.match(deletedNotice.message(),/تم حذف الوصل وتصحيح أثره/);
  assert.equal(scalar('select count(*) from transactions where id='+main.id),0);assertProduct(-419501,6,2600);assertProfit(first.id,8900,34100);assertProfit(second.id,10400,13600);assert.equal(supplier(-419501),19000);approx(profit(),initialProfit+2000,'retained profit after deletion',0.02);assert.equal(cash(users.owner),initialCash);assertScope();await ledgerQuantity(-419501,6);h.checks.deleteAfterCorrectionReplaysCausalCostOnly=true;
  await p.goto(base+'/?section=stockMovement');await p.locator('[data-movement-mode="ledger"]').click();await p.getByRole('combobox',{name:'البحث عن مادة للحركة',exact:true}).fill('V419-WEIGHTED');await p.getByRole('option',{name:/V419-WEIGHTED/}).tap();await p.getByTestId('material-movement-table').waitFor();assert.equal(Number(await p.getByTestId('material-last-balance').getAttribute('data-balance')),6);await p.getByRole('region',{name:'جدول حركة المادة',exact:true}).scrollIntoViewIfNeeded();await p.screenshot({path:h.dir+'/corrected-material-ending-balance.png'});h.checks.materialReportEndingQuantityMatchesCorrectedStock=true;
  // Blocked correction plans remain read-only, expose the precise reason inline,

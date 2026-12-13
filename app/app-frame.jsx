@@ -19,12 +19,12 @@ const titles=new Map(sections.flatMap(([,rows])=>rows));
 export default function AppFrame(props){
  return <ScopedAppFrame key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
-function ScopedAppFrame({profile,page,onNavigate,onOpenAccount,toolbar,accountTools,status,onLogout,children}){
+function ScopedAppFrame({profile,layoutStart,page,onNavigate,onOpenAccount,toolbar,accountTools,status,onLogout,children}){
  const [searching,setSearching]=useState(false),[menu,setMenu]=useState(''),[offline,setOffline]=useState(false),[keyboard,setKeyboard]=useState(false),frameRef=useRef(null),passwordPending=useRef(false);
  const passwordBusyChange=useCallback(value=>{passwordPending.current=value;},[]);
- const sectionState=useSectionLayout(profile.id),name=userDisplayName(profile),authorized=canOpenPage(profile,page),title=authorized?(titles.get(page)||'الرئيسية'):'الرئيسية';
+ const sectionState=useSectionLayout(profile.id,layoutStart),name=userDisplayName(profile),authorized=canOpenPage(profile,page),title=authorized?(titles.get(page)||'الرئيسية'):'الرئيسية';
  useEffect(()=>{const previous=document.body.dataset.workspaceDesign;document.body.dataset.workspaceDesign=sectionState.layout.mode;return()=>{if(previous===undefined)delete document.body.dataset.workspaceDesign;else document.body.dataset.workspaceDesign=previous;};},[sectionState.layout.mode]);
- useEffect(()=>{const meta=document.querySelector('meta[name=theme-color]');if(!meta)return;const previous=meta.content;meta.content=sectionState.layout.mode==='premium'?'#090f1b':'#f7fafb';return()=>{meta.content=previous;};},[sectionState.layout.mode]);
+ useEffect(()=>{const meta=document.querySelector('meta[name=theme-color]');if(!meta)return;const previous=meta.content;meta.content=sectionState.layout.mode==='premium'?'#090f1b':sectionState.layout.mode==='general'?'#0c3041':'#f7fafb';return()=>{meta.content=previous;};},[sectionState.layout.mode]);
  function go(event,id){if(passwordPending.current||!canOpenPage(profile,id)){event?.preventDefault();return false;}if(event&&(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey))return;event?.preventDefault();if(onNavigate(id)===false)return false;setSearching(false);setMenu('');return true;}
  useEffect(()=>{setSearching(false);setMenu('');document.title=title+' | عبدالرحمن سولار';},[page,title]);
  useEffect(()=>{

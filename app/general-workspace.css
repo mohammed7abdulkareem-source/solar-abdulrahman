@@ -1,0 +1,215 @@
+/* General workspace. Dark solar masthead and compact, readable section links. */
+body.premiumSolar .smoothFrame.generalDesignTheme {
+  --general-ink:#10384a;
+  --general-muted:#526e79;
+  --general-accent:#087368;
+  --general-border:#d6e4e8;
+  background:#f2f6f8;
+}
+body.premiumSolar .smoothFrame.generalDesignTheme .premiumTopbar {
+  background:linear-gradient(100deg,#09273a,#0c3f4c) !important;
+  border-block-end:1px solid #ffffff20;
+  box-shadow:0 3px 12px #102d4214;
+}
+body.premiumSolar .smoothFrame.generalDesignTheme .premiumMobileBrand b {color:#fff;font-size:16px;letter-spacing:0}
+body.premiumSolar .smoothFrame.generalDesignTheme .premiumMobileBrand small {color:#c1d8dd;font-size:12px}
+body.premiumSolar .smoothFrame.generalDesignTheme .workspaceAccountButton {
+  color:#ffe6af;background:#fce4ad0f;border-color:#f5d5958a;
+}
+body.premiumSolar .smoothFrame.generalDesignTheme .workspaceAccountButton span {color:inherit}
+body.premiumSolar .smoothFrame.generalDesignTheme .appContent > main.home {padding-top:16px!important}
+body.premiumSolar .smoothFrame.generalDesignTheme .appContent > main > .top {
+  padding:0;background:none;border:0;box-shadow:none;min-height:44px;margin:0 0 14px;
+}
+body.premiumSolar .smoothFrame.generalDesignTheme .appContent > main > .top > h2 {
+  display:flex;align-items:center;gap:10px;margin:0;color:#12384b;line-height:1.45;
+}
+.generalDesignTheme main>.top h2:before {content:'';height:1.05em;width:4px;border-radius:6px;background:#ba8a3f}
+body.premiumSolar .smoothFrame.generalDesignTheme main>.top .workspaceBack {
+  background:#fff;color:#145d62;border:1px solid #d5e3e7;box-shadow:0 2px 5px #1c4b5505;
+}
+body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionFinder {
+
+  display:grid;grid-template-columns:minmax(0,1fr);
+  position:relative;isolation:isolate;
+  margin:0 0 18px;padding:22px 26px;
+  background:linear-gradient(115deg,#155868,#0d3d4d 58%,#0c3546);
+  border:0;border-radius:19px;overflow:hidden;
+  box-shadow:0 7px 19px #102f4719;
+  gap:18px;color:#fff;
+}
+.generalDashboard .dashboardSectionFinder:before {
+  content:'';position:absolute;z-index:-1;inset:0 auto 0 0;
+  width:min(56%,620px);pointer-events:none;
+  mask-image:linear-gradient(90deg,#000 55%,transparent);background:url(/solar-terrace.svg) 60% bottom / cover no-repeat;
+}
+.generalDashboard .dashboardDirectoryWelcome p {
+  display:flex;align-items:center;gap:8px;line-height:1.5;color:#ffe4ab;font-size:15px;
+}
+.generalDashboard .dashboardDirectoryWelcome p:before {
+  content:'';width:18px;flex:none;height:2px;background:#ecc27a;
+}
+body.premiumSolar .generalDashboard .dashboardDirectoryWelcome h1 {
+  line-height:1.45;margin-top:3px;color:#fff;font-size:clamp(24px,2.5vw,32px);
+}
+body.premiumSolar .smoothFrame .generalDashboard .dashboardDirectoryWelcome .dashboardRefresh {
+  align-self:flex-start;min-width:44px;min-height:44px;padding:8px;color:white;
+  border:1px solid #ffffff52;background:#0d3549d9;border-radius:13px;
+}
+body.premiumSolar .smoothFrame .generalDashboard .dashboardFinderControls {
+  display:flex;align-items:center;gap:12px;max-width:65%;padding:0;
+}
+body.premiumSolar .smoothFrame .generalDashboard .dashboardSearchMode {
+  display:flex;flex:none;align-items:center;gap:3px;max-width:none;width:auto;
+  padding:3px;background:#0928379e;border:1px solid #b4d5d93d;border-radius:14px;
+}
+body.premiumSolar .smoothFrame .generalDashboard .dashboardSearchMode button {
+  padding:4px 14px;border-radius:10px!important;min-height:44px!important;gap:6px;
+  color:#e9f3f4;background:none;border:0;
+}
+body.premiumSolar .smoothFrame .generalDashboard .dashboardSearchMode button[aria-pressed=true] {
+  background:#f7e2ba;color:#143745;box-shadow:0 2px 5px #142e4024;
+}
+body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionSearch {
+  flex:1;min-width:0;background:#fff;border:1px solid #ffffffaa;border-radius:13px;
+  padding-inline:13px 5px;box-shadow:0 3px 15px #16374416;
+}
+body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionSearch input:not([type=checkbox]):not([type=radio]):not([type=hidden]) {
+  padding:4px 0!important;outline:none!important;box-shadow:none!important;border:0!important;
+}
+.generalDesignTheme .generalDirectory .generalDirectorySummary {margin:18px 0 10px}
+.generalDesignTheme .generalDirectory .generalDirectorySummary > span {
+  font-weight:700;color:#143a4a;font-size:16px;
+}
+.generalDesignTheme .generalDirectory .generalDirectorySummary > b {
+  font-size:13px;background:none;color:#486572;border:0;padding:0;
+}
+.generalDesignTheme .generalDirectory .generalCategoryNav {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;
+  margin:0 0 18px;padding:1px;overflow:visible;
+}
+.generalDesignTheme .generalDirectory .generalCategoryNav a {
+  background:#fff;color:#204250;border-radius:12px;
+  border:1px solid #dae6ea;font-size:15px;box-shadow:0 2px 5px #26415405;
+  padding:8px 5px;white-space:normal;min-width:0;gap:7px;
+}
+.generalDesignTheme .generalDirectory .generalCategoryNav a svg {color:var(--group-accent);flex:none}
+.generalDesignTheme .generalDirectory .generalCategoryNav a:hover {
+  background:var(--group-soft);border-color:var(--group-border);
+}
+.generalDesignTheme .generalDirectory .generalSectionGroup {
+  border:1px solid #dbe6eb;border-radius:18px;background:white;scroll-margin-top:91px;box-shadow:0 3px 12px #17344d06;
+}
+.generalDesignTheme .generalDirectory .generalSectionGroup:focus-visible {outline:2px solid var(--group-accent)}
+.generalDesignTheme .generalDirectory .generalSectionGroup>header {
+  border-bottom:0;background:none;padding:16px 18px 12px;gap:10px;
+}
+.generalDesignTheme .generalDirectory .generalGroupMark {
+  width:38px;height:38px;background:var(--group-soft);color:var(--group-accent);border-radius:12px;
+}
+body.premiumSolar .generalDesignTheme .generalDirectory .generalGroupTitle h2 {font-size:18px;color:#123749}
+.generalDesignTheme .generalDirectory .generalGroupTitle p {font-size:13px;color:#587581}
+.generalDesignTheme .generalDirectory .generalSectionGroup>header>small {
+  border:1px solid #dce9ed;background:#f7fafb;color:#45636e;font-size:12px;
+}
+.generalDesignTheme .generalDirectory .generalSectionGrid {
+  gap:10px;padding:0 16px 16px;
+}
+.generalDesignTheme .generalDirectory .generalSectionCard {
+  gap:10px;min-height:96px;border-radius:13px;border:1px solid #e1eaee;
+  box-shadow:none;background:linear-gradient(138deg,#fff 36%,var(--card-fade) 180%);
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.generalDesignTheme .generalDirectory .generalSectionCard:before {display:none}
+.generalDesignTheme .generalDirectory .generalSectionIcon {
+  background:var(--card-soft);border-radius:12px;box-shadow:none;
+  color:var(--card-ink);width:42px;height:42px;
+}
+.generalDesignTheme .generalDirectory .generalSectionCard b {
+  font-size:15px;color:#143747;line-height:1.35;
+}
+.generalDesignTheme .generalDirectory .generalSectionCard:is(:hover,:focus-visible) {
+  border-color:var(--card-ink);box-shadow:0 3px 10px #1f4b5712;
+}
+.generalDesignTheme .generalDirectory .generalSectionCard:active {background:var(--card-soft)}
+@media(min-width:901px){
+  .generalDesignTheme .generalDashboard .generalSectionCard {flex-direction:row;text-align:start;justify-content:flex-start;padding:13px;min-height:80px}
+  .generalDesignTheme .generalDashboard .generalSectionCard b {flex:1;min-width:0;width:auto}
+}
+@media(max-width:900px){
+  body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionFinder {padding:16px;gap:12px}
+  body.premiumSolar .smoothFrame .generalDashboard .dashboardFinderControls {max-width:none;gap:8px}
+  .generalDashboard .dashboardSectionFinder:before {background-size:auto 100%;background-position:center bottom}
+}
+@media(max-width:700px){
+  body.premiumSolar .smoothFrame.generalDesignTheme .appContent > main.home {padding:12px 13px calc(110px + env(safe-area-inset-bottom))!important}
+  body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionFinder {padding:14px;margin-bottom:14px;gap:10px}
+  body.premiumSolar .smoothFrame .generalDashboard .dashboardDirectoryWelcome .dashboardRefresh span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .generalDashboard .dashboardSectionFinder:before {
+    width:66%;height:calc(100% - 40px);
+    background:url(/solar-terrace.svg) 45% bottom / auto 100% no-repeat;
+  }
+  body.premiumSolar .smoothFrame .generalDashboard .dashboardFinderControls {
+    flex-direction:column;align-items:stretch;gap:9px;
+  }
+  body.premiumSolar .smoothFrame .generalDashboard .dashboardSearchMode {align-self:flex-start;gap:0;padding:0;border-radius:11px}
+  body.premiumSolar .smoothFrame .generalDashboard .dashboardSearchMode button {padding:4px 11px}
+  .generalDesignTheme .generalDirectory .generalDirectorySummary {margin:11px 2px 6px}
+  .generalDesignTheme .generalDirectory .generalCategoryNav {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:13px;gap:6px}
+  .generalDesignTheme .generalDirectory .generalCategoryNav a {font-size:14px;gap:6px;min-height:44px;padding:5px 4px}
+  .generalDesignTheme .generalDirectory .generalSectionGroup>header {padding:11px 12px 10px}
+  .generalDesignTheme .generalDirectory .generalGroupTitle p {display:none}
+  .generalDesignTheme .generalDirectory .generalGroupMark {width:33px;height:33px;border-radius:10px}
+  .generalDesignTheme .generalDirectory .generalSectionGrid {gap:6px;padding:0 9px 9px}
+  .generalDesignTheme .generalDirectory .generalSectionCard {padding:10px 4px;gap:6px;min-height:91px}
+  .generalDesignTheme .generalDirectory .generalSectionCard b {font-size:14px}
+  .generalDesignTheme .generalDirectory .generalSectionIcon {width:36px;height:36px}
+}
+@media(max-width:359px){
+  .generalDesignTheme .generalDirectory .generalCategoryNav {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Keep the six visual choices together in the account sheet. */
+.smoothFrame.generalDesignTheme .workspaceAccountIdentity {
+  background:linear-gradient(110deg,#103649,#0b595d);border:0;color:#fff;
+  border-radius:16px;padding:14px 16px;margin-bottom:6px;
+}
+.smoothFrame.generalDesignTheme .workspaceAccountIdentity>span {
+  color:#ffe8ba;background:#ffffff13;border:1px solid #ebcc9142;
+  width:47px;height:47px;border-radius:15px;font-size:19px;
+}
+.smoothFrame.generalDesignTheme .workspaceAccountIdentity b {color:white;font-size:17px}
+.smoothFrame.generalDesignTheme .workspaceAccountIdentity small {color:#cee8e6}
+body.premiumSolar .smoothFrame.generalDesignTheme .workspaceAccountActions .workspaceLogout {color:#a43434!important}
+.smoothFrame.generalDesignTheme .workspaceAccountActions svg {color:#107568}
+.smoothFrame .embeddedDesignSelector .sectionDesignPopover {
+  max-height:none;overflow:visible;padding:10px;background:#f1f6f8;
+  border:1px solid #dde7ec;border-radius:14px;margin:6px 0 10px;scroll-margin:8px;
+}
+.smoothFrame .embeddedDesignSelector .sectionDesignPopover header b {font-size:15px}
+body.premiumSolar .smoothFrame .sectionDesignPopover .sectionDesignSwitch {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+body.premiumSolar .smoothFrame .sectionDesignPopover .sectionDesignSwitch button {
+  position:relative;min-width:0;padding:10px 8px 9px!important;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+  gap:6px;box-shadow:none;border:1px solid #dce7e9;border-radius:11px;background:#fff;
+}
+.smoothFrame .sectionDesignSwitch button>svg:first-child {
+  color:#1b6c78;background:#e2f1f0;border-radius:8px;padding:6px;width:32px;height:32px;
+}
+.smoothFrame .sectionDesignSwitch [data-design=columns]>svg:first-child {background:#e8f0fa;color:#205784}
+.smoothFrame .sectionDesignSwitch [data-design=premium]>svg:first-child {background:#172d44;color:#f3ce8a}
+.smoothFrame .sectionDesignSwitch [data-design=solar]>svg:first-child {background:#fff2d4;color:#8d590b}
+.smoothFrame .sectionDesignSwitch [data-design=desk]>svg:first-child {background:#ece9fa;color:#4f5087}
+.smoothFrame .sectionDesignSwitch [data-design=groups]>svg:first-child {background:#e8f3e0;color:#3c713c}
+.smoothFrame .sectionDesignPopover .sectionDesignSwitch button>svg:last-child {
+  position:absolute;top:11px;inset-inline-end:9px;color:#097669;
+}
+body.premiumSolar .smoothFrame .sectionDesignPopover .sectionDesignSwitch button[aria-pressed=true] {
+  color:#124942;border-color:#097769;background:#f0fbf7;box-shadow:inset 0 0 0 1px #097769;
+}
+.smoothFrame .sectionDesignPopover .sectionDesignSwitch span {gap:2px;line-height:1.5}
+.smoothFrame .sectionDesignPopover .sectionDesignSwitch b {font-size:14px}
+.smoothFrame .sectionDesignPopover .sectionDesignSwitch small {color:#506975;font-size:12px}
+.generalDesignTheme .generalDirectory .generalSectionGroup[data-count="1"] .generalSectionCard {grid-column:1/-1}

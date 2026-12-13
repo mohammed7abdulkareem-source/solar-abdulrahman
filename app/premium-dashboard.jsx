@@ -70,16 +70,23 @@ function ColumnSummary({profile,ready,tx,products,customers,cash,onNavigate}) {
   if (canSeeCash(profile)) metrics.push({id:'cash',title:admin?'الصندوق بالدينار':'قاصتي بالدينار',value:cash.IQD,detail:admin?'كل القاصات':'قاصة المستخدم',icon:'wallet',color:'gold'});
   if (!field && can('customerDebts')) metrics.push({id:'customerDebts',title:'ديون العملاء لنا',value:capitalAccounts(tx,customers).total,detail:'أرصدة الحسابات',icon:'users',color:'violet'});
   return <> {!!metrics.length&&<div className="premiumMetrics">{metrics.map(m=><button type="button" key={m.id} onClick={()=>can(m.id)&&onNavigate(m.id)} disabled={!can(m.id)} aria-label={'فتح '+m.title}><div><span>{m.title}</span><i className={m.color}><AppIcon name={m.icon}/></i></div><strong>{ready?money(m.value):'—'} <small>{m.unit || 'د.ع'}</small></strong><small>{ready?m.detail:'جاري التحديث…'}{ready&&m.id==='cash'&&Number(cash.USD)!==0&&<bdi> · {money(cash.USD,'USD')} $</bdi>}</small></button>)}</div>}
- {!field&&can('salesHistory')&&<SalesTrend rows={salesRows}/>}
+ {ready&&!field&&can('salesHistory')&&<SalesTrend rows={salesRows}/>}
   </>;
 }
-export default function PremiumDashboard({profile,ready,tx,products,customers,cash,onNavigate,onRefresh,refreshing=false}){
+export default function PremiumDashboard({onModeChange,profile,ready,tx,products,customers,cash,onNavigate,onRefresh,refreshing=false}){
  const admin=isAdministrator(profile),can=id=>canOpenPage(profile,id);
  const [searchMode,setSearchMode]=useState('sections');
  const canFindMaterials=searchCategories(profile).includes('products'),materials=canFindMaterials && searchMode==='products';
  const [sectionQuery,setSectionQuery]=useState(''),[editingLayout,setEditingLayout]=useState(false),[layoutMessage,setLayoutMessage]=useState('');
- const {layout,setLayout,error:layoutError,loading:layoutLoading}=useSectionLayout(profile.id);
- useEffect(()=>{setEditingLayout(false);},[layout.mode]);
+ const {layout,setLayout,error:layoutError,loading:layoutLoading,refresh:reloadLayout}=useSectionLayout(profile.id);
+ const [materialRefresh,refreshMaterials]=useState(0);
+ useEffect(()=>{setEditingLayout(false);onModeChange(layout.mode);},[layout.mode,onModeChange]);
+ function refreshDirectory(){
+  reloadLayout();
+  if(materials)refreshMaterials(value=>value+1);
+  window.dispatchEvent(new Event('solar-profile-changed'));
+  if(layout.mode==='columns')void onRefresh();
+ }
  const editable=admin||profile.permissions?.layoutCustomize===true,allowed=sections.flatMap(([,rows])=>rows).filter(([id])=>id!=='home'&&can(id));
  const colors={sale:'blue',system:'teal',purchase:'purple',stock:'teal',customerPayment:'green',systemPayment:'green',supplierPayment:'red',customers:'pink',suppliers:'purple',products:'orange',customerDebts:'orange',profit:'blue',cash:'green'};
  const labelById=new Map(allowed),matches=([id,label])=>matchesSectionQuery(id,label,sectionQuery);
@@ -89,9 +96,9 @@ export default function PremiumDashboard({profile,ready,tx,products,customers,ca
  const crossSearch=canFindMaterials && needle.length>=2 && !allowed.some(matches) &&
    !sectionGroups.some(group=>normalizeSearch(group.title).includes(needle) && group.ids.some(id=>labelById.has(id)));
  return <section className={'premiumDashboard clarityDashboard'+(layout.mode==='general'?' generalDashboard':'')}>
- <DashboardHeading profile={profile} query={sectionQuery} onQuery={setSectionQuery} onRefresh={onRefresh} refreshing={refreshing}
+ <DashboardHeading profile={profile} query={sectionQuery} onQuery={setSectionQuery} onRefresh={refreshDirectory} refreshing={layoutLoading||refreshing}
    canFindMaterials={canFindMaterials} materials={materials} onMode={setSearchMode}/>
- {materials ? <HomeMaterialResults profile={profile} query={sectionQuery}/> : <>
+ {materials ? <HomeMaterialResults key={materialRefresh} profile={profile} query={sectionQuery}/> : <>
  {layout.mode==='columns'&&<div className="sectionDesignToolbar">{editable&&<button type="button" className="sectionCustomizeOpen" disabled={layoutLoading} onClick={()=>{setEditingLayout(v=>!v);setLayoutMessage('');}}><AppIcon name="grid" size={17}/>ترتيب الأقسام وعدد الأعمدة</button>}</div>}{layoutMessage&&<p className="workflowSuccess" role="status">{layoutMessage}</p>}{layoutError&&<p role="alert">{layoutError}</p>}{layout.mode==='columns'&&editingLayout&&editable&&<SectionLayoutEditor key={layout.revision} layout={layout} rows={allowed} onCancel={()=>setEditingLayout(false)} onSaved={next=>{setLayout(next);setEditingLayout(false);setLayoutMessage('تم حفظ ترتيب أقسامك.');}}/>}
  {layout.mode==='general'?<GeneralSectionDirectory profile={profile} order={layout.order} query={sectionQuery} onNavigate={onNavigate}/>:layout.mode==='premium'?<PremiumCommandDirectory profile={profile} query={sectionQuery} onNavigate={onNavigate}/>:layout.mode==='solar'?<SolarHorizonDirectory profile={profile} query={sectionQuery} onNavigate={onNavigate}/>:layout.mode==='groups'?<GroupedSectionDirectory profile={profile} query={sectionQuery} onNavigate={onNavigate}/>:layout.mode==='desk'?<AlternativeSectionDirectory mode={layout.mode} profile={profile} query={sectionQuery} onNavigate={onNavigate}/>:<nav className="sectionDirectory customLayout" data-mobile-columns={layout.mobileColumns} style={{'--section-mobile-columns':layout.mobileColumns,'--section-desktop-columns':layout.desktopColumns}} aria-label="كل أقسام البرنامج">{visible.map(([title,rows],groupIndex)=><section key={title}><h2>{title}</h2><div className="sectionTileGrid">{rows.map(([id,label],index)=><a key={id} className={'sectionTile '+(colors[id]||['blue','purple','teal','orange','green','pink'][(index+groupIndex)%6])} href={'/?section='+id} onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();onNavigate(id);}}><span><AppIcon name={id} size={25}/></span><b>{label}</b></a>)}</div></section>)}{!visible.length&&<p className="uiEmpty">لا يوجد قسم بهذا الاسم.</p>}</nav>}
  {crossSearch && <button type="button" className="dashboardFindMaterial" onClick={()=>setSearchMode('products')}><AppIcon name="search" size={17}/>بحث في المواد</button>}

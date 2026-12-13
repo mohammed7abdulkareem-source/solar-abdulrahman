@@ -1,0 +1,236 @@
+/* Keep the task list compact. Expanded reports share the same status colours. */
+.premiumSolar .workflow.installationWorkspace {
+ --install-ink:#0d3647;
+ --install-accent:#076f65;
+ --install-muted:#496675;
+ --install-line:#d5e3e7;
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ align-content:start;
+ gap:12px;
+ color:var(--install-ink);
+ font-variant-numeric:tabular-nums;
+}
+.installationWorkspace :is(button,summary) {cursor:pointer}
+.installationWorkspace button:disabled {cursor:default}
+.installationWorkspace :is(button,summary,a):focus-visible {
+ outline:3px solid #d39937;outline-offset:2px;
+}
+.installationWorkspace :is(button,summary):not(:disabled) {touch-action:manipulation}
+.installationWorkspace .installationHeader {
+ display:flex;align-items:center;justify-content:space-between;
+ gap:12px;padding:16px 18px;border-radius:17px;
+ background:radial-gradient(ellipse at 0 120%,#0f8170 0%,transparent 70%),linear-gradient(114deg,#0a575a,#0d3647);
+ color:#fff;
+}
+.premiumSolar .installationWorkspace .installationHeader h2 {
+ margin:0;color:#fff;font-size:clamp(1.2rem,3vw,1.5rem);line-height:1.5;
+}
+.premiumSolar .installationWorkspace .installationHeader p {
+ margin:3px 0 0;color:#ebf5f4;line-height:1.5;font-size:.84rem;
+}
+.premiumSolar .installationWorkspace .installationHeader button {
+ display:inline-flex;align-items:center;justify-content:center;
+ flex:none;gap:6px;border:1px solid #ffffff5c;border-radius:12px;
+ background:#ffffff13;color:white;min-height:44px;padding:6px 12px;
+ font-weight:650;font-size:.86rem;
+}
+.installationWorkspace .installationHeader button svg {color:#ffe5a9}
+.premiumSolar .installationWorkspace .workflowStats {
+ grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+}
+.premiumSolar .installationWorkspace .workflowStats>button {
+ --stage:#176383;--shade:#eaf4fc;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:3px;padding:8px 4px;min-height:82px;
+ background:white;border:1px solid var(--install-line);border-radius:12px;
+ box-shadow:inset 0 -3px 0 var(--shade);color:var(--stage);
+}
+.premiumSolar .installationWorkspace .workflowStats button[data-stat=in_progress] {--stage:#415795;--shade:#dde5fb}
+.premiumSolar .installationWorkspace .workflowStats button[data-stat=completed] {--stage:#91580c;--shade:#fbe6be}
+.premiumSolar .installationWorkspace .workflowStats button[data-stat=closed] {--stage:#07796d;--shade:#cfeee7}
+.premiumSolar .installationWorkspace .workflowStats>button[aria-pressed=true] {
+ background:var(--shade);border-color:var(--stage);outline:none;box-shadow:inset 0 -3px 0 var(--stage);
+}
+.premiumSolar .installationWorkspace .workflowStats>button:focus-visible {outline:3px solid #c88718}
+.premiumSolar .installationWorkspace .workflowStats b {font-size:1.42rem;color:var(--stage);line-height:1.3}
+.premiumSolar .installationWorkspace .workflowStats span {display:grid;align-items:center;color:var(--install-ink);line-height:1.4;min-height:1.4em;font-size:.84rem}
+.premiumSolar .installationWorkspace :is(.installationCalendarToggle,.installerControl,.installationMore,.installationFilterButton) {
+ display:inline-flex;justify-content:center;align-items:center;gap:7px;
+ min-height:44px;padding:8px 12px;border:1px solid #bad9d7;
+ color:#09695e;background:#f5fcfa;border-radius:12px;
+ font:inherit;font-weight:650;font-size:.9rem;line-height:1.5;box-shadow:none;
+}
+.installationWorkspace .installationCalendarToggle>span {margin-inline-start:auto}
+.installationWorkspace .installationCalendarToggle[aria-expanded=true] svg:last-child,
+.installationWorkspace .officeJobActions button[aria-expanded=true] svg {transform:rotate(180deg)}
+.installationWorkspace .installationCalendar {margin-block:0}
+.installationWorkspace .installationTools {
+ display:grid;gap:8px;min-width:0;background:#fff;
+ border:1px solid var(--install-line);border-radius:15px;padding:10px;
+}
+.installationWorkspace .installationSearchBar,.installationWorkspace .installerToolbar {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:8px;
+}
+.installationWorkspace .installationSearch {
+ display:flex;align-items:center;gap:7px;
+ min-width:0;padding-inline:12px;
+ border:1px solid var(--install-line);border-radius:11px;
+ background:#f8fafc;color:var(--install-muted);
+}
+.installationWorkspace .installationSearch svg {flex-shrink:0}
+body.premiumSolar .smoothFrame .appContent .workflow.installationWorkspace .installationSearch input[type=search] {
+ min-width:0!important;min-height:44px;
+ padding:5px 0!important;border:0!important;background:transparent!important;
+ outline:none!important;box-shadow:none!important;
+ color:var(--install-ink);font-size:1rem;
+}
+.installationWorkspace .installationSearch input::placeholder {font-size:.85rem;color:#5b7582}
+.installationWorkspace .installationSearch:focus-within {outline:2px solid var(--install-accent);outline-offset:1px}
+.premiumSolar .installationWorkspace .installationFilterButton[aria-expanded=true] {background:#def3ec;border-color:#96cec6}
+.installationWorkspace .installationFilterButton b {color:white;background:var(--install-accent);font-size:.75rem;padding:2px 6px;border-radius:7px}
+.premiumSolar .installationWorkspace .installationTools .statusTabs {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+ background:#edf3f5;padding:4px;border:0;border-radius:12px;margin:0;
+}
+.premiumSolar .installationWorkspace .installationTools .statusTabs button {
+ min-width:0;min-height:42px;padding:5px;
+ border:1px solid transparent;border-radius:9px;background:transparent;
+ font-size:.88rem;font-weight:650;line-height:1.4;white-space:normal;
+ color:var(--install-muted);box-shadow:none;
+}
+.premiumSolar .installationWorkspace .installationTools .statusTabs button[aria-pressed=true] {
+ border-color:#c3d9dc;background:white;color:#05685e;box-shadow:0 2px 5px #0d364708;
+}
+.installationWorkspace .installationExtraFilters {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px;
+}
+.installationExtraFilters label {display:grid;gap:5px;min-width:0;font-size:.85rem;color:var(--install-muted)}
+.premiumSolar .installationWorkspace .installationExtraFilters :is(select,input[type=date]) {
+ width:100%;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box;
+ border:1px solid #cbdce2;border-radius:10px;padding:7px;
+ font-size:1rem;background:white;color:var(--install-ink);
+}
+.installationFilterNote {display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.84rem;color:#466271}
+.installationFilterNote button {background:white;color:#09695e;font-weight:650;border:0;text-decoration:underline}
+.installationWorkspace .installationResultsHeading {padding:0 3px}
+.installationWorkspace .installationResultsHeading h3 {font-size:1.05rem;scroll-margin-top:100px;color:var(--install-ink)}
+.installationWorkspace .installationResultsHeading>span {color:var(--install-muted);font-size:.85rem}
+.premiumSolar .installationWorkspace .workflowJob {
+ --job-tone:#9c670e;
+ min-width:0;padding:15px 17px;
+ background:white;border:1px solid var(--install-line);
+ border-inline-start:3px solid var(--job-tone);border-radius:15px;
+ box-shadow:0 3px 10px #15394405;overflow-wrap:anywhere;
+}
+.premiumSolar .installationWorkspace [data-job-status=in_progress] {--job-tone:#336ca2}
+.premiumSolar .installationWorkspace [data-job-status=completed] {--job-tone:#76529c}
+.premiumSolar .installationWorkspace [data-job-status=closed] {--job-tone:#07796d}
+.installationWorkspace .workflowJob>header {align-items:flex-start;gap:8px}
+.installationWorkspace .workflowJob>header>div {min-width:0}
+.installationWorkspace .workflowJob>header h3 {color:var(--install-ink);font-size:1.12rem;margin:2px 0;line-height:1.5}
+.installationWorkspace .workflowJob>header small {color:var(--install-muted);font-size:.85rem}
+.installationWorkspace .workflowJob .workflowStatus {
+ max-width:45%;flex-shrink:0;padding:5px 9px;text-align:center;white-space:normal;font-size:.79rem;line-height:1.6;
+}
+.officeJobDigest,.officeJobActions,.officeJobDigest>div,.officeJobActions button,
+.installationWorkspace .officeJobContent .orderWarehouseLabel,.installationChecklistHead,.installationRecipient {
+ display:flex;align-items:center;gap:7px;min-width:0;
+}
+.officeJobDigest {flex-wrap:wrap;gap:6px 17px;margin:10px 0;color:#405e6d;font-size:.9rem}
+.officeJobDigest svg,.installationRecipient svg {flex-shrink:0;color:#088171}
+.officeJobDigest bdi {min-width:0}
+.officeJobActions {justify-content:space-between;flex-wrap:wrap;border-top:1px solid #e4ecef;padding-top:7px;margin-top:6px}
+.installationWorkspace .officeJobActions button {
+ min-height:44px;padding:6px 10px;border-radius:10px;font-size:.87rem;
+ border:1px solid #cbe2de;background:#f3faf8;color:#065f55;font-weight:650;
+}
+.installationWorkspace .officeJobContent .orderWarehouseLabel {margin:10px 0;color:var(--install-muted);font-size:.85rem}
+.installationWorkspace .officeJobContent[hidden] {display:none!important}
+.installationWorkspace .jobDetails {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.installationWorkspace .jobAddress {grid-column:auto}
+.installationWorkspace .jobMaterials {padding:6px 12px}
+.installationWorkspace .jobMaterials summary {min-height:44px;align-content:center}
+.installationWorkspace .jobTimes:empty {display:none}
+.installationWorkspace .workflowSteps li {min-width:0}
+.installationWorkspace .workflowSteps small {font-size:.76rem}
+.installationWorkspace :is(.installationFinancials,.installationApprovalPreview) dl>div {flex-wrap:wrap}
+.installationWorkspace .installationFinancials dd,.installationWorkspace .installationApprovalPreview dd {white-space:normal}
+.installationWorkspace .jobReport p {white-space:pre-wrap}
+.installationWorkspace :is(.jobReport,.expenseLine,.workflowCheck,.approvalForm) {min-width:0}
+.installationWorkspace .installerFilters {
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;
+ padding:0;background:none;border:0;
+}
+.installationWorkspace .installerFilters button {
+ display:flex;align-items:center;justify-content:space-between;flex-direction:row;
+ gap:4px;padding:8px;min-width:0;min-height:50px;border-radius:11px;
+ background:white;color:#294c5b;border:1px solid var(--install-line);
+ font-size:.87rem;line-height:1.4;box-shadow:none;
+}
+.installationWorkspace .installerFilters button[aria-pressed=true] {
+ color:white;background:var(--install-accent);border-color:var(--install-accent);
+}
+.installationWorkspace .installerFilters button>b {flex:none;font-size:.79rem}
+.installationWorkspace .installerCards {grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr))}
+.installationChecklistHead {justify-content:space-between;gap:6px}
+.installationChecklistHead>span {font-size:.84rem;color:#496675}
+.installationWorkspace .completionForm progress {width:100%;height:7px;accent-color:var(--install-accent);margin-bottom:10px}
+.installationWorkspace .completionForm .workflowCheck:has(input:checked) {background:#edf9f4;border-color:#c1dfd6;color:#09695e}
+.installationRecipient {flex-wrap:wrap;font-size:.9rem;color:#365965}
+@media(max-width:950px) {
+ .installationWorkspace .installerFilters {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:650px) {
+ .premiumSolar .workflow.installationWorkspace {gap:9px}
+ .installationWorkspace .installationHeader {padding:14px}
+ .premiumSolar .installationWorkspace .workflowStats {gap:5px}
+ .premiumSolar .installationWorkspace .workflowStats>button {min-height:78px;padding:7px 3px}
+ .premiumSolar .installationWorkspace .workflowStats span {min-height:2.8em;font-size:.75rem}
+ .premiumSolar .installationWorkspace .workflowStats b {font-size:1.22rem}
+ .installationWorkspace .installationTools {padding:8px}
+ .installationWorkspace .installationExtraFilters {grid-template-columns:minmax(0,1fr)}
+ .premiumSolar .installationWorkspace .workflowJob {padding:12px}
+ .officeJobDigest>div:first-child {width:100%}
+ .installationWorkspace .jobDetails {grid-template-columns:minmax(0,1fr)}
+ .installationWorkspace .installerFilters button {padding:7px 5px;gap:3px;font-size:.8rem}
+ .installationWorkspace .installerToolbar {grid-template-columns:minmax(0,1fr)}
+ .installationWorkspace .workflowJob .workflowStatus {font-size:.74rem}
+ .installationWorkspace .workflowJob .jobSalePrice {white-space:normal;flex-wrap:wrap;gap:4px}
+ .installationWorkspace .workflowJob .jobSalePrice strong {white-space:normal}
+ .installationWorkspace .installerToolbar input[type=search] {width:100%}
+}
+@media(max-width:380px) {
+ .installationWorkspace .installerFilters button {flex-direction:column;justify-content:center}
+ .premiumSolar .installationWorkspace .workflowStats span {font-size:.7rem}
+ .premiumSolar .installationWorkspace .installationTools .statusTabs button {font-size:.78rem}
+ .installationWorkspace .installationSearch {padding-inline:7px}
+ .premiumSolar .installationWorkspace .installationFilterButton {padding-inline:7px;gap:4px}
+ .installationWorkspace .installationSearch input::placeholder {font-size:.78rem}
+}
+
+@media(min-width:900px) {
+ .installationWorkspace .installationTools {
+  grid-template-columns:minmax(0,1fr) minmax(350px,.8fr);
+  align-items:center;gap:8px 14px;
+ }
+ .installationWorkspace :is(.installationExtraFilters,.installationFilterNote) {grid-column:1/-1}
+ .installationWorkspace .officeJob:has(.officeJobContent[hidden]) {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;align-items:center;gap:20px;
+ }
+ .installationWorkspace .officeJob:has(.officeJobContent[hidden]) .officeJobActions {
+  flex-direction:column;align-items:stretch;text-align:center;
+  margin:0;padding:0;border-top:0;
+ }
+ .installationWorkspace .officeJobDigest {
+  margin:0;padding-inline-start:18px;border-inline-start:1px solid var(--install-line);
+ }
+ .officeJobDigest>div:first-child {width:100%}
+}
+body.premiumSolar .appContent .installationWorkspace .completionForm :is(.workflowCheck,.workflowCheck span,legend),
+body.premiumSolar .appContent .installationWorkspace .workflowField {
+ font-size:.93rem!important;line-height:1.65;color:#214759!important;font-weight:650;
+}
+body.premiumSolar .installationWorkspace .completionForm .workflowCheck {background:#f7fafb;border-color:#cfdfe5}
+body.premiumSolar .installationWorkspace .completionForm .workflowCheck:has(input:checked) {background:#e3f5ed;border-color:#8fcfb5}
+body.premiumSolar .appContent .installationWorkspace .completionForm .workflowCheck input {width:20px;height:20px}

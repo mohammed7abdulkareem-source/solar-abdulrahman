@@ -1,6 +1,6 @@
 /* PDF reference: Abdulrahman Solar Premium UI, 27 screens. */
-@font-face{font-family:"Solar Naskh";src:url('/fonts/noto-naskh-arabic-regular.woff') format('woff');size-adjust:108%;font-weight:100 500;font-style:normal;font-display:swap}
-@font-face{font-family:"Solar Naskh";src:url('/fonts/noto-naskh-arabic-bold.woff') format('woff');size-adjust:108%;font-weight:600 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Solar Naskh";src:url('/fonts/noto-naskh-arabic-regular.woff2') format('woff2');size-adjust:108%;font-weight:100 500;font-style:normal;font-display:swap}
+@font-face{font-family:"Solar Naskh";src:url('/fonts/noto-naskh-arabic-bold.woff2') format('woff2');size-adjust:108%;font-weight:600 900;font-style:normal;font-display:swap}
 @media screen{
  body.premiumSolar{--p-ink:#193747;--p-muted:#7e96a4;--p-line:#e0e8ee;--p-bg:#f3f6f8;--p-green:#068b79;--p-deep:#123e4b;--p-gold:#eec369;--solar-navy:#123e4b;--solar-blue:#078a78;--solar-teal:#078a78;--solar-ink:#193747;--solar-muted:#758e9e;--solar-line:#e0e8ee;--solar-bg:#f3f6f8;background:var(--p-bg);color:var(--p-ink);font-family:var(--p-font);line-height:1.7;font-size:13px}
  .premiumSolar :is(button,input,select,textarea){font-family:var(--p-font)}.premiumSolar button{transition:background .15s,border-color .15s,box-shadow .15s;box-shadow:none!important}.premiumSolar button:disabled{opacity:.48;cursor:not-allowed}.premiumSolar :is(button,a,input,textarea,select):focus-visible{outline:2px solid #42bca9!important;outline-offset:3px}.premiumSolar svg{vertical-align:middle;flex-shrink:0}
@@ -62,3 +62,4 @@
 @media screen{.premiumSolar .appContent .empty{border:1px solid #e0e8ee;border-radius:12px;background:#fff;box-shadow:none!important;color:#8ca3af;font-size:12px}.premiumSolar .reconcileForm>button:not([type=button]){background:#078a78;border:1px solid #078a78;color:#fff;border-radius:8px}.premiumSolar .adminRoleNote svg{margin-inline-end:6px;color:#4f9b83}}
 
 @media screen{.premiumSolar .materialsToggle{border-radius:8px;background:#f5f9fb!important;border-color:#e0e8ee!important;color:#5f8091!important;font-size:11px}.premiumSolar .autoCode{background:#f4faf7;box-shadow:none;border:1px solid #dfebe4;border-radius:10px}.premiumSolar .autoCode b{color:#307b66}.premiumSolar .movementEmpty svg{color:#7da99e}}
+body.premiumSolar .appContent .invoiceWorkspace .deskCatalogSearch>input[data-invoice-search] {padding-inline-start:36px!important}

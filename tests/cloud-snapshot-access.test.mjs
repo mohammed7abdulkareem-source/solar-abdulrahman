@@ -143,3 +143,31 @@ test('a former participant reads frozen sales alongside new ordinary receipts',a
  const result=await loadCloud({fresh:true});
  assert.deepEqual(result.tx.map(x=>[x.id,x.profit]).sort(),[[1,100],[2,200]]);
 });
+
+test('purchase scope omits unrelated company information even for administrators',()=>{
+ const admin=cloudSnapshotAccess(office({}, {is_admin:true}),'purchases');
+ assert.deepEqual(admin.transactionKinds,['purchase']);
+ assert.deepEqual(admin.itemKinds,['purchase']);
+ for(const field of ['brands','customers','staff','cashBalances','cashEntries','fxHistory'])assert.equal(admin[field],false,field);
+ const seller=cloudSnapshotAccess(office({sale:true}),'purchases');
+ for(const field of ['catalog','transactions','items','receiptContacts','suppliers','purchaseSupplierLookupOnly'])assert.ok(!seller[field],field);
+ assert.equal(cloudSnapshotAccess(office({purchase:true}),'purchases').purchaseSupplierLookupOnly,true);
+});
+
+test('concurrent purchase and sales reads stay separate for the same user',async t=>{
+ const profile=office({sale:true,purchase:true,suppliers:true});
+ const filters=[];
+ t.mock.method(supabase.auth,'getSession',async()=>({data:{session:{user:{id:profile.id}}}}));
+ t.mock.method(supabase,'from',table=>({
+  select(){return this},eq(){return this},single:async()=>({data:profile}),
+  in(column,values){filters.push([table,column,...values]);return this},order(){return this},range:async()=>({data:[]})
+ }));
+ t.mock.method(supabase,'rpc',async()=>({data:[]}));
+ const [purchases,all]=await Promise.all([loadCloud({scope:'purchases'}),loadCloud()]);
+ assert.equal(purchases.scope,'purchases');
+ assert.equal(all.scope,'full');
+ assert.deepEqual(filters.sort(),[
+  ['transactions','kind','purchase'],['transaction_items','receipt.kind','purchase'],
+  ['transactions','kind','sale','purchase'],['transaction_items','receipt.kind','sale','purchase']
+ ].sort());
+});

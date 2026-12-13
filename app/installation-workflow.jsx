@@ -9,7 +9,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import InstallationCalendar from './installation-calendar';
 import InstallerAgenda from './installation-agenda';
 import InstallationHandoff,{installationReviewer,installationStageLabel} from './installation-handoff';
-import {normalizeSearch} from './party-search-utils.mjs';
+import {installationSearch,dayLabel,emptyFilters,matchesInstallationFilters,queuePageSize,appointmentLabel} from './installation-queue.mjs';
 import {installationStages as stages,installationLocalDay,installationMatchesStatus,installationFlexibleTask,hasInstallationAppointment} from './installation-utils.mjs';
 import {saveRequest} from './save-request.mjs';
 import {unlockNotificationSound,playNotificationSound} from './notification-sound.mjs';
@@ -19,8 +19,10 @@ import {approvedExpenseValue,installationPaidExpense,installationExpenseDifferen
 import {installationCost} from './review-utils.mjs';
 import {receiptProfitFigures} from './profit-material-document.mjs';
 import './installation-financials.css';
+import './installation-workspace.css';
 const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
-const dateText=value=>value?new Date(value).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad',dateStyle:'short',timeStyle:'short'}):'';
+const dateFormat=new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',dateStyle:'short',timeStyle:'short'});
+const dateText=value=>value?dateFormat.format(new Date(value)):'';
 export default function InstallationWorkflow({profile,onChanged,selectedJob=null}){
  return <InstallationQueue key={[profile?.id,profile?.user_type,profile?.is_admin,profile?.permissions?.installations,profile?.permissions?.system].join('|')} profile={profile} onChanged={onChanged} selectedJob={selectedJob}/>;
 }
@@ -29,12 +31,13 @@ function InstallationQueue({profile,onChanged,selectedJob}){
  const engineer=profile?.user_type==='installer';
  useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(false),6500);return()=>clearTimeout(timer);},[toast]);
  const request=useRef({seq:0,controller:null}),actionBusy=useRef(false),resultsHeading=useRef(null);
- const [showCalendar,setShowCalendar]=useState(!selectedJob),[focusedId,setFocusedId]=useState(String(selectedJob?.id??''));
+ const [limit,setLimit]=useState(queuePageSize),[filters,setFilters]=useState(emptyFilters),[showFilters,setShowFilters]=useState(false);
+ const [showCalendar,setShowCalendar]=useState(false),[focusedId,setFocusedId]=useState(String(selectedJob?.id??''));
  const refresh=useCallback(async()=>{
   request.current.controller?.abort();const controller=new AbortController(),seq=++request.current.seq;request.current.controller=controller;const timer=setTimeout(()=>controller.abort(),12000);
   try{const {data,error}=await supabase.rpc('solar_installation_jobs').abortSignal(controller.signal);if(seq!==request.current.seq)return;if(error)throw error;setJobs(data||[]);return data||[];}finally{clearTimeout(timer);if(seq===request.current.seq)request.current.controller=null;}
  },[]);
- useEffect(()=>{if(selectedJob?.id){setFocusedId(String(selectedJob.id));setQuery('');setStatus('all');setShowCalendar(false);}},[selectedJob]);
+ useEffect(()=>{if(selectedJob?.id){setFocusedId(String(selectedJob.id));setFilters(emptyFilters);setShowFilters(false);setQuery('');setStatus('all');setShowCalendar(false);}},[selectedJob]);
  useEffect(()=>{let live=true;refresh().catch(()=>{if(live)setError('تعذر تحميل المهام. اضغط تحديث للمحاولة مجدداً.');}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;request.current.seq++;request.current.controller?.abort();};},[refresh]);
  async function change(job,action,payload={}){
   if(actionBusy.current)return false;actionBusy.current=true;setBusy(job.id);setError('');setMessage('');void unlockNotificationSound();
@@ -43,7 +46,7 @@ function InstallationQueue({profile,onChanged,selectedJob}){
    if(error)throw error;
    setMessage({start:'تم بدء التنصيب وتحديث المرحلة للجميع.',complete:'تم إرسال تقرير الوصل #'+receiptNumber(job)+' للمراجعة.',return_report:'أُعيد تقرير الوصل #'+receiptNumber(job)+' إلى '+(job.installerName||'مهندس التنصيب')+' للتصحيح.',close:'تم إغلاق الملف وتحديث المرحلة عند المهندس.',reopen:'تمت إعادة فتح الملف للمراجعة.',clear_expenses:'تم إلغاء المصاريف وإرجاع المدفوع إلى قاصة صاحبه وتحديث الربح.'}[action]);
    if(action==='close')setToast(true);
-   if(!engineer&&['return_report','close','reopen'].includes(action)){setFocusedId(String(job.id));setStatus('all');setQuery('');setShowCalendar(false);}
+   if(!engineer&&['return_report','close','reopen'].includes(action)){setFocusedId(String(job.id));setFilters(emptyFilters);setShowFilters(false);setStatus('all');setQuery('');setShowCalendar(false);}
    void playNotificationSound();
    const updated=await refresh().catch(()=>setError('تم حفظ الخطوة. تعذر تحديث القائمة؛ اضغط تحديث لرؤية آخر حالة.'));
    const submitted=action==='complete'&&updated?.find(row=>row.id===job.id&&row.installationStatus==='completed');
@@ -53,7 +56,7 @@ function InstallationQueue({profile,onChanged,selectedJob}){
   }catch(e){setError(['40001','PT409'].includes(e.code)?'تغيّرت حالة الملف. تم تحديث المهام؛ راجعها وأعد المحاولة.':e.message?.includes('لم يصل تأكيد')?'لم يصل تأكيد العملية. حدّث المهام للتحقق من المرحلة قبل إعادة المحاولة.':'تعذر تنفيذ العملية. حدّث المهام وتأكد من الصلاحية والمرحلة الحالية.');await refresh().catch(()=>{});return false;}
   finally{actionBusy.current=false;setBusy(null);}
  }
- useEffect(()=>{const update=()=>{if(document.visibilityState==='visible'&&!actionBusy.current&&!request.current.controller)refresh().catch(()=>{});};const timer=setInterval(update,5000);window.addEventListener('solar-notification',update);window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);return()=>{clearInterval(timer);window.removeEventListener('solar-notification',update);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update);};},[refresh]);
+ useEffect(()=>{const update=()=>{if(document.visibilityState==='visible'&&!actionBusy.current&&!request.current.controller)refresh().catch(()=>{});};const timer=setInterval(update,15000);window.addEventListener('solar-notification',update);window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);return()=>{clearInterval(timer);window.removeEventListener('solar-notification',update);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update);};},[refresh]);
  async function reload(){
   setLoading(true);setError('');
   try{await refresh();}catch{setError('تعذر التحديث. تحقق من الاتصال.');}finally{setLoading(false);}
@@ -63,36 +66,142 @@ function InstallationQueue({profile,onChanged,selectedJob}){
  const today=installationLocalDay(Date.now());
  const summaries=[['today','أعمال اليوم'],['in_progress','قيد التنفيذ'],['completed','بانتظار المراجعة'],['closed','مكتملة ومغلقة']].map(([key,label])=>({key,label,count:jobs.filter(j=>installationMatchesStatus(j,key,today)).length}));
  const resultsTitle=focusedId?'ملف التنصيب المحدد':summaries.find(s=>s.key===status)?.label||stages.find(([key])=>key===status)?.[1]||(status==='all'?'جميع التنصيبات':'التنصيبات المفتوحة');
- function selectSummary(key){setStatus(key);setQuery('');setFocusedId('');setShowCalendar(false);requestAnimationFrame(()=>{resultsHeading.current?.focus({preventScroll:true});resultsHeading.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});}
- const term=normalizeSearch(query);
- const visible=jobs.filter(j=>focusedId?String(j.id)===focusedId:installationMatchesStatus(j,status,today)&&(!term||normalizeSearch([j.party,j.customerPhone,j.customerAddress,j.installerName,j.responsibleName,j.creatorName,j.receiptNo,j.id].join(' ')).includes(term)));
- return <div className="workflow installationRefresh">
+ const filterCount=Object.values(filters).filter(Boolean).length;
+ const matchesSearch=installationSearch(query);
+ const visible=jobs.filter(job=>focusedId?String(job.id)===focusedId:
+  installationMatchesStatus(job,status,today)&&matchesSearch(job)&&matchesInstallationFilters(job,filters,today));
+ function scrollToResults(){
+  requestAnimationFrame(()=>{
+   resultsHeading.current?.focus({preventScroll:true});
+   resultsHeading.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
+ }
+ function selectSummary(key){
+  setStatus(key);setQuery('');setFocusedId('');setShowCalendar(false);
+  setFilters(emptyFilters);setShowFilters(false);setLimit(queuePageSize);scrollToResults();
+ }
+ function chooseJob(job){
+  setFocusedId(String(job.id));setShowCalendar(false);scrollToResults();
+ }
+ function updateFilters(patch){
+  setFilters(current=>({...current,...patch}));setFocusedId('');setLimit(queuePageSize);
+ }
+ return <div className="workflow installationRefresh installationWorkspace" dir="rtl">
   {toast&&createPortal(<div className="installationActionToast" role="status"><AppIcon name="check" size={22}/><div><b>تم الغلق</b><span>تم اعتماد المصاريف وإغلاق ملف التنصيب بنجاح.</span></div><button type="button" aria-label="إغلاق تنبيه الغلق" onClick={()=>setToast(false)}>×</button></div>,document.body)}
-  <div className="workflowHero"><div><small>متابعة التنفيذ خطوة بخطوة</small><h2>إدارة التنصيبات</h2><p>جدول مشترك ومراحل موحّدة مع مهندس التنصيب</p></div><span aria-hidden="true"><AppIcon name="tools" size={26}/></span></div>
-  <div className="workflowStats" role="group" aria-label="ملخص حالات التنصيب">{summaries.map(({key,label,count})=><button type="button" key={key} aria-pressed={status===key} disabled={loading} onClick={()=>selectSummary(key)}><b>{loading?'—':fmt(count)}</b><span>{label}</span></button>)}</div>
-  <button className="installationCalendarToggle" aria-expanded={showCalendar} onClick={()=>setShowCalendar(v=>!v)}><AppIcon name="calendar" size={19}/> جدول مواعيد المهندسين <span>{showCalendar?'إخفاء':'عرض الحجوزات'}</span></button>
-  {showCalendar&&<InstallationCalendar onOpenJob={j=>{setFocusedId(String(j.id));setQuery('');setStatus('all');setShowCalendar(false);}}/>}
-  <div className="workflowSearch"><input aria-label="بحث بالتنصيبات" value={query} onChange={e=>{setFocusedId('');setQuery(e.target.value);}} placeholder="رقم الوصل أو اسم الزبون أو المهندس…"/><button disabled={loading||busy!==null} onClick={reload}>تحديث</button></div>
-  <div className="statusTabs" aria-label="تصفية المهام">{[['open','المفتوحة'],...stages,['all','الكل']].map(([value,label])=><button key={value} aria-pressed={status===value} onClick={()=>{setFocusedId('');setStatus(value);}}>{label}</button>)}</div>
+  <header className="installationHeader">
+   <div><h2>إدارة التنصيبات</h2><p>{dayLabel(today)}</p></div>
+   <button type="button" aria-label="تحديث المهام" disabled={loading||busy!==null} onClick={reload}>
+    <AppIcon name="refresh" size={18}/>تحديث
+   </button>
+  </header>
+  <div className="workflowStats" role="group" aria-label="ملخص حالات التنصيب">
+   {summaries.map(({key,label,count})=><button type="button" key={key} data-stat={key} aria-pressed={!focusedId&&status===key} disabled={loading} onClick={()=>selectSummary(key)}>
+    <b>{loading?'—':fmt(count)}</b><span>{label}</span>
+   </button>)}
+  </div>
+  <button type="button" className="installationCalendarToggle" aria-expanded={showCalendar} onClick={()=>setShowCalendar(v=>!v)}>
+   <AppIcon name="calendar" size={19}/>جدول مواعيد المهندسين<span>{showCalendar?'إخفاء':'عرض'}</span><AppIcon name="chevron" size={16}/>
+  </button>
+  {showCalendar&&<InstallationCalendar onOpenJob={chooseJob}/>}
+  <section className="installationTools" aria-label="البحث وتصفية التنصيبات">
+   <div className="installationSearchBar">
+    <label className="installationSearch"><AppIcon name="search" size={18}/>
+     <input type="search" aria-label="بحث بالتنصيبات" value={query} onChange={e=>{setFocusedId('');setQuery(e.target.value);setLimit(queuePageSize);}} placeholder="الزبون أو الوصل أو الهاتف"/>
+    </label>
+    <button type="button" className="installationFilterButton" aria-expanded={showFilters} onClick={()=>setShowFilters(v=>!v)}>
+     <AppIcon name="filter" size={17}/>تصفية{filterCount>0&&<b>{filterCount}</b>}
+    </button>
+   </div>
+   <div className="statusTabs" role="group" aria-label="تصفية المهام">
+    {[['open','المفتوحة'],stages[0],['all','الكل']].map(([value,label])=><button type="button" key={value} aria-pressed={!focusedId&&status===value}
+     onClick={()=>{setFocusedId('');setStatus(value);setLimit(queuePageSize);}}>{label}</button>)}
+   </div>
+   {showFilters&&<InstallationFilters filters={filters} jobs={jobs} onChange={updateFilters}/>}
+   {filterCount>0&&<div className="installationFilterNote">
+    <span>التصفية مفعّلة على القائمة</span>
+    <button type="button" onClick={()=>updateFilters(emptyFilters)}>مسح التصفية</button>
+   </div>}
+  </section>
   {error&&<div className="workflowError" role="alert">{error}</div>}{message&&<div className="workflowSuccess" role="status">{message}</div>}
-  <div className="installationResultsHeading"><h3 ref={resultsHeading} tabIndex={-1}>{resultsTitle}</h3>{focusedId?<button type="button" className="installerControl" onClick={()=>selectSummary('open')}>العودة إلى القائمة</button>:<span aria-live="polite">{loading?'جاري التحميل…':visible.length+' ملف'}</span>}</div>
-  {loading?<div className="empty">جاري تحميل المهام…</div>:!visible.length?<div className="workflowEmpty"><span>✓</span><h3>لا توجد مهام ضمن هذا الاختيار</h3><p>يمكن إسناد مهمة من فاتورة بيع المنظومة.</p></div>:visible.map(job=><JobCard key={job.id} job={job} focused={String(job.id)===focusedId} busy={busy!==null} change={change}/>)}
+  <div className="installationResultsHeading">
+   <h3 ref={resultsHeading} tabIndex={-1}>{resultsTitle}</h3>
+   {focusedId?<button type="button" className="installerControl" onClick={()=>setFocusedId('')}>العودة إلى القائمة</button>:
+    <span aria-live="polite">{loading?'جاري التحميل…':fmt(visible.length)+' ملف'}</span>}
+  </div>
+  {loading&&!jobs.length?<div className="workflowEmpty" role="status">جاري تحميل المهام…</div>:
+   !visible.length?<div className="workflowEmpty">
+    <AppIcon name="search" size={24}/>
+    <h3>{focusedId?'الملف غير متاح':query||filterCount?'لا توجد ملفات مطابقة':'لا توجد مهام ضمن هذا الاختيار'}</h3>
+    {jobs.length>0&&<button className="installerControl" type="button" onClick={()=>selectSummary('all')}>عرض كل التنصيبات</button>}
+   </div>:<>
+    {visible.slice(0,limit).map(job=><JobCard key={job.id} job={job} focused={String(job.id)===focusedId}
+     single={visible.length===1} today={today} busy={busy!==null} change={change}/>)}
+    {visible.length>limit&&<button className="installationMore" type="button" onClick={()=>setLimit(n=>n+queuePageSize)}>
+     عرض المزيد · {fmt(limit)} من {fmt(visible.length)}
+    </button>}
+   </>}
  </div>;
 }
-function JobCard({job,busy,change,focused}){
+
+function InstallationFilters({filters,jobs,onChange}){
+ const engineers=new Map();
+ for(const job of jobs)if(job.installerId&&job.installerName)engineers.set(job.installerId,job.installerName);
+ return <div className="installationExtraFilters">
+  <label>المهندس<select value={filters.engineer} onChange={event=>onChange({engineer:event.target.value})}>
+   <option value="">كل المهندسين</option>
+   {Array.from(engineers,([id,name])=><option key={id} value={id}>{name}</option>)}
+   {filters.engineer&&filters.engineer!=='none'&&!engineers.has(filters.engineer)&&<option value={filters.engineer}>غير متاح</option>}
+   <option value="none">غير مسند</option>
+  </select></label>
+  <label>حالة المهمة<select value={filters.stage} onChange={event=>onChange({stage:event.target.value})}>
+   <option value="">كل الحالات</option>
+   <option value="ready">تم تجهيز المواد</option><option value="waiting">بانتظار المخزن</option>
+   <option value="returned">تقرير معاد للتصحيح</option><option value="overdue">موعد مرحّل</option>
+   <option value="upcoming">موعد قادم</option><option value="flexible">بدون موعد</option>
+  </select></label>
+  <label>تاريخ الموعد<input type="date" value={filters.day} onChange={event=>onChange({day:event.target.value})}/></label>
+ </div>;
+}
+
+function JobCard({job,busy,change,focused,single,today}){
+ const [expanded,setExpanded]=useState(null);
+ useEffect(()=>{if(focused)setExpanded(true);else if(single)setExpanded(current=>current??true);},[focused,single]);
+ const open=expanded??(single||focused);
+ const id='office-installation-'+job.id;
+ return <article className="workflowJob officeJob" data-job-id={job.id} data-job-status={job.installationStatus}>
+  <header>
+   <div><small>ملف #{receiptNumber(job)}</small><h3>{job.party||'عميل منظومة'}</h3></div>
+   <span className={'workflowStatus '+job.installationStatus}>{installationStageLabel(job)}</span>
+  </header>
+  {!open&&<div className="officeJobDigest">
+   <div><AppIcon name="calendar" size={16}/><bdi>{appointmentLabel(job,today)}</bdi></div>
+   <div><AppIcon name="tools" size={16}/>{job.installerName||'لم يُسند مهندس'}</div>
+   <div><AppIcon name="user" size={16}/>{job.responsibleName||job.creatorName||'المسؤول غير محدد'}</div>
+  </div>}
+  <div className="officeJobActions">
+   <WarehouseBadge status={job.warehouseStatus} compact/>
+   <button type="button" aria-expanded={open} aria-controls={id} onClick={()=>setExpanded(!open)}>
+    {open?'طيّ الملف':'عرض ملف التنصيب'}<AppIcon name="chevron" size={16}/>
+   </button>
+  </div>
+  <div id={id} hidden={!open} className="officeJobContent">
+   {(open||expanded!==null)&&<OfficeJobDetails job={job} busy={busy} change={change} focused={focused} today={today}/>}
+  </div>
+ </article>;
+}
+function OfficeJobDetails({job,busy,change,focused,today}){
  const report=job.installationReport||{};
- const flexible=installationFlexibleTask(job,installationLocalDay(Date.now())),carried=flexible&&hasInstallationAppointment(job);
+ const flexible=installationFlexibleTask(job,today),carried=flexible&&hasInstallationAppointment(job);
  const financials=installationFinancials(job);
  const canApprove=job.canManage&&job.canCloseFile&&job.warehouseStatus==='ready'&&job.installationStatus!=='closed';
- return <article className="workflowJob" data-job-id={job.id} data-job-status={job.installationStatus}>
-  <header><div><small>ملف #{receiptNumber(job)}</small><h3>{job.party||'عميل منظومة'}</h3>{job.warehouseName&&<small className="orderWarehouseLabel">{job.warehouseName}</small>}</div><span className={'workflowStatus '+job.installationStatus}>{installationStageLabel(job)}</span></header>
+ return <>
+  {job.warehouseName&&<small className="orderWarehouseLabel"><AppIcon name="warehouse" size={16}/>{job.warehouseName}</small>}
   {!financials&&job.sellingPrice!=null&&Number.isFinite(Number(job.sellingPrice))&&<div className="jobSalePrice"><span>سعر بيع المنظومة</span><strong><bdi>{fmt(job.sellingPrice)}</bdi> <small>د.ع</small></strong></div>}
   <InstallationHandoff job={job}/>
-  <WarehouseBadge status={job.warehouseStatus} compact/>
   {flexible&&<p className={'installationNoAppointment'+(carried?' carried':'')}>{carried?'مرحّل إلى أعمال اليوم · يُنفّذ حسب الوقت المتاح':'بدون موعد · ضمن أعمال كل يوم إلى أن يُنجز'}</p>}
   <div className="jobDetails"><div><small>{carried?'الموعد السابق':'موعد التنصيب'}</small><b>{hasInstallationAppointment(job)?job.installDate+' • '+job.installTime.slice(0,5):'بدون موعد محدد'}</b></div><div className="jobAddress"><small>العنوان</small><b>{job.customerAddress||'العنوان غير محدد'}</b></div></div>
   <div className="jobContact">{job.customerPhone?<PhoneActions phone={job.customerPhone} label={'بالزبون '+job.party}/>:<span>رقم الهاتف غير متوفر</span>}</div>
-  <details className="jobMaterials" open><summary>مواد التنصيب <span>{job.items?.length||0} مادة</span></summary>{job.items?.length?job.items.map((item,i)=><div key={item.id||i}><span>{item.name}{item.brand&&<small>{item.brand}</small>}</span><b>× {fmt(item.qty)}</b></div>):<p>لا توجد مواد مسجلة</p>}</details>
+  <details className="jobMaterials"><summary>مواد التنصيب <span>{job.items?.length||0} مادة</span></summary>{job.items?.length?job.items.map((item,i)=><div key={item.id||i}><span>{item.name}{item.brand&&<small>{item.brand}</small>}</span><b>× {fmt(item.qty)}</b></div>):<p>لا توجد مواد مسجلة</p>}</details>
   <div className="jobTimes">{job.installationStartedAt&&<span>بدء العمل: {dateText(job.installationStartedAt)}</span>}{job.installationCompletedAt&&<span>إرسال التقرير: {dateText(job.installationCompletedAt)}</span>}{job.installationClosedAt&&<span>إغلاق الملف: {dateText(job.installationClosedAt)}</span>}</div>
   {report.submittedAt&&<div className="jobReport"><h4>تقرير المهندس</h4><p>{report.notes}</p>{(report.expenses||[]).map((e,i)=><div key={i}><span>{e.description}</span><b>{fmt(e.amount)} د.ع</b></div>)}<div><span>المصاريف المرفوعة للمراجعة</span><b>{fmt(report.expenseTotal)} د.ع</b></div></div>}
   {financials&&<InstallationFinancials amounts={financials} closed={job.installationStatus==='closed'} expanded={focused||canApprove||job.installationStatus==='closed'}/>}
@@ -101,7 +210,7 @@ function JobCard({job,busy,change,focused}){
   {job.canManage&&job.canReturnReport&&<ReturnReport key={job.installationRevision} busy={busy} onSend={payload=>change(job,'return_report',payload)}/>}
   {job.canManage&&job.warehouseStatus!=='ready'&&job.installationStatus!=='closed'&&<p className="workflowNotice">بانتظار تجهيز المخزن. يظهر اعتماد المصاريف والغلق بعد التجهيز.</p>}
   {job.canManage&&job.installationStatus==='closed'&&<div className="jobFinancials">{job.installationExpenseNotes&&<p>{job.installationExpenseNotes}</p>}<button disabled={busy} onClick={()=>confirm('إعادة فتح الملف للمراجعة؟ فتح الملف لا يلغي المصاريف؛ يمكنك إلغاءها أو تعديلها بعد الفتح.')&&change(job,'reopen')}>إعادة فتح للمراجعة</button></div>}
- </article>;
+ </>;
 }
 function ReturnReport({busy,onSend}){
  const [notes,setNotes]=useState('');

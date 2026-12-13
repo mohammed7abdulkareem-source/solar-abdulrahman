@@ -1,0 +1,223 @@
+/* Scoped to the purchasing desk, including corrections opened from a supplier. */
+.purchaseWorkspace {
+ --purchase-ink:#103848;
+ --purchase-quiet:#516a78;
+ --purchase-jade:#08786b;
+ --purchase-line:#d8e5e8;
+ --purchase-pad:clamp(13px,2vw,20px);
+ font-variant-numeric:tabular-nums;
+}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .purchaseFormHeader {
+ display:flex;justify-content:space-between;align-items:center;flex-direction:row;flex-wrap:wrap;
+ padding:16px 20px!important;margin-bottom:14px;gap:8px 14px;
+ background:linear-gradient(117deg,#0d3547,#0c585b)!important;color:white;border:0;border-radius:16px;
+}
+.purchaseFormHeader>div,.purchaseBlockHead,.purchaseBlockHead h2,.purchaseDraftExport summary {
+ display:flex;align-items:center;gap:9px;min-width:0;
+}
+.purchaseFormMark {
+ display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;
+ background:#ffffff13;border:1px solid #ffffff2e;color:#f5d38c;
+}
+body.premiumSolar .appContent .invoiceWorkspace .purchaseFormHeader h1 {
+ margin:0;color:white!important;font-size:clamp(18px,2.5vw,22px)!important;line-height:1.5;
+}
+.purchaseFormDate {color:#daeeef;font-size:13px}
+.purchaseFormDate bdi {color:#f7d995;border-right:1px solid #ffffff40;padding-right:10px;font-weight:700}
+.premiumSolar .purchaseWorkspace .deskMain {gap:14px;grid-template-columns:minmax(0,1fr)}
+.purchaseWorkspace .purchaseBlock,.premiumSolar .purchaseWorkspace .deskBody,.premiumSolar .purchaseWorkspace .deskFooterFields {
+ border:1px solid var(--purchase-line);border-radius:16px;background:#fff;margin:0;
+ padding:var(--purchase-pad)!important;min-width:0;
+}
+.purchaseWorkspace .purchaseBlockHead {justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.premiumSolar .appContent .purchaseBlockHead h2 {font-size:16px!important;line-height:1.6;margin:0;color:var(--purchase-ink)}
+.purchaseBlockHead svg {color:var(--purchase-jade)}
+.purchaseBlockHead>span {font-size:12px;color:#0d625a;background:#eaf7f3;padding:4px 9px;border-radius:8px}
+.purchaseReceivingFields,.purchasePaymentFields {
+ display:grid;align-items:flex-start;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+.purchasePaymentFields.credit {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:1200px) {
+ .purchasePaymentFields.cash {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+body.premiumSolar .appContent .purchaseWorkspace .purchaseBlock :is(.deskField,.warehouseLocationField) {
+ display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:5px!important;margin:0;padding:0;
+ color:#395866!important;border:0;background:none;font-size:13px!important;line-height:1.6;font-weight:600!important;
+}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskLabel {
+ font-weight:600!important;font-size:13px!important;line-height:1.6;margin:0;
+}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace :is(.purchaseBlock,.deskFooterFields) :is(input:not([type=checkbox]),select,textarea) {
+ width:100%;min-width:0;min-height:46px!important;padding:9px 10px!important;color:var(--purchase-ink)!important;
+ border:1px solid #cddfe3!important;background:#fbfdfe!important;
+}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .purchaseBlock :is(select,input):disabled {
+ background:#f0f4f6!important;color:#486674!important;opacity:1;-webkit-text-fill-color:currentColor;
+}
+body.premiumSolar .appContent .purchaseWorkspace .purchaseBlock .credit .purchaseMode select:enabled {
+ background:#fff8ed!important;border-color:#e9d3a8!important;color:#80571b!important;
+}
+body.premiumSolar .appContent .purchaseWorkspace .purchaseBlock .cash .purchaseMode select:enabled {
+ background:#edf9f4!important;border-color:#b2dbce!important;color:#086d60!important;
+}
+.purchaseWorkspace .partySearchInput {display:flex;gap:6px;align-items:center}
+.purchaseWorkspace .partySearchInput button {flex:none;width:44px}
+.purchaseWorkspace .partySearchResults {z-index:40}
+.purchaseWorkspace .partySearchResults button {height:auto;text-align:start}
+.purchaseWorkspace .partySearchResults button b {overflow-wrap:anywhere;white-space:normal}
+body.premiumSolar .appContent .purchaseWorkspace .purchaseInboundChoice {
+ display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;
+ padding:10px 12px;margin-top:12px;border-radius:12px;background:#f1f7fc;border:1px solid #d9e7f0;color:#225777;
+}
+body.premiumSolar .appContent .purchaseWorkspace .purchaseInboundChoice.direct {color:#7e5011;background:#fff8ea;border-color:#eed6a4}
+.purchaseWorkspace .purchaseInboundChoice input {width:20px;height:20px;flex:none;margin:0;accent-color:var(--purchase-jade)}
+.purchaseWorkspace .purchaseInboundChoice b {font-size:14px;font-weight:700}
+body.premiumSolar .appContent .purchaseWorkspace .purchaseInboundChoice small,
+body.premiumSolar .appContent .purchaseWorkspace .purchaseOverdraftHint,
+body.premiumSolar .appContent .purchaseWorkspace .deskFooterFields small {
+ display:block;font-size:13px!important;line-height:1.65;color:var(--purchase-quiet)!important;
+}
+.purchaseWorkspace .purchaseOverdraftHint {margin-top:10px}
+.purchaseWorkspace .purchaseRateHint {margin:10px 0 0;color:#84531d;font-size:13px;line-height:1.6}
+.purchaseWorkspace .purchaseInboundStatus {margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#eaf7f4;color:#12665a}
+.purchaseWorkspace .purchaseCorrectionIntro {border-radius:14px;padding:13px}
+.purchaseWorkspace .purchaseCorrectionIntro h2 {font-size:16px}
+.purchaseWorkspace .purchaseCorrectionIntro p {margin:3px 0 0}
+.purchaseWorkspace .purchaseCorrectionIntro small {margin-top:4px}
+
+/* Material input, search results and invoice lines. */
+body.premiumSolar .appContent .purchaseWorkspace .deskCatalogSearch {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;position:relative;gap:8px;
+}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskCatalogSearch input[data-invoice-search] {
+ width:100%;padding:8px 32px 8px 8px!important;min-height:46px!important;min-width:0;
+ border:1px solid #cddfe3!important;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCatalogSearch>button {
+ min-height:46px!important;border:1px solid #c0ded8;background:#e9f7f2;color:#096a5c;white-space:nowrap;
+ padding:8px 10px;font-weight:700;font-size:13px!important;
+}
+.purchaseWorkspace .deskCatalogSearch>svg {pointer-events:none}
+.premiumSolar .purchaseWorkspace .deskCatalogList {max-height:min(43dvh,345px)!important}
+.premiumSolar .purchaseWorkspace .deskProduct {min-height:60px}
+body.premiumSolar .appContent .purchaseWorkspace .deskItems {border:none;background:transparent;width:100%;overflow:visible}
+body.premiumSolar .appContent .purchaseWorkspace .deskSectionTitle {background:transparent;border:none;padding:0;margin:0 0 10px}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskSectionTitle h2 {font-size:16px!important;color:var(--purchase-ink)}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskSectionTitle>span {color:var(--purchase-jade)!important;background:#ebf8f5;border-radius:8px;font-size:13px!important}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskEmpty {
+ min-height:106px!important;padding:12px!important;gap:4px;border:1px dashed #c5dbde;border-radius:12px;background:#f7fbfb;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskEmpty>span {color:var(--purchase-jade);background:none;width:auto;height:auto;border:none}
+body.premiumSolar .appContent .purchaseWorkspace .deskEmpty h3 {font-size:15px;margin:0}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable tr {scroll-margin-block:92px}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable .deskRemove {
+ min-width:44px;width:44px;height:44px;min-height:44px!important;padding:0!important;font-size:22px!important;
+ background:#fff6f5;color:#963d37;border:1px solid #f1d7d3;border-radius:11px;
+}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable .deskLineSum b {
+ white-space:normal;overflow-wrap:anywhere;direction:ltr;
+}
+body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable .deskLanded {
+ margin-top:4px;color:#086959!important;font-size:13px;
+}
+.premiumSolar .purchaseWorkspace .deskFooterFields {grid-template-columns:repeat(2,minmax(0,1fr))}
+.premiumSolar .purchaseWorkspace .deskFooterFields>.deskField {grid-column:auto}
+.premiumSolar .purchaseWorkspace .deskFooterFields textarea {min-height:90px!important}
+
+/* Keep all summary amounts visible, including conversion and payment. */
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout {
+ position:static;width:100%;padding:var(--purchase-pad);border-radius:16px;background:white;
+ border:1px solid var(--purchase-line);color:var(--purchase-ink);
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout>h2 {display:block;font-size:17px!important;color:var(--purchase-ink)!important;margin:0 0 14px}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskSummary {display:block!important}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskSummaryToggle {display:none}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskSummaryDetails {
+ display:grid!important;grid-template-columns:minmax(0,1fr);padding:0 0 14px;gap:9px;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskSummaryDetails>div {
+ display:flex;flex-direction:row;flex-wrap:wrap;padding:0;gap:2px 8px;justify-content:space-between;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskSummaryDetails span {color:var(--purchase-quiet)!important;font-size:13px!important}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskSummaryDetails b {color:var(--purchase-ink)!important;font-size:14px!important;overflow-wrap:anywhere}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskGrand {
+ display:flex!important;flex-direction:column;align-items:flex-start;gap:4px;border-radius:12px;
+ padding:14px!important;background:linear-gradient(115deg,#0c3948,#10695f)!important;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskGrand>span {color:#eaf6f3!important;font-size:14px}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskGrand strong {
+ font-size:clamp(21px,3vw,25px);line-height:1.4;color:white!important;max-width:100%;overflow-wrap:anywhere;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskGrand .deskBaseTotal {font-size:13px!important;color:#d9eeeb!important}
+body.premiumSolar .appContent .purchaseWorkspace .deskActions {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:14px;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskActions button {
+ display:flex;align-items:center;justify-content:center;min-height:44px!important;gap:6px;color:#225063;
+ background:#f3f7f9;border:1px solid var(--purchase-line);font-size:14px!important;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskActions .deskSave {
+ grid-column:1/-1;background:#07796d!important;border-color:#07796d!important;color:white!important;font-size:16px!important;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskActions .deskClear {
+ color:#933e36;border:0;background:none!important;
+}
+.purchaseWorkspace .purchaseDraftExport {border-top:1px solid var(--purchase-line);padding-top:8px;margin-top:8px}
+.purchaseWorkspace .purchaseDraftExport summary {justify-content:center;cursor:pointer;list-style:none;min-height:44px;font-weight:700;color:#0d615b}
+.purchaseWorkspace .purchaseDraftExport summary::-webkit-details-marker {display:none}
+.purchaseWorkspace .purchaseDraftExport[open] summary svg:last-child {transform:rotate(180deg)}
+.premiumSolar .purchaseWorkspace .deskCheckout .reportExportButtons {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .reportButton {
+ color:#204956!important;background:#f3f8fa!important;border:1px solid var(--purchase-line)!important;
+ padding:7px;min-height:44px!important;gap:5px;font-size:13px!important;
+}
+body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .reportExportStatus {font-size:13px;color:var(--purchase-quiet)}
+@media(min-width:1080px){
+ body.premiumSolar .appContent .purchaseWorkspace .deskForm {grid-template-columns:minmax(0,1fr) clamp(270px,25vw,320px)}
+}
+@media(min-width:1080px) and (min-height:880px){
+ body.premiumSolar .appContent .purchaseWorkspace .deskCheckout:not(:has(details[open])) {position:sticky;top:96px}
+}
+@media(max-width:1079px){
+ body.premiumSolar .appContent .purchaseWorkspace .deskForm {display:grid!important;grid-template-columns:minmax(0,1fr);gap:14px!important}
+ body.premiumSolar .appContent .purchaseWorkspace .deskCheckout .deskActions:has(.deskCancel) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:801px){
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable th:last-child {width:60px}
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable th:nth-child(3) {width:76px}
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable th:nth-child(4) {width:100px}
+}
+@media(max-width:800px){
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable tbody {display:grid!important;gap:10px}
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable tbody tr {
+  grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);padding:12px!important;
+  border:1px solid var(--purchase-line);border-radius:13px;background:#fbfdfe;
+ }
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable tr>.deskMaterial {padding:0 0 0 46px!important}
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable tr>.deskIndex {display:none!important}
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable tr>.deskLineSum {
+  grid-column:1/-1!important;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;
+  border-radius:9px!important;background:#e8f6ef!important;padding:8px 10px!important;
+ }
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable tr>.deskLineSum>b {
+  display:block;padding:0;border:0;background:none;min-height:0;font-size:16px;
+ }
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable tr>.deskLineSum>b::after {
+  content:' ' attr(data-unit);font-size:12px;
+ }
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .deskTable td[data-label]::before {font-size:13px}
+}
+@media(max-width:600px){
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .purchaseFormHeader {padding:12px 14px!important;gap:2px;flex-direction:column;align-items:flex-start}
+ .purchaseFormDate {margin-inline-start:47px}
+ .purchaseReceivingFields,.premiumSolar .purchaseWorkspace .deskFooterFields {grid-template-columns:minmax(0,1fr)}
+ .purchasePaymentFields.credit {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .purchasePaymentFields.credit .purchaseRate {grid-column:1/-1;grid-template-columns:auto minmax(0,1fr)!important;align-items:center!important;gap:10px!important}
+ .purchasePaymentFields.credit .purchaseRate input {text-align:center}
+}
+@media(max-width:375px) {
+ .purchaseWorkspace .purchasePaymentFields {gap:8px}
+ body.premiumSolar .appContent .invoiceWorkspace.purchaseWorkspace .purchaseBlock select {padding-inline:4px!important}
+ body.premiumSolar .appContent .purchaseWorkspace .deskCatalogSearch>button {padding-inline:7px}
+ .purchaseWorkspace .deskCatalogSearch>button svg {display:none}
+}

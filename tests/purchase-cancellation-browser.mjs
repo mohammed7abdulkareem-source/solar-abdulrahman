@@ -37,9 +37,10 @@ async function noOverflow(page,width){await page.setViewportSize({width,height:9
 const receipt=note=>JSON.parse(sql("select row_to_json(t)from transactions t where notes='"+note+"'"));
 async function request(page,invoice){
  await page.goto(base+'/?section=purchase');await page.locator('.deskHistory > summary').click();
- await page.getByLabel('بحث الفواتير السابقة').fill(String(invoice.receipt_no));
- const card=page.locator('.historyItem').filter({has:page.locator('summary').filter({hasText:'فاتورة شراء رقم '+invoice.receipt_no})});
- await card.getByRole('button',{name:'حذف',exact:true}).click();
+ await page.getByLabel('بحث المشتريات السابقة').fill(String(invoice.receipt_no));
+ const card=page.locator('[data-purchase-id="'+invoice.id+'"]');
+ await card.locator('.purchaseHubSummary').click();
+ await card.getByRole('button',{name:'حذف الوصل رقم '+invoice.receipt_no,exact:true}).click();
  await page.waitForFunction(()=>!document.querySelector('.saveInProgress'));
  const id=await (async()=>{for(let i=0;i<40;i++){const value=sql('select id from solar_private.receipt_delete_requests where invoice_id='+invoice.id+" and status='pending'");if(value)return value;await page.waitForTimeout(100);}throw Error('Purchase deletion request did not persist');})();return id;
 }

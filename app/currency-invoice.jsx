@@ -32,6 +32,82 @@ import {purchaseCorrectionMatches,purchaseCorrectionError,purchaseEditRate} from
 import PurchaseCorrectionReview from './purchase-correction-review';
 import './wholesale-invoice-pricing.css';
 import './sale-expenses.css';
+import './purchase-workspace.css';
+
+const purchaseDate=new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',day:'numeric',month:'long',year:'numeric'});
+function PurchaseHeader({date,editing,currency}){
+ return <header className="deskHeader purchaseFormHeader">
+  <div>
+   <span className="purchaseFormMark"><AppIcon name={editing?'edit':'truck'} size={24}/></span>
+   <h1>{editing?'تعديل فاتورة شراء':'فاتورة شراء جديدة'}{editing&&<> <bdi>#{receiptNumber(editing)}</bdi></>}</h1>
+  </div>
+  <div className="purchaseFormDate">
+   <time dateTime={date}>{purchaseDate.format(new Date(date))}</time><bdi>{currency}</bdi>
+  </div>
+ </header>;
+}
+
+function PurchaseDetails({inventory,change,primaryPurchase,directInbound,editing,inboundReceipt,
+ supplier,parties,chooseParty,meta,setMeta,settings,canEditRate,correction,accountCurrency,validation}){
+ const locked=field=>!!editing&&(!correction.data||correction.data.locks?.[field]);
+ const rateLocked=!canEditRate||locked('exchangeRate');
+ const setCurrency=currency=>setMeta(m=>({...m,currency,
+  exchangeRate:currency==='USD'&&(!m.exchangeRate||m.exchangeRate==='1')?String(settings?.rate||''):m.exchangeRate}));
+ return <>
+  <section className="purchaseBlock purchaseReceiving">
+   <div className="purchaseBlockHead">
+    <h2><AppIcon name="warehouse" size={19}/>المورد والاستلام</h2>
+    {supplier&&<span>حساب المورد · <bdi>{accountCurrency}</bdi></span>}
+   </div>
+   <div className="purchaseReceivingFields">
+    <InvoiceField label="المورد">
+     <fieldset className="purchaseCorrectionLockedField" disabled={locked('supplier')}>
+      <PartySearch supplier rows={parties} value={supplier?.name||''} onSelectRow={chooseParty}/>
+     </fieldset>
+    </InvoiceField>
+    <WarehouseField inventory={{...inventory,setWarehouse:id=>{change('directInbound',false);inventory.setWarehouse(id);}}}
+     disabled={!!editing} label="مخزن استلام المشتريات"/>
+   </div>
+   {primaryPurchase&&!editing&&<label className={'purchaseInboundChoice'+(directInbound?' direct':'')}>
+    <input type="checkbox" aria-label="دخول مباشر" checked={directInbound} onChange={e=>change('directInbound',e.target.checked)}/>
+    <span><b>دخول مباشر</b>
+     <small>{directInbound?'تدخل المواد فور الحفظ وتكون مسؤولية الاستلام عليك.':'تدخل المواد إلى الرصيد بعد تأكيد مسؤول المخزن الرئيسي.'}</small>
+    </span>
+   </label>}
+   {editing&&purchaseInboundText(inboundReceipt)&&<p className="purchaseInboundStatus" role="status">
+    <AppIcon name="warehouse" size={16}/>{purchaseInboundText(inboundReceipt)}
+   </p>}
+  </section>
+  <section className="purchaseBlock purchasePayment">
+   <div className="purchaseBlockHead"><h2><AppIcon name="wallet" size={19}/>الدفع والصرف</h2></div>
+   <div className={'purchasePaymentFields '+meta.mode}>
+    <InvoiceField label="طريقة الدفع" className="purchaseMode">
+     <select aria-label="طريقة الدفع" disabled={!!editing} value={meta.mode} onChange={e=>change('mode',e.target.value)}>
+      <option value="credit">آجل</option><option value="cash">نقدي</option>
+     </select>
+    </InvoiceField>
+    <InvoiceField label="عملة الفاتورة">
+     <select aria-label="عملة الشراء" disabled={locked('sourceCurrency')} value={meta.currency} onChange={e=>setCurrency(e.target.value)}>
+      <option value="IQD">دينار · IQD</option><option value="USD">دولار · USD</option>
+     </select>
+    </InvoiceField>
+    <InvoiceField label="سعر الدولار · د.ع" className="purchaseRate">
+     <MoneyInput aria-label="صرف فاتورة الشراء" value={meta.exchangeRate} disabled={rateLocked}
+      onChange={value=>change('exchangeRate',value)} placeholder="سعر الصرف المعتمد"/>
+    </InvoiceField>
+    {meta.mode==='cash'&&<InvoiceField label="الدفع من القاصة">
+     <select aria-label="عملة دفع الشراء" disabled={!!editing} value={meta.cashCurrency} onChange={e=>change('cashCurrency',e.target.value)}>
+      <option value="IQD">دينار · IQD</option><option value="USD">دولار · USD</option>
+     </select>
+    </InvoiceField>}
+   </div>
+   {validation&&settings&&<p role="status" className="purchaseRateHint">
+    {rateLocked?'راجع الإدارة لتثبيت سعر الصرف قبل الحفظ.':'أدخل سعر صرف دولار واحد بالدينار قبل الحفظ.'}
+   </p>}
+   {meta.mode==='cash'&&meta.cashCurrency==='IQD'&&<small className="purchaseOverdraftHint">قد يصبح رصيد القاصة سالباً بعد الشراء وتُضاف إليه المقبوضات اللاحقة.</small>}
+  </section>
+ </>;
+}
 
 const blank=kind=>({... (kind==='sale'?{expensesOnCustomer:true}:{}),directPreparation:false,party:'',currency:'IQD',exchangeRate:'',cashCurrency:'IQD',mode:'credit',notes:'',expenses:'',warranty:blankWarranty()});
 export default function CurrencyInvoice({contact,onChanged,kind,products:catalogProducts,parties:allParties,items:draftItems,setItems,search,setSearch,onSave,onUpdateInvoice,onEditSaved,history=[],renderHistory,initialInvoice,initialParty='',onCancel,canEditRate=false,a4,openA4,saveA4,shareA4}){
@@ -90,11 +166,12 @@ export default function CurrencyInvoice({contact,onChanged,kind,products:catalog
  const availableProducts=editing&&kind==='sale'?products.map(p=>({...p,qty:Number(p.qty)+(editing.items||[]).filter(i=>i.id===p.id).reduce((sum,i)=>sum+Number(i.qty),0)})):products;
  const fxMeta={...(kind==='sale'?{valuationRevision:inventory.valuationRevision,wholesalePricingRevision:wholesale.data?.revision,wholesaleFloorTokens:wholesaleFloorTokens(wholesale.data,items,editing?.items)}:{}),marketRate:Number(meta.exchangeRate),accountRevision:supplier?.currencyRevision||0,cashCurrency:meta.cashCurrency,partyId:supplier?.id};
  const draft={inboundReceipt,createdBy:editing?.createdBy||contact?.id,customerPhone:supplier?.phone||'',creatorName:editing?(editing.creatorName||'—'):(userDisplayName(contact)),creatorPhone:editing?editing.creatorPhone:contact?.phone,warehouseId:Number(inventory.warehouseId),warehouseName:editing?.warehouseName||inventory.warehouseName,warranty:warrantyPolicy(meta.warranty,items),id:editing?.id,receiptNo:editing?.receiptNo,kind,draft:true,party:meta.party,cash:meta.mode==='cash',date:editing?.date||new Date().toISOString(),...amounts,sourceCurrency:kind==='purchase'?meta.currency:'IQD',exchangeRate:rate,...fxMeta,accountCurrency,accountAmount:convertAmount(amounts.total,'IQD',accountCurrency,meta.exchangeRate||1),cashAmount:convertAmount(amounts.total,'IQD',meta.cashCurrency,meta.exchangeRate||1),notes:meta.notes};
+ const conversionPending=kind==='purchase'&&meta.currency==='USD'&&!!validation;
  const display=kind==='purchase'?purchaseDisplayTotal(draft):{currency:'IQD',value:amounts.total};
  const editCandidate=editing?{...editing,...meta,warehouseId:Number(inventory.warehouseId),warranty:warrantyPolicy(meta.warranty,items),...fxMeta,sourceCurrency:meta.currency,exchangeRate:rate,items,expenses:Number(meta.expenses||0)}:null;
  const correctionPayload=purchaseEditing?invoicePayload('purchase',editCandidate,items,editing):null;
  const correctionConfirmed=purchaseEditing&&purchaseCorrectionMatches(correctionReview,correctionPayload,correctionScope,correctionOriginalIds);
- const correctionLocks=purchaseEditing?correction.data?.locks:null;
+
  liveCorrection.current={scope:correctionScope,payload:correctionPayload,originalProductIds:correctionOriginalIds};
  const refreshCorrection=()=>{setCorrectionReview(null);setError('');if(correctionPayload)void correction.load(correctionPayload);};
  function document(priced=true){const d=kind==='purchase'?supplierDocument(draft):salesDocument({...draft,party_name:draft.party,created_at:draft.date,items:amounts.items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))},priced);return a4(d.title,d.body,d.total,editing?'تعديل فاتورة #'+receiptNumber(editing)+' — غير محفوظ':d.subtitle);}
@@ -131,22 +208,30 @@ export default function CurrencyInvoice({contact,onChanged,kind,products:catalog
   finally{saveLock.current=false;setSaving(false);}
  }
  if(kind==='sale'&&saved)return <><SavedSaleReceipt invoice={saved} profile={contact} onPrepared={data=>{setSaved(s=>({...s,...data}));if(onChanged)void Promise.resolve().then(onChanged).catch(()=>{});}} a4={a4} onNew={()=>{setSaved(null);setError('');window.scrollTo({top:0,behavior:'instant'});}}/>{renderHistory?.(beginEdit)}</>;
- return <><InvoiceShell kind={kind} title={kind==='purchase'?'فاتورة شراء':'فاتورة بيع جملة'} currency={kind==='purchase'?meta.currency:'IQD'} saving={saving||correction.loading} className={kind==='sale'?'saleWorkspace':''} editing={editing?{number:receiptNumber(editing),date:editing.date}:null}>
-  {purchaseEditing&&<><section className="purchaseCorrectionIntro"><span className="purchaseCorrectionIcon"><AppIcon name="edit" size={22}/></span><div><h2>تعديل وصل الشراء</h2><p>{newReceiptForIncrease?'تقدر تصحّح الوصل ومصاريفه. سجّل الكميات الإضافية بوصل دخول جديد إلى المخزن الرئيسي.':'تقدر تضيف مادة من البحث وتحدّد كميتها وسعرها، أو تعدّل مواد الوصل ومصاريفه.'}</p><small>يُصحّح سعر الكلفة وربح الكميات المتأثرة فقط. أسعار بيع الزبائن والتسديدات الفعلية لا تتغير.</small>{correction.data?.requiresCorrection&&<small>ارتبطت بالوصل حركات لاحقة؛ يبقى المورد والمخزن والعملات والصرف وطريقة الدفع كما سُجلت.</small>}</div></section>{correction.loading&&<p className="purchaseCorrectionLoading" role="status">جاري تحميل معاينة تعديل الشراء…</p>}{correction.error&&<div ref={correctionFailureRef} tabIndex={-1} className="purchaseCorrectionFailure" role="alert">{correction.error}<button type="button" onClick={refreshCorrection}>تحديث معاينة الشراء</button></div>}</>}
-  {kind==='purchase'&&<WarehouseField inventory={{...inventory,setWarehouse:id=>{change('directInbound',false);inventory.setWarehouse(id);}}} disabled={saving||!!editing} label="مخزن استلام المشتريات"/>}
-  {primaryPurchase&&!editing&&<label className="directPreparationChoice"><input type="checkbox" aria-label="دخول مباشر" checked={directInbound} disabled={saving} onChange={event=>change('directInbound',event.target.checked)}/><span><b>دخول مباشر</b><small>{directInbound?'تدخل المواد إلى الرصيد فور الحفظ وتكون مسؤولية الاستلام عليك.':'يُرسل الوصل إلى مسؤول المخزن الرئيسي، وتدخل المواد إلى الرصيد بعد تأكيد استلامها.'}</small></span></label>}
-  {purchaseEditing&&purchaseInboundText(inboundReceipt)&&<p className="purchaseInboundStatus" role="status"><AppIcon name="warehouse" size={16}/>{purchaseInboundText(inboundReceipt)}</p>}
-  <div className={'deskMeta '+(kind==='sale'?'deskSaleMeta':'')}><InvoiceField label={kind==='purchase'?'المورد':'العميل'}><fieldset className="purchaseCorrectionLockedField" disabled={purchaseEditing&&(!correction.data||correctionLocks?.supplier)}><PartySearch rows={parties} value={kind==='purchase'?supplier?.name||'':meta.party} selectedId={meta.saleCustomerId} onSelectRow={chooseParty}/></fieldset></InvoiceField><InvoiceField label="طريقة الدفع" className={'deskPaymentField '+meta.mode}><select aria-label="طريقة الدفع" disabled={!!editing&&kind!=='sale'} value={meta.mode} onChange={e=>change('mode',e.target.value)}><option value="credit">آجل</option><option value="cash">نقدي</option></select></InvoiceField>{kind==='purchase'?<InvoiceField label="عملة الفاتورة"><select aria-label="عملة الشراء" disabled={purchaseEditing&&(!correction.data||correctionLocks?.sourceCurrency)} value={meta.currency} onChange={e=>setMeta(m=>({...m,currency:e.target.value,exchangeRate:e.target.value==='USD'&&(!m.exchangeRate||m.exchangeRate==='1')?String(settings?.rate||''):m.exchangeRate}))}><option value="IQD">دينار · IQD</option><option value="USD">دولار · USD</option></select></InvoiceField>:<WarehouseField inventory={inventory} disabled={saving||!!editing} label="مخزن تجهيز الفاتورة"/>}</div>
+ return <><InvoiceShell kind={kind} title={kind==='purchase'?'فاتورة شراء':'فاتورة بيع جملة'} currency={kind==='purchase'?meta.currency:'IQD'} saving={saving||correction.loading} className={kind==='sale'?'saleWorkspace':'purchaseWorkspace'}
+  header={kind==='purchase'?<PurchaseHeader date={draft.date} editing={editing} currency={meta.currency}/>:null} editing={editing?{number:receiptNumber(editing),date:editing.date}:null}>
+  {purchaseEditing&&<><section className="purchaseCorrectionIntro"><span className="purchaseCorrectionIcon"><AppIcon name="edit" size={22}/></span><div><h2>مراجعة التعديل</h2><p>{newReceiptForIncrease?'سجّل الكميات الإضافية بوصل دخول جديد إلى المخزن الرئيسي.':'عدّل المواد أو الأسعار أو المصاريف، ثم راجع أثر التعديل قبل تأكيده.'}</p><small>يُصحّح سعر الكلفة وربح الكميات المتأثرة فقط. أسعار بيع الزبائن والتسديدات الفعلية لا تتغير.</small>{correction.data?.requiresCorrection&&<small>ارتبطت بالوصل حركات لاحقة؛ يبقى المورد والمخزن والعملات والصرف وطريقة الدفع كما سُجلت.</small>}</div></section>{correction.loading&&<p className="purchaseCorrectionLoading" role="status">جاري تحميل معاينة تعديل الشراء…</p>}{correction.error&&<div ref={correctionFailureRef} tabIndex={-1} className="purchaseCorrectionFailure" role="alert">{correction.error}<button type="button" onClick={refreshCorrection}>تحديث معاينة الشراء</button></div>}</>}
+  {kind==='purchase'?<PurchaseDetails inventory={inventory} change={change} primaryPurchase={primaryPurchase}
+   directInbound={directInbound} editing={editing} inboundReceipt={inboundReceipt}
+   supplier={supplier} parties={parties} chooseParty={chooseParty} meta={meta} setMeta={setMeta}
+   settings={settings} canEditRate={canEditRate} correction={correction} accountCurrency={accountCurrency} validation={validation}/>:
+   <div className="deskMeta deskSaleMeta">
+    <InvoiceField label="العميل"><fieldset className="purchaseCorrectionLockedField"><PartySearch rows={parties} value={meta.party} selectedId={meta.saleCustomerId} onSelectRow={chooseParty}/></fieldset></InvoiceField>
+    <InvoiceField label="طريقة الدفع" className={'deskPaymentField '+meta.mode}><select aria-label="طريقة الدفع" value={meta.mode} onChange={e=>change('mode',e.target.value)}><option value="credit">آجل</option><option value="cash">نقدي</option></select></InvoiceField>
+    <WarehouseField inventory={inventory} disabled={saving||!!editing} label="مخزن تجهيز الفاتورة"/>
+   </div>}
   {editing&&kind==='sale'&&<div className="salePaymentChange" role="status"><b>طريقة الدفع: {meta.mode==='cash'?'نقدي':'آجل'}</b>{editing.cash!==(meta.mode==='cash')?<><p>فرق قاصة صاحب الفاتورة عند الحفظ: <bdi>{money((meta.mode==='cash'?amounts.total:0)-(editing.cash?Number(editing.total):0))} د.ع</bdi></p><p>{meta.mode==='cash'?'النقدي يعني قبض كامل قيمة الفاتورة.':'الآجل ينقل قيمة الفاتورة إلى حساب الزبون ويعكس قبضها من القاصة.'} التسديدات المسجّلة بصورة مستقلة تبقى في الحساب؛ راجعها لتجنّب تكرار القبض.</p></>:<p>يمكنك تغيير طريقة الدفع، ويُحدَّث حساب الزبون وقاصة صاحب الفاتورة مع الحفظ.</p>}</div>}
-  {kind==='purchase'&&<section className="deskExchange"><InvoiceField label="الصرف المثبّت · د.ع لكل دولار"><MoneyInput aria-label="صرف فاتورة الشراء" value={meta.exchangeRate} disabled={!canEditRate||(purchaseEditing&&(!correction.data||correctionLocks?.exchangeRate))} onChange={value=>change('exchangeRate',value)} placeholder="سعر الصرف المعتمد"/><small>100 دولار = {money(Number(meta.exchangeRate)*100)} د.ع</small></InvoiceField><div><p>عملة حساب المورد: <b>{accountCurrency}</b> · <bdi>{money(draft.accountAmount,accountCurrency)} {currencyLabel(accountCurrency)}</bdi>. تُحفظ الكلفة بالدينار والصرف داخل الوصل.{!canEditRate&&' تغيير الصرف يحتاج صلاحية.'}</p>{meta.mode==='cash'&&<InvoiceField label="عملة الدفع من القاصة"><select aria-label="عملة دفع الشراء" disabled={!!editing} value={meta.cashCurrency} onChange={e=>change('cashCurrency',e.target.value)}><option value="IQD">دينار عراقي IQD</option><option value="USD">دولار أمريكي USD</option></select><small>يُخصم {money(draft.cashAmount,meta.cashCurrency)} {currencyLabel(meta.cashCurrency)}</small>{meta.cashCurrency==='IQD'&&<small className="purchaseOverdraftHint">يمكن أن يصبح رصيد القاصة سالبًا بعد الشراء؛ المقبوضات اللاحقة تضاف إليه تلقائيًا.</small>}</InvoiceField>}</div></section>}
   {kind==='sale'&&<section className={'wholesaleInvoicePolicy'+(wholesale.error?' error':wholesaleHistorical?' historical':'')} aria-label="سياسة أسعار بيع الجملة"><div><strong><AppIcon name="shield" size={18}/>{wholesale.error?'تعذر تأكيد أسعار بيع الجملة':!wholesale.data?'جاري تحميل أسعار بيع الجملة…':!wholesale.data.enabled?'الأسعار المقررة غير مفعّلة':!wholesaleAppliesToSubject(wholesale.data)?(editing?'صاحب الفاتورة غير مشمول بإلزام أسعار الجملة':'حسابك غير مشمول بإلزام أسعار الجملة'):!wholesalePolicyEnforced(wholesale.data)?'صلاحية البيع الحر مفعّلة لهذه الفاتورة':wholesaleHistorical?'الأسعار المحفوظة لهذه الفاتورة':'الحد الأدنى لبيع الجملة'}</strong><p>{wholesale.error||(!wholesale.data?'انتظر تحميل حالة الأسعار قبل الحفظ.':!wholesale.data.enabled?'أسعار المواد المحفوظة تبقى مرجعًا داخليًا، والتطبيق متوقف حاليًا.':!wholesaleAppliesToSubject(wholesale.data)?'تطبق الإدارة الحد الأدنى على حسابات محددة. هذه الفاتورة خارج الاختيار، ويمكن تحديد سعر البيع دون الالتزام بالسعر المقرر.':!wholesalePolicyEnforced(wholesale.data)?'يمكنك تحديد سعر البيع. صلاحية البيع الحر لا تغيّر السعر المقرر المحفوظ للجميع.':wholesaleHistorical?'تعديل البيانات دون تغيير المواد أو الكميات أو الأسعار يحافظ على اتفاق الفاتورة السابق. تغيير المواد أو الكميات أو الأسعار يطبق الحدود الحالية.':'للمواد المؤشّرة حد تحدده الإدارة. لباقي المواد حد يتحدّث مع الكلفة الحالية وسعر الصرف. تقدر تبيع بالحد أو أعلى منه.')}</p>{editing&&wholesale.data?.pricingSubjectName&&<small>سياسة حساب صاحب الفاتورة: {wholesale.data.pricingSubjectName}</small>}{wholesale.loading&&wholesale.data&&<small role="status">جاري تحديث الأسعار…</small>}</div><button type="button" disabled={wholesale.loading} onClick={()=>void wholesale.reload()}>تحديث الأسعار</button></section>}
-  <div className="deskBody"><InvoiceCatalog availableOnly={kind!=='purchase'} products={availableProducts} items={items} query={search} onQuery={setSearch} onAdd={p=>{if(!items.some(i=>i.id===p.id))setItems(current=>current.some(i=>i.id===p.id)?current:[{...p,qty:'',price:kind==='sale'&&wholesale.ready?wholesalePriceDefault(wholesale.data,p.id):'',useWholesaleFloor:kind==='sale'},...current]);}}/><InvoiceItems currency={kind==='purchase'?meta.currency:'IQD'} items={items} products={availableProducts} kind={kind} wholesalePricing={wholesaleRules} materialPriceError={wholesale.error} average={kind==='purchase'&&!editing?average:undefined} onEdit={(id,key,value,useFloor=false)=>setItems(items.map(i=>i.id===id?{...i,[key]:value,...(key==='price'?{useWholesaleFloor:useFloor}:{})}:i))} onRemove={id=>setItems(items.filter(i=>i.id!==id))} landed={landed}/></div>
+  <div className="deskBody"><InvoiceCatalog availableOnly={kind!=='purchase'} products={availableProducts} items={items} query={search} onQuery={setSearch} onAdd={p=>{if(!items.some(i=>i.id===p.id))setItems(current=>current.some(i=>i.id===p.id)?current:[{...p,qty:'',price:kind==='sale'&&wholesale.ready?wholesalePriceDefault(wholesale.data,p.id):'',useWholesaleFloor:kind==='sale'},...current]);}}/><InvoiceItems key={purchaseEditing?editing.id:'draft'} currency={kind==='purchase'?meta.currency:'IQD'} items={items} products={availableProducts} kind={kind} conversionPending={conversionPending} wholesalePricing={wholesaleRules} materialPriceError={wholesale.error} average={kind==='purchase'&&!editing?average:undefined} onEdit={(id,key,value,useFloor=false)=>setItems(items.map(i=>i.id===id?{...i,[key]:value,...(key==='price'?{useWholesaleFloor:useFloor}:{})}:i))} onRemove={id=>setItems(items.filter(i=>i.id!==id))} landed={landed}/></div>
   <div className="deskFooterFields"><InvoiceField label="المصاريف الإضافية · د.ع"><MoneyInput aria-label="المصاريف الإضافية" value={meta.expenses} onChange={value=>change('expenses',value)}/>{kind==='purchase'?<small>توزّع على المواد قبل احتساب متوسط كلفة المخزون.</small>:<div className={'saleExpenseChoice '+(meta.expensesOnCustomer?'customer':'internal')}><label><input type="checkbox" aria-label="المصاريف على حساب الزبون" aria-describedby={expenseHintId} checked={meta.expensesOnCustomer===true} disabled={saving} onChange={e=>change('expensesOnCustomer',e.target.checked)}/><span>المصاريف على حساب الزبون</span></label><p id={expenseHintId}>{meta.expensesOnCustomer?'تُضاف المصاريف إلى إجمالي الزبون، دون زيادة أو نقصان في ربح الفاتورة.':'لا تُضاف إلى حساب الزبون؛ تُخصم من ربح الفاتورة.'}</p></div>}</InvoiceField><InvoiceField label="ملاحظات الفاتورة"><textarea aria-label="ملاحظات الفاتورة" value={meta.notes} maxLength={4000} onChange={e=>change('notes',e.target.value)}/></InvoiceField></div>
   {kind==='sale'&&<WarrantyEditor value={meta.warranty} items={items} onChange={w=>change('warranty',w)}/>}
   {kind==='sale'&&!editing&&<label className="directPreparationChoice"><input type="checkbox" aria-label="تجهيز مباشر عند حفظ وصل الجملة" checked={meta.directPreparation} onChange={e=>change('directPreparation',e.target.checked)}/><span><b>تجهيز مباشر</b><small>احفظ الوصل بحالة «تم التجهيز» بعد تجهيز جميع مواده من {inventory.warehouseName||'المخزن المحدّد'}.</small></span></label>}
-  <InvoiceSummary entries={[...(kind==='sale'?[[items.some(i=>i.personalPriceBasis)?"كلفة المواد المعتمدة":"كلفة المواد حسب الصرف",hasHiddenSaleCost(items)?"—":money(items.reduce((n,i)=>n+Number(i.qty||0)*Number(i.cost||0),0))+' د.ع']]:[]),["عدد الأصناف",items.length],["مجموع الكميات",money(items.reduce((sum,i)=>sum+Number(i.qty||0),0))],["مجموع المواد",money(amounts.sourceSubtotal,meta.currency)+(kind==='purchase'&&meta.currency==='USD'?' $':' د.ع')],...(kind==='purchase'&&meta.currency==='USD'?[["المواد بالدينار",money(amounts.subtotal)+' د.ع']]:[]),...(kind==='sale'?[["مصاريف على الزبون",money(amounts.billedExpenses)+' د.ع'],["مصاريف تخصم من الربح",money(amounts.internalExpenses)+' د.ع'],["صافي ربح الفاتورة",hasHiddenSaleCost(items)?"يُحسب عند الحفظ":money(amounts.profit)+' د.ع']]:[["المصاريف",money(amounts.expenses)+' د.ع']])]} total={display.value} currency={display.currency} secondary={display.currency==='USD'?'كلفة المخزون بالدينار: '+money(amounts.total)+' د.ع':''}/>
+  <InvoiceSummary empty={conversionPending} entries={[...(kind==='sale'?[[items.some(i=>i.personalPriceBasis)?"كلفة المواد المعتمدة":"كلفة المواد حسب الصرف",hasHiddenSaleCost(items)?"—":money(items.reduce((n,i)=>n+Number(i.qty||0)*Number(i.cost||0),0))+' د.ع']]:[]),["عدد الأصناف",items.length],["مجموع الكميات",money(items.reduce((sum,i)=>sum+Number(i.qty||0),0))],["مجموع المواد",conversionPending?'—':money(amounts.sourceSubtotal,meta.currency)+(kind==='purchase'&&meta.currency==='USD'?' $':' د.ع')],...(kind==='purchase'&&meta.currency==='USD'?[["المواد بالدينار",conversionPending?'—':money(amounts.subtotal)+' د.ع']]:[]),...(kind==='sale'?[["مصاريف على الزبون",money(amounts.billedExpenses)+' د.ع'],["مصاريف تخصم من الربح",money(amounts.internalExpenses)+' د.ع'],["صافي ربح الفاتورة",hasHiddenSaleCost(items)?"يُحسب عند الحفظ":money(amounts.profit)+' د.ع']]:[["المصاريف",money(amounts.expenses)+' د.ع'],
+    ...(!validation&&supplier?[["بعملة حساب المورد",money(draft.accountAmount,accountCurrency)+' '+currencyLabel(accountCurrency)]]:[]),
+    ...(!validation&&meta.mode==='cash'?[["يُخصم من القاصة",money(draft.cashAmount,meta.cashCurrency)+' '+currencyLabel(meta.cashCurrency)]]:[])
+   ])]} total={display.value} currency={display.currency} secondary={conversionPending?'أدخل سعر الصرف لإكمال الحساب':display.currency==='USD'?'كلفة المخزون بالدينار: '+money(amounts.total)+' د.ع':''}/>
   {purchaseEditing&&<div ref={correctionRef}>{correctionConfirmed&&<PurchaseCorrectionReview review={correctionReview} original={editing} payload={correctionPayload}/>}</div>}
   {error&&<p ref={errorRef} tabIndex={-1} className="workflowError purchaseCorrectionInlineError" role="alert">{error}</p>}
-  <InvoiceActions saveDisabled={!inventory.ready||(kind==='sale'&&!wholesale.ready)||(purchaseEditing&&(!correction.ready||(correctionConfirmed&&!correctionReview.data.canApply)))} documentHtml={document()} documentName={'فاتورة-'+kind+(editing?'-'+receiptNumber(editing):'-مسودة')} documentEnabled={(kind!=='sale'||!!editing)&&inboundReceipt?.status!=='loading'} documentNotice={inboundReceipt?.status==='loading'?'جاري تحميل حالة استلام المخزن…':kind==='sale'&&!editing?'احفظ الفاتورة وأرسلها للمخزن لعرض نسخة الزبون الكاملة مع الحساب السابق وآخر تسديد.':''} saving={saving} onSave={save} saveLabel={purchaseEditing?(correctionConfirmed?'تأكيد تعديل الشراء':'معاينة تعديل الشراء'):editing?'حفظ التعديل':kind==='sale'?(meta.directPreparation?'حفظ وتجهيز مباشر':'حفظ وإرسال للمخزن'):'حفظ الوصل'} onCancel={editing?restore:undefined} onPreview={()=>openA4(document())} onPdf={()=>saveA4(document(),'فاتورة-'+kind)} onShare={()=>shareA4('فاتورة-'+kind,'الإجمالي: '+money(display.value,display.currency)+' '+currencyLabel(display.currency),document())} onClear={()=>{if(confirm('تفريغ مواد الفاتورة الحالية؟'))setItems([]);}}>{kind==='sale'&&editing&&<><button onClick={()=>openA4(document(false))}>معاينة نسخة المخزن</button><button onClick={()=>saveA4(document(false),'فاتورة-مخزنية')}>حفظ نسخة المخزن</button></>}</InvoiceActions>
+  <InvoiceActions saveDisabled={!inventory.ready||(kind==='sale'&&!wholesale.ready)||(purchaseEditing&&(!correction.ready||(correctionConfirmed&&!correctionReview.data.canApply)))} documentHtml={kind==='purchase'?document:document()} documentName={'فاتورة-'+kind+(editing?'-'+receiptNumber(editing):'-مسودة')} documentEnabled={!conversionPending&&(kind!=='sale'||!!editing)&&inboundReceipt?.status!=='loading'} documentNotice={conversionPending?'أدخل سعر الصرف لإعداد الفاتورة.':inboundReceipt?.status==='loading'?'جاري تحميل حالة استلام المخزن…':kind==='sale'&&!editing?'احفظ الفاتورة وأرسلها للمخزن لعرض نسخة الزبون الكاملة مع الحساب السابق وآخر تسديد.':''} saving={saving} onSave={save} saveLabel={purchaseEditing?(correctionConfirmed?'تأكيد تعديل الشراء':'معاينة تعديل الشراء'):editing?'حفظ التعديل':kind==='sale'?(meta.directPreparation?'حفظ وتجهيز مباشر':'حفظ وإرسال للمخزن'):'حفظ الوصل'} onCancel={editing?restore:undefined} onPreview={()=>openA4(document())} onPdf={()=>saveA4(document(),'فاتورة-'+kind)} onShare={()=>shareA4('فاتورة-'+kind,'الإجمالي: '+money(display.value,display.currency)+' '+currencyLabel(display.currency),document())} onClear={()=>{if(confirm('تفريغ مواد الفاتورة الحالية؟'))setItems([]);}}>{kind==='sale'&&editing&&<><button onClick={()=>openA4(document(false))}>معاينة نسخة المخزن</button><button onClick={()=>saveA4(document(false),'فاتورة-مخزنية')}>حفظ نسخة المخزن</button></>}</InvoiceActions>
  </InvoiceShell>{renderHistory?.(beginEdit)}</>;
 }

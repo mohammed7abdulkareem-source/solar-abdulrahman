@@ -19,11 +19,10 @@ async function openEdit(page) {
  await page.goto(base + '/?section=purchase');
  await page.waitForLoadState('networkidle');
  await page.locator('.deskHistory > summary').click();
- await page.getByLabel('بحث الفواتير السابقة').fill(String(purchase.receipt_no));
- const card = page.locator('.historyItem').filter({
-  has: page.locator('summary').filter({hasText: 'فاتورة شراء رقم ' + purchase.receipt_no})
- });
- await card.getByRole('button', {name: 'تعديل', exact: true}).click();
+ await page.getByLabel('بحث المشتريات السابقة').fill(String(purchase.receipt_no));
+ const card = page.locator('[data-purchase-id="' + purchase.id + '"]');
+ await card.locator('.purchaseHubSummary').click();
+ await card.getByRole('button', {name: 'تعديل الوصل رقم ' + purchase.receipt_no, exact: true}).click();
  await page.getByRole('button', {name: 'معاينة تعديل الشراء', exact: true}).waitFor();
 }
 

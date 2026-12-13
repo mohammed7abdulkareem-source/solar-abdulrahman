@@ -1,38 +1,176 @@
-.purchasesHub{width:100%;max-width:970px;margin-inline:auto;display:grid;gap:1rem;color:#193d49}
-.purchaseHubActions,.purchaseHubReceiptActions,.purchaseHubMeta{display:flex;gap:.65rem;flex-wrap:wrap}
-.purchasesHub button{font:inherit;cursor:pointer}
-.purchaseHubActions button,.purchaseHubReceiptActions>button,.purchaseHubMore,.purchaseHubRefresh{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:12px;min-height:44px;padding:.65rem 1rem;border:1px solid #cadbdd;background:#fff;color:#145e60;font-weight:700}
-.purchaseHubActions button{background:#086c68;border-color:#086c68;color:#fff}
-.purchaseHubActions .purchaseHubMaterial{background:#eaf5f2;border-color:#c6e1d9;color:#115c55}
-.purchaseHubArchive{background:#fff;padding:clamp(.8rem,2vw,1.5rem);border:1px solid #d7e3e8;border-radius:18px}
-.purchaseHubArchive>header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
-.purchaseHubArchive h2{font-size:1.2rem;color:#153d49;margin:0}
-.purchaseHubArchive header small,.purchaseHubSummary time,.purchaseHubIdentity>span,.purchaseHubItems small{display:block;color:#536e77;font-size:.83rem}
-.purchaseHubRefresh{width:44px;padding:0}
-.purchaseHubSearch{display:flex;align-items:center;gap:.55rem;padding:0 .8rem;border:1px solid #cfdee4;border-radius:12px;background:#f8fbfc;margin-bottom:.7rem}
-.purchaseHubSearch input{width:100%;border:0!important;min-height:44px;background:transparent!important;box-shadow:none!important;padding:.5rem 0;color:#193d49}
-.purchaseHubSearch:focus-within,.purchasesHub button:focus-visible{outline:2px solid #007e77;outline-offset:2px}
-.purchaseHubReceipt{border-bottom:1px solid #dde7eb}
-.purchaseHubSummary{width:100%;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto auto;gap:.75rem;padding:.9rem .25rem;background:transparent;border:0;color:inherit;text-align:start}
-.purchaseHubIdentity,.purchaseHubAmount{display:grid;gap:.2rem}
-.purchaseHubIdentity{overflow-wrap:anywhere}
-.purchaseHubAmount{text-align:end}
-.purchaseHubMark{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#e9f3f7;color:#246b81}
-.purchaseHubChevron{justify-self:end}
-.purchaseHubSummary[aria-expanded=true] .purchaseHubChevron{transform:rotate(180deg)}
-.purchaseHubDetails{padding:.75rem .4rem 1rem}
-.purchaseHubMeta{color:#496671;margin-bottom:.55rem}
-.purchaseHubMeta span{display:inline-flex;align-items:center;gap:.35rem}
-.purchaseHubItems{overflow-x:auto}
-.purchaseHubItems table{width:100%;border-collapse:collapse;font-size:.9rem}
-.purchaseHubItems td,.purchaseHubItems th{padding:.55rem .4rem;border-bottom:1px solid #e2ecee;text-align:start}
-.purchaseHubItems thead{background:#f0f6f7}
-.purchaseHubItems td bdi{white-space:nowrap}
-.purchaseHubReceiptActions{align-items:start;margin-top:.7rem}
-.purchaseHubReceiptActions .purchaseHubDelete{color:#93393b}
-.purchaseHubEmpty{padding:1.4rem .5rem;text-align:center;color:#536e77}
-.purchaseHubMore{display:flex;margin:1rem auto 0}
-@media(max-width:560px){.purchaseHubActions button{flex:1 1 135px}.purchaseHubSummary{gap:.45rem;font-size:.9rem}.purchaseHubMark{width:29px;height:34px}.purchaseHubReceiptActions{gap:.4rem}.purchaseHubIdentity>span,.purchaseHubSummary time{font-size:.76rem}.purchaseHubAmount{max-width:36vw;overflow-wrap:anywhere}}
+.purchasesHub {
+ --ph-ink:#0d3647;
+ --ph-sub:#486573;
+ --ph-green:#067260;
+ --ph-line:#d5e3e7;
+ width:100%;
+ max-width:960px;
+ min-width:0;
+ margin-inline:auto;
+ color:var(--ph-ink);
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:13px;
+ text-align:start;
+ font-variant-numeric:tabular-nums;
+}
+.purchasesHub :is(button,input,select) {font:inherit}
+.purchasesHub button {cursor:pointer;text-transform:none}
+.purchasesHub button:disabled {opacity:.6;cursor:wait}
+.purchasesHub svg {flex:none}
+.purchasesHub button:focus-visible,.purchasesHub select:focus-visible,.purchaseHubSearch:focus-within {outline:3px solid #178c80;outline-offset:2px}
+.purchasesHub :is(h2,h3,p,dl,dd,ol) {margin:0}
+.purchaseHubActions,.purchaseHubReceiptActions {display:flex;gap:10px;flex-wrap:wrap}
+.purchasesHub :is(.purchaseHubActions button,.purchaseHubReceiptActions>button,.purchaseHubMore,.purchaseHubRefresh,.purchaseHubFilter,.purchaseHubApplied button,.purchaseHubEmpty button) {
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:45px;min-width:0;
+ padding:8px 14px;border:1px solid var(--ph-line);border-radius:12px;background:white;box-shadow:none;color:var(--ph-green);
+ font-size:15px;line-height:1.5;font-weight:700;
+}
+.purchasesHub .purchaseHubActions button {flex:1 1 0;min-height:49px;font-size:16px;background:#07796d;color:white;border-color:#07796d}
+.purchasesHub .purchaseHubActions .purchaseHubMaterial {background:#fff;color:#14685e;border-color:#b7d7d1}
+.purchaseHubArchive {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.purchaseHubOverview {
+ padding:12px 18px 15px;border-radius:17px;background:linear-gradient(110deg,#0d3647,#105858);
+ color:white;box-shadow:0 5px 15px #12384a0d;
+}
+.purchaseHubOverview header,.purchaseHubTotals,.purchaseHubApplied,.purchaseHubItems header,.purchaseHubBreakdown>div {display:flex;align-items:center;gap:10px}
+.purchasesHub .purchaseHubOverview h2 {font-size:19px;line-height:1.5;color:white;font-weight:700}
+.purchaseHubCount {color:#ffdf9d;font-weight:600;font-size:14px}
+.purchasesHub .purchaseHubRefresh {margin-inline-start:auto;width:44px;flex:none;padding:0;border-radius:12px;color:white;background:#ffffff0f;border-color:#ffffff45}
+.purchaseHubTotals {border-top:1px solid #ffffff30;margin-top:9px;padding-top:10px;gap:0;align-items:flex-start}
+.purchaseHubTotals>div {flex:1;min-width:0;display:grid;gap:3px}
+.purchaseHubTotals>div+div {padding-inline-start:14px;border-inline-start:1px solid #ffffff30}
+.purchaseHubTotals>div:only-child {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.purchaseHubTotals>div>span {font-size:14px;color:#d3eae9}
+.purchaseHubTotals strong {font-size:clamp(17px,4.5vw,22px);line-height:1.4;color:white}
+.purchaseMoney {overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.purchaseMoney small {display:inline;font-weight:500;font-size:.78em;color:inherit}
+.purchaseHubTools,.purchaseHubSearch {display:flex;gap:9px;align-items:center;min-width:0}
+.purchaseHubSearch {flex:1;border-radius:12px;padding-inline:14px 8px;background:#fff;border:1px solid #c9dce2;color:var(--ph-sub)}
+body.premiumSolar .appContent .purchasesHub .purchaseHubTools .purchaseHubSearch input[type=search] {
+ flex:1;min-width:0;min-height:46px;width:100%;font-size:16px!important;color:var(--ph-ink);appearance:none;
+ padding:6px 0!important;border:none!important;background:transparent!important;outline:none!important;box-shadow:none!important;
+}
+.purchasesHub .purchaseHubFilter {min-height:48px;min-width:48px}
+.purchasesHub .purchaseHubFilter:is([aria-expanded=true],[data-active=true]) {color:white;background:var(--ph-green);border-color:var(--ph-green)}
+.purchaseHubOptions:not([hidden]) {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:14px;background:white;border:1px solid var(--ph-line);border-radius:14px}
+.purchaseHubOptions[hidden] {display:none!important}
+.purchaseHubOptions label {color:var(--ph-sub);min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:14px}
+.purchasesHub #purchase-options :is(input,select) {font-size:16px;min-height:44px;border:1px solid var(--ph-line);padding:6px!important;width:100%;min-width:0;max-width:100%;color:var(--ph-ink);background:#f6f9fa;border-radius:10px}
+.purchaseHubChoices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#e1ecef;border-radius:13px;padding:4px}
+.purchasesHub .purchaseHubChoices button {display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;background:transparent;border:0;border-radius:10px;min-height:44px;padding:6px;color:#385967;font-size:15px;font-weight:650;box-shadow:none}
+.purchaseHubChoices bdi {font-size:13px;font-weight:600}
+.purchasesHub .purchaseHubChoices button[aria-pressed=true] {background:white;color:var(--ph-green);box-shadow:0 2px 7px #193f4d15}
+.purchaseHubApplied {justify-content:space-between;min-height:44px;gap:8px;color:var(--ph-sub);font-size:14px;overflow-wrap:anywhere}
+.purchaseHubCriteria {display:flex;align-items:center;min-width:0;flex-wrap:wrap;gap:4px 10px}
+.purchaseHubCriteria bdi {white-space:nowrap}
+.purchasesHub .purchaseHubApplied button {background:transparent;flex:none;border:none;padding:5px;min-height:44px;font-size:14px}
+.purchasesHub .purchaseHubReceipt {background:white;min-width:0;border:1px solid var(--ph-line);border-radius:15px;box-shadow:0 2px 5px #103a4805}
+.purchaseHubReceipt:has(.purchaseHubSummary[aria-expanded=true]) {border-color:#7cb6ae;box-shadow:0 4px 16px #144c5410}
+.purchasesHub .purchaseHubSummary {
+ display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) minmax(0,auto) auto;
+ width:100%;padding:15px;gap:10px 13px;min-height:0;height:auto;background:none;border:none;box-shadow:none;
+ text-align:start;white-space:normal;color:inherit;line-height:1.55;border-radius:14px;
+}
+.purchaseHubMark {width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#e6f3f2;color:#116c66}
+.purchaseHubChevron {color:var(--ph-sub)}
+.purchaseHubSummary[aria-expanded=true] .purchaseHubChevron {transform:rotate(180deg)}
+.purchaseHubSummary[aria-expanded=true] .purchaseHubMark {color:white;background:#07796d}
+.purchaseHubIdentity,.purchaseHubAmount {min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.purchaseHubIdentity strong {font-size:16px;font-weight:700}
+.purchaseHubIdentity>span,.purchaseHubAmount time {font-size:14px;color:var(--ph-sub);font-weight:500}
+.purchaseHubIdentity>span {text-align:right}
+.purchaseHubAmount {text-align:end;max-width:32vw}
+.purchaseHubAmount strong {font-size:18px;font-weight:700}
+.purchaseHubMeta {display:flex;gap:7px;align-items:center;flex-wrap:wrap;grid-column:2/-1}
+.purchaseHubMeta>span {display:inline-flex;gap:5px;align-items:center;padding:3px 9px;border-radius:7px;font-size:13px;font-weight:600}
+.purchaseHubMeta .isCash {color:#08604f;background:#e4f6ef}
+.purchaseHubMeta .isCredit {color:#375489;background:#e8f0ff}
+.purchaseHubMeta .purchaseHubWarehouse {font-weight:500;padding:0;color:var(--ph-sub);overflow-wrap:anywhere}
+.purchaseStatus,.purchasesHub .purchaseInboundStatus {color:#315e7a;background:#edf5fa}
+.purchaseHubMeta .pending,.purchasesHub .purchaseInboundStatus.pending {color:#835412;background:#fff3d9}
+.purchaseHubMeta .accepted,.purchasesHub .purchaseInboundStatus.accepted {color:#106352;background:#e8f6f0}
+.purchaseHubMeta .cancelled,.purchasesHub .purchaseInboundStatus.cancelled,.purchasesHub .purchaseInboundStatus.unavailable {color:#934240;background:#fff0ef}
+.purchaseHubDetails {margin-inline:15px;padding:13px 0 15px;border-top:1px solid #e2ecee;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:15px;overflow-wrap:anywhere}
+.purchaseInboundStatus {display:flex;align-items:center;gap:8px;max-width:100%;margin:.5rem 0;color:#15594e;font-weight:600;overflow-wrap:anywhere}
+.purchaseInboundStatus svg {flex:none}
+.purchasesHub .purchaseInboundStatus {font-size:14px;font-weight:500;padding:9px 11px;line-height:1.7;border-radius:10px}
+.purchaseHubItems header,.purchaseHubBreakdown>div {justify-content:space-between;flex-wrap:wrap}
+.purchaseHubItems header {margin-bottom:8px}
+.purchasesHub .purchaseHubItems h3 {font-size:16px;color:var(--ph-ink)}
+.purchaseHubItems header>span {font-size:14px;color:var(--ph-sub)}
+.purchaseHubItems ol {list-style:none;padding:0;display:grid;gap:6px}
+.purchaseHubItems li {
+ display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,.5fr) repeat(2,minmax(0,1fr));gap:10px;align-items:center;
+ border:1px solid #dfe9ed;background:#f6f9fa;border-radius:11px;padding:11px;
+}
+.purchaseHubItems li>div:not(.purchaseHubProduct) {display:grid;gap:3px;font-weight:600}
+.purchaseHubItems li>div:not(.purchaseHubProduct)>span:first-child,.purchaseHubProduct small {color:var(--ph-sub);font-size:13px;font-weight:500}
+.purchaseHubQty bdi {text-align:right}
+.purchaseHubProduct {display:flex;align-items:center;gap:9px}
+.purchaseHubProduct span+span {display:grid;gap:2px;text-align:right;min-width:0}
+.purchaseHubIndex {font-size:13px;font-weight:700;display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:#dfedee;color:#175a61}
+.purchaseHubBreakdown {display:grid;gap:6px}
+.purchaseHubBreakdown:empty {display:none}
+.purchaseHubBreakdown dt,.purchaseHubNotes b {color:var(--ph-sub);font-size:14px}
+.purchaseHubBreakdown dd {text-align:end;font-weight:600}
+.purchaseHubTotal {background:#e4f5ef;text-align:start;color:#065f54;padding:10px 13px;border-radius:10px;font-size:17px}
+.purchaseHubTotal dt {color:inherit;font-weight:700}
+.purchaseHubNotes {display:grid;gap:3px;white-space:pre-wrap}
+.purchasesHub .purchaseHubReceiptActions>button {flex:1 1 0;padding:7px}
+.purchasesHub .purchaseHubReceiptActions .purchaseHubDelete {color:#a0393c;border-color:#efd2d1}
+.purchasesHub .purchaseHubReceiptActions .savedInvoiceExport {min-width:0;flex-basis:100%}
+body .purchasesHub .purchaseHubReceiptActions .savedInvoiceExport>button {width:100%;min-height:45px;font-size:15px!important;background:#0e625c!important;color:white!important;border:1px solid #0e625c!important;border-radius:11px;padding:9px}
+.purchaseHubEmpty {padding:24px 10px;color:var(--ph-sub);text-align:center}
+.purchaseHubEmpty button {display:block;margin:12px auto}
+.purchasesHub .purchaseHubMore {display:flex;justify-self:center;margin-block:4px}
+@media(min-width:730px) {
+ .purchaseHubActions {justify-content:flex-start}
+ .purchasesHub .purchaseHubActions button {flex:0 1 auto;padding-inline:24px}
+ .purchaseHubMeta {grid-row:1;grid-column:3;max-width:280px}
+ .purchaseHubAmount {grid-column:4;min-width:150px}
+ .purchaseHubChevron {grid-column:5}
+ .purchasesHub .purchaseHubSummary {grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr) auto auto}
+ .purchaseHubDetails {margin-inline:20px}
+}
+@media(max-width:780px) {
+ .purchaseHubOptions:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));padding:11px}
+ .purchaseHubOptions label:nth-child(3) {grid-column:1/-1}
+ .purchaseHubItems li {grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+ .purchaseHubItems li>div:nth-child(3),.purchaseHubItems li>div:nth-child(4) {border-top:1px solid var(--ph-line);padding-top:7px}
+ .purchaseHubItems li>div:nth-child(even) {text-align:end}
+}
+@media(max-width:560px) {
+ .purchasesHub {gap:10px}
+ .purchaseHubActions {gap:7px}
+ .purchasesHub .purchaseHubActions button {gap:5px;padding:8px 4px;font-size:14px}
+ .purchaseHubOverview {padding:10px 13px 12px}
+ .purchaseHubOverview header {gap:7px}
+ .purchasesHub .purchaseHubOverview h2 {font-size:17px}
+ .purchaseHubCount {font-size:13px}
+ .purchaseHubFilter span {display:none}
+ .purchaseHubActions svg {width:17px}
+ .purchasesHub .purchaseHubSummary {padding:12px;gap:9px;grid-template-columns:minmax(0,1fr) auto auto}
+ .purchaseHubIdentity strong {font-size:15px}
+ .purchaseHubIdentity>span,.purchaseHubAmount time {font-size:13px}
+ .purchaseHubAmount strong {font-size:16px}
+ .purchaseHubAmount {max-width:38vw}
+ .purchaseHubMark {display:none}
+ .purchaseHubMeta {grid-column:1/-1}
 
-.purchaseInboundStatus{display:flex;align-items:center;gap:.5rem;width:fit-content;max-width:100%;margin:.5rem 0;color:#15594e;font-weight:600;overflow-wrap:anywhere}
-.purchaseInboundStatus svg{flex:none}
+ .purchaseHubDetails {margin-inline:12px}
+ .purchaseHubReceiptActions {gap:8px}
+ .purchaseHubItems header {gap:6px}
+ .purchaseHubItems li {grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:7px}
+ .purchaseHubProduct {grid-column:1/-1}
+ .purchaseHubItems li .purchaseHubQty {grid-column:1/-1!important;display:flex!important;align-items:center;justify-content:space-between;border-top:1px solid var(--ph-line);padding-top:7px}
+ .purchasesHub #purchase-options input[type=date] {font-size:14px!important;direction:ltr;}
+}
+@media(max-width:360px) {
+ .purchasesHub .purchaseHubActions button {font-size:13px}
+ .purchaseHubActions svg {display:none}
+ .purchaseHubOptions label:nth-child(-n+2) {grid-column:1/-1}
+ .purchasesHub #purchase-options input[type=date] {font-size:16px!important;}
+ .purchaseHubOverview header {gap:6px}
+ .purchaseHubTotals strong {font-size:16px}
+}
