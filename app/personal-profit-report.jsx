@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import AppIcon from './app-icons';
 import {useProfitReportBalance} from './profit-report-data';
 import {ProfitPeriodFilters,profitDateRange} from './profit-report-controls';
+import ProfitCycle,{CycleMode} from './profit-cycle';
 import ProfitTrend from './profit-trend';
 import ProfitMovement from './profit-movement';
 import ReportActions from './report-actions';
@@ -28,7 +29,7 @@ function PersonalReportDetails({balance,ownerName,type,a4,onTransferInvoice}) {
    <summary><span>حركات أرباح الفترة</span><small>{rows.length} حركة</small></summary>
    {expanded&&<div className="personalProfitEntries">
     {rows.length?rows.slice(-limit).reverse().map(row=><div key={row.key}>
-     <ProfitMovement row={row} ownerId={ownerId} a4={a4} meta={'أثر الحركة '+money(row.value)+' د.ع · غير المسوّى '+money(row.available)+' د.ع'}/>
+     <ProfitMovement amountMode="earned" row={row} ownerId={ownerId} a4={a4} meta={'أثر الحركة '+money(row.value)+' د.ع · غير المسوّى '+money(row.available)+' د.ع'}/>
      {row.kind==='system'&&!row.deleted&&Number(row.settled)===0&&onTransferInvoice&&<button type="button" className="personalHandoffLink" onClick={()=>onTransferInvoice(row.key.startsWith('tx:')?row.key.slice(3):row.key)}><AppIcon name="exchange" size={15}/>تحويل ربح هذه المنظومة</button>}
     </div>)
      :<p>لا توجد حركات أرباح ضمن الفترة.</p>}
@@ -48,6 +49,7 @@ export default function PersonalProfitReport({profile,tx,a4,onTransferInvoice}) 
  const today=dateKey(new Date());
  const [period,setPeriod]=useState(()=>profitDateRange('month',today));
  const [preset,setPreset]=useState('month');
+ const [cycle,setCycle]=useState(true);
  const [type,setType]=useState('all');
  const [refresh,setRefresh]=useState(0);
  useEffect(()=>{
@@ -55,16 +57,17 @@ export default function PersonalProfitReport({profile,tx,a4,onTransferInvoice}) 
   window.addEventListener('solar-profit-handoff-change',refreshTransfers);
   return ()=>window.removeEventListener('solar-profit-handoff-change',refreshTransfers);
  },[]);
- const {balance,loading,error}=useProfitReportBalance({profile,owner:profile.id,...period,type,tx,refresh,enabled:!profile.is_admin});
+ const {balance,loading,error}=useProfitReportBalance({profile,owner:profile.id,...(cycle?{from:'',to:'',type:'all'}:{...period,type}),tx,refresh,enabled:!profile.is_admin});
  function choosePeriod(next,range) {setPreset(next);setPeriod(range);}
  const ownerName=userDisplayName(profile);
  return <section className="personalProfitReport" dir="rtl" aria-label="تقرير أرباحي">
   <header className="personalProfitHead"><div><h1>أرباحي</h1><span>{ownerName}</span></div>
    <button className="uiButton" type="button" onClick={()=>setRefresh(n=>n+1)} aria-label="تحديث كشف أرباحي"><AppIcon name="refresh" size={16}/> تحديث</button></header>
-  <ProfitPeriodFilters today={today} period={period} preset={preset} type={type} onPeriod={choosePeriod} onType={setType}/>
+  <CycleMode active={cycle} onChange={setCycle}/>
+  {!cycle&&<ProfitPeriodFilters today={today} period={period} preset={preset} type={type} onPeriod={choosePeriod} onType={setType}/>}
   {error?<p className="accountAlert error" role="alert">{error} <button type="button" className="uiButton" onClick={()=>setRefresh(n=>n+1)}>إعادة المحاولة</button></p>
    :loading?<p className="personalProfitStatus" role="status">جاري تحميل أرباحك…</p>
-   :balance&&<>
+   :balance&&cycle?<ProfitCycle balance={balance} ownerName={ownerName} a4={a4} onTransferInvoice={onTransferInvoice}/>:balance&&<>
     <div className="personalProfitSummary">
      <article><h2>ربحي المعتمد للفترة</h2><Amount value={balance.period.earned} id="personal-period-earned"/><p>ربح حركات الفترة قبل التسوية</p></article>
      <article><h2>رصيدي الحالي</h2><Amount value={balance.remaining} id="personal-current-balance"/><p>جميع الفترات بعد التوزيعات والتسويات</p></article>

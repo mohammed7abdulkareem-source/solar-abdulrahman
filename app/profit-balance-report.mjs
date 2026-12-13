@@ -1,5 +1,6 @@
 import {money,dateKey,escapeHtml as e} from './supplier-utils.mjs';
 import {saleExpensesOnCustomer} from './currency-utils.mjs';
+import {companyProfitSplit} from './profit-insights.mjs';
 
 export const companySaleExpenses=rows=>rows.reduce((sum,row)=>sum+(row.kind==='sale'&&!saleExpensesOnCustomer(row)?Number(row.expenses||0):0),0);
 
@@ -37,9 +38,34 @@ function metricCards(metrics){
 function reportHeading(title){
  return '<h3 class="reportSectionTitle">'+title+'</h3>';
 }
-function reportTable(headers,widths,lines,empty){
- return '<table data-pdf-paginate><colgroup>'+widths.map(width=>'<col style="width:'+width+'%">').join('')+'</colgroup><thead><tr>'+headers.map(label=>'<th>'+label+'</th>').join('')+'</tr></thead><tbody>'+
-  (lines.length?lines.map(cells=>'<tr>'+cells.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" class="reportEmpty">'+empty+'</td></tr>')+'</tbody></table>';
+function reportTable(headers,widths,lines,empty,footer){
+ const row=cells=>'<tr>'+cells.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>';
+ return '<table data-pdf-paginate'+(footer?' data-pdf-keep-footer-with-row':'')+'><colgroup>'+widths.map(width=>'<col style="width:'+width+'%">').join('')+'</colgroup><thead><tr>'+headers.map(label=>'<th>'+label+'</th>').join('')+'</tr></thead><tbody>'+
+  (lines.length?lines.map(row).join(''):'<tr><td colspan="'+headers.length+'" class="reportEmpty">'+empty+'</td></tr>')+'</tbody>'+
+  (footer?'<tfoot>'+row(footer.map(value=>'<strong>'+value+'</strong>'))+'</tfoot>':'')+'</table>';
+}
+
+// Both print paths reconcile to the posted company total. The customer margin
+// is already net of any invoice-level expenses in the beneficiary's ledger.
+function splitSummary(split){
+ const values=row=>[amount(row.internal),amount(row.customer),amount(row.invoices),amount(row.other),amount(row.net)];
+ const users=split.users.map(user=>['<b>'+e(user.name)+'</b><br><small>'+e(user.count)+' فاتورة</small>',...values(user)]);
+ return reportHeading('كيف تكوّن ربح الشركة؟')+
+  metricCards([['ضمن الشركة',split.internal],['ضمن الزبون',split.customer],['مجموع ربح الفواتير',split.invoices]])+
+  '<div class="reportCurrentBalance"><strong>صافي ربح الشركة &nbsp; '+amount(split.net)+' د.ع</strong>'+
+  '<p>يشمل أثر المصاريف والأرباح الخارجية وفرق الصرف بمقدار '+amount(split.other)+' د.ع.</p></div>'+
+  '<p>ربح الشركة من المواد يساوي السعر المقرّر للمستخدم مطروحًا منه كلفة الشركة. ربح البيع للزبون يُحسب بعد خصم السعر المقرّر ومصاريف الفاتورة التي تتحمّلها الشركة.</p>'+
+  reportHeading('تفصيل الربح حسب المستخدم · بالدينار العراقي')+
+  reportTable(['المستخدم','ضمن الشركة','ضمن الزبون','ربح الفواتير','أثر الحركات','صافي الربح'],[20,16,16,16,16,16],
+   users,'لا توجد حركات ضمن هذه الفترة.',users.length?['المجموع',...values(split)]:null);
+}
+export function profitSplitDocument(balance){
+ if(balance?.ownerId!=='all'||!Object.hasOwn(saleLabels,balance.type))return '';
+ const split=companyProfitSplit(balance);
+ if(!split)return '';
+ return '<div class="meta"><div>فترة التقرير &nbsp; <b>'+periodLabel(balance.from,balance.to)+'</b></div>'+
+  '<div>'+saleLabels[balance.type]+' · '+e(split.count)+' فاتورة</div></div>'+
+  splitSummary(split)+saleFilterNote(balance.type);
 }
 function receiptNumber(row){
  return row.receiptNo!=null?'<br><small>وصل #'+e(row.receiptNo)+'</small>':'';
@@ -77,11 +103,12 @@ export function profitBalanceReport({balance,ownerName,from,to,rows=[],expenses,
  const billedKeys=new Set(rows.map(row=>row.key??'tx:'+row.id));
  const movementRows=(balance.rows||[]).filter(row=>row.deleted||!billedKeys.has(row.key));
  const groups=profitSalesBreakdown(rows).filter(group=>reportType==='all'||group.kind===reportType);
+ const split=balance.ownerId==='all'?companyProfitSplit(balance):null;
  const breakdown=groups.map(group=>'<div class="reportMetric"><span>'+group.label+' · '+group.count+' فاتورة</span>'+
   '<strong>ربح المبيعات '+amount(group.profit)+' د.ع</strong>'+
   '<div>المبيعات '+amount(group.sales)+' د.ع</div><div>الكلفة '+amount(group.cost)+' د.ع</div>'+
   '<div>هامش الربح '+(group.marginPercent==null?'—':amount(group.marginPercent)+'%')+'</div></div>').join('');
- const metrics=balance.comparison&&personal?
+ const metrics=split?[]:balance.comparison&&personal?
   [['الربح على كلفة الشركة',balance.comparison.companyEarned],['ربح المستخدم المعتمد للتقسيم',balance.comparison.personalEarned]]:
   [['ربح الفترة قبل التسويات',balance.period.earned]];
  if(personal&&balance.period.adjustments)metrics.push(['أثر التسويات الخارجية على الرصيد',balance.period.adjustments]);
@@ -92,7 +119,8 @@ export function profitBalanceReport({balance,ownerName,from,to,rows=[],expenses,
  ]);
  const billedExpenses=companySaleExpenses(rows);
  return '<div class="meta"><div>نطاق التقرير: '+scopeTitle+'</div><div>المستخدم: '+e(ownerName)+'</div><div>فترة العمليات: '+periodLabel(reportFrom,reportTo)+'</div><div>المبيعات: '+saleLabels[reportType]+'</div></div>'+
-  reportHeading(periodTitle+' · د.ع')+metricCards(metrics)+saleFilterNote(reportType)+
+  (split?splitSummary(split):'')+saleFilterNote(reportType)+
+  reportHeading((split?'تسوية أرباح الفترة':periodTitle)+' · د.ع')+metricCards(metrics)+
   reportHeading('الرصيد الحالي · جميع الفترات')+
   '<div class="reportCurrentBalance"><strong>الأرباح المتبقية بعد التسوية: '+amount(balance.remaining)+' د.ع</strong><p>'+
   (personal?'رصيد هذا المستخدم لجميع الفترات بعد توزيعات الأرباح والتسويات الخارجية.':'إجمالي أرباح الشركة المتبقية لجميع الفترات بعد التوزيعات المعتمدة.')+'</p></div>'+

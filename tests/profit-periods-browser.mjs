@@ -4,7 +4,7 @@ process.env.SOLAR_FIXTURE_DB ||= 'solar_v4144_profit_browser';
 process.env.SOLAR_FIXTURE_API ||= 'http://127.0.0.1:3542';
 process.env.SOLAR_APP_URL ||= 'http://127.0.0.1:3508';
 const {createHarness,db,ids,rpc,fingerprint}=await import('./version4-browser-support.mjs');
-assert.equal(db,'solar_v4144_profit_browser');
+assert.ok(['solar_v4144_profit_browser','solar_v4150_profit_browser'].includes(db));
 const day='2025-12-01';
 const filters={date_from:day,date_to:day,sale_type:'all'};
 const readBalance=(who,ownerId,from='',to='')=>rpc(who,'solar_profit_workspace',{action:'balance',payload:{ownerId,from,to,type:'all'}});
@@ -16,6 +16,18 @@ async function expectAmount(page,testId,expected){
   const amount=document.querySelector('[data-testid="'+testId+'"] bdi')?.textContent;
   return amount!=null && Number(amount.replaceAll(',',''))===expected;
  },{testId,expected});
+}
+async function quickReport(page,ctx,region,label){
+ const [preview]=await Promise.all([ctx.waitForEvent('page'),button(region,'معاينة وحفظ PDF').click()]);
+ await preview.locator('#pdfPrint:not([disabled])').waitFor({timeout:60000});
+ assert.ok(await preview.locator('.pdfPage img').count());
+ await preview.evaluate(()=>{window.print=()=>{window.__verifiedPrint=true;};});
+ await preview.locator('#pdfPrint').click();
+ assert.equal(await preview.evaluate(()=>window.__verifiedPrint),true);
+ const [file]=await Promise.all([preview.waitForEvent('download'),preview.locator('#pdfDownload').click()]);
+ await file.saveAs(h.dir+'/'+label+'.pdf');
+ await preview.close();
+ return visibleText(await page.evaluate(()=>window.__documentHtmls.at(-1)));
 }
 async function setPeriod(page,from,to){
  await button(page,'فترة مخصصة').click();
@@ -65,6 +77,12 @@ try{
  await view(page,'company-all-time').click();
  await expectAmount(page,'profit-period-earned',6100);
  await expectAmount(page,'profit-current-balance',5100);
+ await expectAmount(page,'margin-internal',800);
+ await expectAmount(page,'margin-customer',4700);
+ await expectAmount(page,'margin-invoices',5500);
+ await expectAmount(page,'margin-other',600);
+ const splitDoc=await quickReport(page,ctx,page.locator('.marginPaper'),'company-split');
+ for(const text of ['ضمن الشركة','ضمن الزبون','800','4700','5500','6100'])assert.ok(splitDoc.includes(text),text);
  await h.layout(page,'company-lifetime',view(page,'company-all-time'));
  await button(page,'تصدير التقرير').click();
  const lifetime=visibleText(await h.report(page,ctx,page.locator('.companyProfit .reportExport').first(),'company-lifetime-report'));
@@ -90,6 +108,7 @@ try{
  await saleType.selectOption('all');
  await expectAmount(page,'profit-period-earned',5100);
  await view(page,'user-period').click();
+ await button(page,'حسب الفترة').click();
  const a=page.locator('[data-profit-user="'+ids.owner+'"]'),b=page.locator('[data-profit-user="'+ids.foreign+'"]');
  await a.waitFor();
  assert.match(await a.innerText(),/3,200/);
@@ -117,7 +136,22 @@ try{
  const approved=detail.locator('section').filter({has:page.getByRole('heading',{name:'الحصص المعتمدة خلال الفترة'})}).last();
  for(const value of ['250','750'])assert.ok((await approved.innerText()).includes(value));
  await h.layout(page,'approved-user-supplier-shares',approved);
+ await button(page,'من آخر تصفية').click();
+ await expectAmount(page,'cycle-earned',1100);
+ await expectAmount(page,'cycle-available',1100);
+ const cycle=page.locator('.profitCycle');
+ assert.match(await cycle.innerText(),/01\/12\/2025 19:30/);
+ await h.layout(page,'since-approval',cycle);
+ const recent=await quickReport(page,ctx,cycle,'since-approval');
+ assert.ok(recent.includes('1100')&&!recent.includes('بائع التسعير المحدد'));
+ await button(page,'كل المستخدمين').click();
+ await button(page,'تصدير القائمة').click();
+ const cycles=visibleText(await h.report(page,ctx,page.locator('.profitOwnersPanel .reportExport').first(),'cycles'));
+ assert.ok(cycles.includes('3200')&&cycles.includes('1100')&&cycles.includes('4300'));
  const {page:own,ctx:ownCtx}=await h.open('owner','/?section=profit');
+ await expectAmount(own,'cycle-earned',3200);
+ assert.doesNotMatch(await own.locator('.profitCycle').innerText(),/ضمن الشركة|4,000|6,100/);
+ await button(own,'حسب الفترة').click();
  await setPeriod(own,day,day);
  await expectAmount(own,'personal-period-earned',3200);
  assert.equal(await view(own,'company-period').count(),0);

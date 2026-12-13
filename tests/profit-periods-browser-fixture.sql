@@ -2,8 +2,8 @@
 \set ON_ERROR_STOP on
 begin;
 do $$begin
- if current_database()<>'solar_v4144_profit_browser' or exists(select from public.transactions) then
-  raise exception 'Use an empty, isolated solar_v4144_profit_browser database';
+ if current_database() not in ('solar_v4144_profit_browser','solar_v4150_profit_browser') or exists(select from public.transactions) then
+  raise exception 'Use an empty, isolated profit browser fixture database';
  end if;
 end$$;
 insert into public.profiles(id,display_name,user_type,is_admin,active,phone,permissions) values
@@ -61,5 +61,8 @@ begin
   'settlementModel','owner_debit_supplier_charge','supplierId',-414411,'supplierToken',supplier->>'token','supplierRate',supplier->'rate'));
  update solar_private.profit_settlements set created_at='2025-12-01 16:00Z',decided_at='2025-12-01 16:30Z' where id=(request->>'id')::uuid;
 end$$;
+-- Existing seeded local test profiles can require phone onboarding.
+update public.profiles set phone='07700'||right(id::text,6)
+ where id::text like '00000000-0000-0000-0000-00000040010%' and coalesce(phone,'')='';
 set constraints all immediate;
 commit;

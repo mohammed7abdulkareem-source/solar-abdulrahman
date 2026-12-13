@@ -1,3 +1,4 @@
+import {validProfitCycle} from './profit-insights.mjs';
 import {companyInvoiceCost} from './company-profit-figures.mjs';
 
 const scopeError=()=>new Error('تعذّر التحقق من حساب الأرباح أو فترة التقرير. أعد التحديث.');
@@ -12,7 +13,8 @@ export function verifyProfitBalance(data,{owner,from,to,type,admin}){
  if(!matchesPeriod(data,from,to,type) || data.ownerId!==owner || data.currency!=='IQD'
    || !amount(data.remaining) || !validPeriod(data.period) || !Array.isArray(data.rows)
    || data.rows.some(row=>!row?.ownerId || (owner!=='all' && row.ownerId!==owner))
-   || (!admin && (owner==='all' || data.comparison)))throw scopeError();
+   || (owner!=='all'&&!from&&!to&&type==='all'&&!validProfitCycle(data.cycle,data.period,data.rows))
+   || (!admin && (owner==='all' || data.comparison || data.rows.some(row=>row.companyReceiptProfit!=null||row.beneficiaryProfit!=null))))throw scopeError();
  return data;
 }
 
@@ -21,6 +23,7 @@ export function verifyProfitUsers(data,{from,to,type}){
  const ids=new Set();
  for(const user of data.users){
   if(!user?.id || ids.has(user.id) || typeof user.name!=='string' || typeof user.active!=='boolean'
+    || (!from&&!to&&type==='all'&&!validProfitCycle(user.cycle,user.period))
     || !validPeriod(user.period) || !amount(user.comparison?.personalEarned) || !amount(user.comparison?.companyEarned)
     || !['remaining','invoiceCount','employeeShare','supplierShare','legacyRetained','approvedAmount','approvedCount'].every(key=>amount(user[key])))throw scopeError();
   ids.add(user.id);

@@ -1,0 +1,207 @@
+/* The earnings report uses navy for the result, blue for the material
+   margin and green for the customer's sale. Negative amounts keep a sign. */
+:is(.companyProfit,.personalProfitReport) {
+ --pl-ink:#103847;--pl-muted:#506972;--pl-line:#d6e3e6;--pl-action:#00685c;
+ min-width:0;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums;
+}
+body.premiumSolar .smoothFrame .profitWorkspaceTabs.profitTopNav {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+ max-width:1180px;width:100%;margin:0 auto 12px;border:1px solid #d6e3e6;padding:4px;border-radius:16px;background:#fff;
+}
+body.premiumSolar .smoothFrame .profitWorkspaceTabs.profitTopNav button {
+ display:flex;justify-content:center;align-items:center;gap:7px;font:inherit;font-size:14px!important;font-weight:700;
+ border:0;border-radius:12px;min-width:0;min-height:44px;color:#355661;background:transparent;box-shadow:none;
+ padding:7px 4px!important;cursor:pointer;
+}
+body.premiumSolar .smoothFrame .profitWorkspaceTabs.profitTopNav button.active{color:white;background:#104351}
+.companyProfit.profitWorkspace{gap:14px}
+.companyProfit .profitScopeTabs{border:0;padding:0;border-radius:0;background:none;gap:3px}
+.companyProfit .profitScopeTabs button{
+ border-radius:0;border:0;border-bottom:3px solid #dbe5ea;box-shadow:none;
+ background:none;color:var(--pl-muted);min-height:44px;padding:8px 3px!important;
+}
+.companyProfit .profitScopeTabs button[aria-pressed=true]{border-color:#008578;color:#00695e}
+.companyProfit .profitScopeRefresh{border-radius:12px;width:42px;min-height:42px}
+.insightFilters,.cycleMode,.insightFilterFields,.insightActions,.profitCycle,.cycleStatement,.marginLegs,.marginRoster,.cycleRows{
+ display:grid;min-width:0;gap:10px;grid-template-columns:minmax(0,1fr)
+}
+.insightFilters{align-items:end;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;background:#fff;border:1px solid var(--pl-line);border-radius:16px;padding:12px 16px}
+.insightFilterFields,.insightActions,.marginLegs,.cycleMode{grid-template-columns:repeat(2,minmax(0,1fr))}
+.insightFilterFields label{display:grid;min-width:0;gap:4px;color:var(--pl-muted);font-size:13px}
+.insightFilters .profitCustomPeriod,.insightFilters .profitFilterNote{grid-column:1/-1}
+.insightFilters .insightFilterFields label select,.insightFilters .profitCustomPeriod input {
+ height:41px;min-height:41px!important;padding:6px 10px!important;border-radius:9px;
+ background-color:#f5f9fa;color:var(--pl-ink);font:inherit;font-size:14px!important;
+ font-weight:650;border:1px solid #d8e4e7;max-width:100%;width:100%;min-width:0;
+}
+.insightFilters .insightDates,.insightActions button,.cycleMode button {
+ display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
+ min-width:0;min-height:44px;line-height:1.55;white-space:normal;border-radius:11px;border:1px solid var(--pl-line);background:#fff;color:#174454;padding:7px 9px;
+}
+.insightFilters .insightDates {padding:5px 0!important;min-height:38px!important;justify-content:flex-start;color:#395e68;background:none;border:none;font-weight:500;font-size:13px!important}
+.insightDates b{margin-inline-start:auto;color:var(--pl-action);font-weight:700}
+.insightActions button:first-child,.cycleMode button[aria-pressed=true] {background:var(--pl-action);border-color:var(--pl-action);color:white}
+.insightActions button:hover,.cycleMode button:hover{filter:brightness(.95)}
+.insightActions button:focus-visible,.cycleMode button:focus-visible{outline:3px solid #42bba9;outline-offset:2px}
+.cycleMode button[aria-pressed=true]{background:#e2f5ef;color:#06584f;border-color:#3f9181}
+.insightMoney{font-size:17px;line-height:1.5;font-weight:750;color:var(--pl-ink);overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
+.insightMoney small,.insightTotals .companyProfitPeriod b small{font:inherit;font-size:12px;font-weight:500;white-space:nowrap}
+.insightMoney.insightLoss{color:#ad302f}
+.profitCycle h2,.marginHead h2,.profitCycle p,.marginPaper p,.marginLegs h3,.marginOwners p{margin:0}
+.marginPaper,.marginOwners,.cycleStatement,.cycleBreakdown,.cycleMovements{
+ min-width:0;background:#fff;border:1px solid var(--pl-line);border-radius:18px;padding:18px;
+ box-shadow:0 4px 14px #143c4e05;color:var(--pl-ink)
+}
+.marginHead,.marginLegs h3,.cycleFinal,.profitCycle dl>div,.marginSummary>div,.cycleMovements>summary {
+ display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap
+}
+.marginHead{margin-bottom:14px}
+.marginHead h2,.profitCycle h2{font-size:19px;line-height:1.5;color:var(--pl-ink)}
+.marginHead>span,.cycleMovements summary small{font-size:13px;font-weight:500;color:var(--pl-muted)}
+.marginLegs article{background:#edf5fc;border:1px solid #d3e6f3;border-radius:13px;padding:15px;color:#1b5479;min-width:0}
+.marginLegs article+article{background:#edf9f4;border-color:#d0eadd;color:#08614e}
+.marginLegs h3{color:inherit;justify-content:flex-start;font-size:15px;gap:6px}
+.marginLegs .insightMoney{display:block;color:inherit;font-size:clamp(20px,2.5vw,28px);margin:6px 0 3px}
+.marginLegs .insightMoney.insightLoss,.marginCol .insightMoney.insightLoss{color:#ac2829}
+.marginLegs p,.marginNote,.cycleReconcile p,.cycleRows p{font-size:13px;color:var(--pl-muted);line-height:1.7}
+.profitCycle dl,.marginPaper .marginSummary{display:grid;gap:0;margin:8px 0 0}
+.profitCycle dl>div,.marginSummary>div{border-bottom:1px solid #e6edef;padding-block:10px}
+.profitCycle dl>div:last-child,.marginSummary>div:last-child{border:0}
+.profitCycle dt,.marginSummary dt{font-size:14px;color:#365765}
+.profitCycle dd,.marginSummary dd{min-width:0;margin:0;margin-inline-start:auto}
+.marginSummary>div:first-child dt{color:var(--pl-ink);font-weight:700;font-size:16px}
+.marginSummary>div:first-child strong,.cycleFinal strong{font-size:21px}
+.marginPaper .marginNote{margin:0 0 14px}
+.marginRoster{gap:0}
+.marginRosterHeader,.marginPerson{display:grid;grid-template-columns:minmax(0,1.32fr) repeat(5,minmax(0,1fr)) 20px;align-items:center;gap:8px}
+.marginRosterHeader{padding:8px 9px;background:#f0f6f7;font-size:13px;color:#42606a;border-radius:8px}
+.marginPerson{background:white;color:var(--pl-ink);min-width:0;text-align:start;border:none;border-bottom:1px solid #e2ebed;cursor:pointer;padding:14px 9px;font:inherit;overflow-wrap:anywhere}
+.marginPerson:last-child{border-bottom:0}
+.marginPerson:hover{background:#f6faf9}
+.marginPersonIdentity,.marginCol{display:grid;gap:3px}
+.marginPersonIdentity b,.marginCol .insightMoney{font-size:14px}
+.marginPersonIdentity small,.marginCol>small{color:var(--pl-muted);font-size:12px}
+.marginCol>small{display:none}
+.marginCol.net .insightMoney:not(.insightLoss){color:#006955}
+.marginCol .insightMoney small{display:none}
+.marginPerson>svg{color:var(--pl-action)}
+.marginRosterHeader::after{content:'د.ع';font-size:11px}
+.cycleStatement{padding:0;gap:0;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.cycleStatement .insightActions {grid-column:1/-1;padding:14px 20px;border-top:1px solid #e6edef}
+.insightHero,.companyProfit .companyProfitTotals.insightTotals .companyProfitPeriod{
+ background:linear-gradient(115deg,#0d3548,#0a5156);color:white;border:0;display:grid;gap:6px;
+ align-content:center;padding:21px 23px;border-radius:17px
+}
+.insightHero{border-radius:0 17px 0 0}
+.insightHero h2,.companyProfit .companyProfitTotals.insightTotals .companyProfitPeriod>span{font-size:16px;font-weight:650;color:#f2fffc}
+.insightHero strong,.companyProfit .companyProfitTotals.insightTotals .companyProfitPeriod>b{color:white;font-size:clamp(27px,4vw,40px);font-weight:750;line-height:1.4}
+.insightHero strong.insightLoss,.companyProfit .companyProfitTotals.insightTotals .companyProfitPeriod>b.profitNegative{color:#ffd5c7}
+.insightHero p,.companyProfit .companyProfitTotals.insightTotals article>small{font-size:13px;line-height:1.65}
+.insightHero p{color:#d7eae8}
+.cycleReconcile{display:grid;align-content:center;gap:7px;padding:14px 20px}
+.cycleReconcile dl{margin:0}
+.cycleFinal{color:#006858;font-weight:700;font-size:16px}
+.cycleFinal strong:not(.insightLoss){color:inherit}
+.cycleMovements{padding:0}
+.cycleMovements>summary{list-style:none;cursor:pointer;padding:15px 18px;font-weight:700}
+.cycleMovements>summary::-webkit-details-marker{display:none}
+.cycleMovements>summary small{margin-inline-start:auto}
+.cycleMovements[open]>summary svg{transform:rotate(180deg)}
+.cycleRows{padding:0 14px 14px;gap:6px}
+.profitCycle .profitMovement{max-width:100%;min-width:0}
+.companyProfit .profitUserSearch input{border:0!important;box-shadow:none!important;background:none!important;padding-inline:4px!important}
+.companyProfit .profitUserSearch{width:min(430px,100%);border-radius:12px}
+.companyProfit .profitUserNumber .insightMoney{font-size:16px}
+.companyProfit .profitSubject>div{font-size:19px}
+@media(max-width:960px){
+ .marginRosterHeader{display:none}
+ .marginPerson{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:1px solid #dbe7e8;border-radius:13px;padding:12px}
+ .marginRoster{gap:10px}
+ .marginPerson:last-child{border-bottom:1px solid #dbe7e8}
+ .marginPersonIdentity{grid-column:1/3;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+ .marginPerson>svg{grid-row:1;grid-column:3;justify-self:end}
+ .marginCol>small,.marginCol .insightMoney small{display:inline}
+ .marginCol.net{grid-column:span 2}
+ .marginCol .insightMoney{font-size:16px}
+}
+@media(max-width:760px){
+ .companyProfit.profitWorkspace,.personalProfitReport{gap:10px}
+ .insightFilters,.cycleStatement{grid-template-columns:minmax(0,1fr)}
+ .insightFilters{gap:5px;padding:10px 12px 4px}
+ .insightFilters .insightDates{min-height:36px!important}
+ .insightHero{border-radius:17px 17px 0 0}
+ .marginPaper,.marginOwners,.cycleBreakdown,.cycleReconcile,.cycleStatement .insightActions{padding:14px}
+ .companyProfit .companyProfitTotals.insightTotals{grid-template-columns:minmax(0,1fr);gap:8px}
+ .companyProfit .companyProfitTotals.insightTotals .companyProfitCurrent{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:10px 14px}
+ .companyProfit .companyProfitTotals.insightTotals .companyProfitCurrent>b{font-size:18px}
+ .companyProfit .companyProfitTotals.insightTotals .companyProfitCurrent>small{font-size:12px}
+ .companyProfit .companyProfitTotals.insightTotals .companyProfitCurrent>span{font-size:13px}
+ .insightHero,.companyProfit .companyProfitTotals.insightTotals .companyProfitPeriod{padding:16px 18px}
+ .companyProfit .profitScopeTabs button{font-size:13px!important}
+ .companyProfit .profitScopeTabs button svg{display:none}
+ .companyProfit .companyProfitNav button{flex-direction:column;gap:3px;line-height:1.45;font-size:13px}
+ .companyProfit .companyProfitNav button:nth-last-child(-n+2){flex-direction:row;gap:5px}
+ .companyProfit .profitOwnersPanel .companySectionHeading{align-items:center;flex-wrap:wrap}
+ .companyProfit .profitOwnersPanel h2{font-size:17px}
+ .companyProfit .profitUserNumber>small,.companyProfit .profitUserName small{font-size:12px}
+ .companyProfit .profitUserRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .companyProfit .profitUserName{grid-column:1/-1;padding-inline-end:20px}
+ .companyProfit .profitUserOpen{grid-column:2;justify-self:end}
+ .companyProfit .profitUserNumber{grid-row:2}
+}
+@media(max-width:540px){
+ .marginLegs{gap:8px}
+ .marginLegs article{padding:10px}
+ .marginLegs h3{font-size:14px}
+ .marginLegs p{font-size:12px}
+ .marginLegs .insightMoney{font-size:clamp(16px,4.3vw,21px)}
+ .marginLegs .insightMoney small{font-size:11px}
+ .marginPerson{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .marginPerson>svg{grid-column:2}
+ .marginPersonIdentity{padding-inline-end:20px}
+ .marginCol.net{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;border-top:1px solid #dbe7e8;padding-top:9px}
+ .marginCol.net>small{font-size:14px;font-weight:700}
+ .marginCol.net .insightMoney{font-size:18px}
+ body.premiumSolar .smoothFrame .profitWorkspaceTabs.profitTopNav button{font-size:13px!important;gap:4px}
+ .companyProfit .insightTotals .companyProfitCurrent>small{flex-basis:100%}
+ .companyProfit .companyProfitNav button{font-size:12px!important;padding:7px 2px!important}
+ .companyProfit .profitScopeTabs button{font-size:12px!important}
+ .profitCycle .insightMoney small{font-size:11px}
+ .insightActions button,.cycleMode button{font-size:13px!important;padding:8px 4px!important;gap:4px}
+ .cycleFinal strong,.marginSummary>div:first-child strong{font-size:18px}
+ .companyProfit .companyProfitView .profitStatementLines .companyFigure{flex-wrap:wrap;gap:5px}
+ .companyProfit .profitStatementLines dd{margin-inline-start:auto}
+ .cycleRows{padding:0 9px 9px}
+}
+@media(max-width:379px){
+ .marginLegs{grid-template-columns:minmax(0,1fr)}
+ .marginLegs article{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}
+ .marginLegs article p{width:100%}
+ .marginLegs .insightMoney{margin:0}
+ .insightFilters .insightDates,.companyProfit .profitScopeTabs button{font-size:12px!important}
+ .insightActions button svg,.cycleMode button svg,.profitTopNav button svg{display:none}
+ .companyProfit .profitUserNumber .insightMoney,.marginCol .insightMoney{font-size:14px}
+ .companyProfit .profitScopeRefresh{width:33px}
+ .cycleMovements>summary{padding:12px;font-size:15px}
+}
+.marginNet,.insightRetained{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 15px;min-width:0}
+.marginNet{background:linear-gradient(115deg,#0d3548,#0a5156);color:white;border-radius:13px;margin-bottom:13px;padding:14px 18px}
+.marginNet h2{margin:0;font-size:17px;color:white}
+.marginNet .insightMoney{font-size:clamp(28px,3vw,34px);color:white;line-height:1.3}
+.marginNet .insightMoney.insightLoss{color:#ffd2c8}
+.insightRetained{background:#f2f8f8;border:1px solid #ccdfdf;border-radius:14px;padding:14px 18px}
+.insightRetained b{font-size:22px;overflow-wrap:anywhere}
+.insightRetained p{margin:4px 0 0;font-size:13px;color:var(--pl-muted)}
+.insightRetained .profitNegative{color:#ad302f}
+.companyProfit .profitScopeTabs button{border-radius:0!important}
+@media(max-width:960px){.marginPersonIdentity{grid-row:1}}
+@media(max-width:760px){
+ .companyProfit .profitUserName{grid-row:1}
+ .companyProfit .profitUserTable{display:grid;gap:9px}
+ .companyProfit .profitUserTable button.profitUserRow{border:1px solid #dbe7e8;border-radius:12px;padding:12px 10px}
+ .companyProfit .profitUserName strong{font-size:16px}
+ .companyProfit .profitUserNumber{padding-top:6px;border-top:1px solid #e3ebed}
+ .companyProfit .profitUserNumber:nth-child(2) strong:not(.insightLoss){color:var(--pl-action)}
+ .marginNet{padding:12px 14px}
+ .marginNet h2{font-size:15px}
+}

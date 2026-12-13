@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import MoneyInput from './money-input';
 import ReportActions from './report-actions';
@@ -9,6 +9,9 @@ import ProfitTrend from './profit-trend';
 import {useProfitReportBalance,useProfitReportUsers} from './profit-report-data';
 import {profitInvoiceRows} from './profit-report-model.mjs';
 import {ProfitScopeTabs,ProfitPeriodFilters,profitDateRange,profitSaleLabels as saleLabels} from './profit-report-controls';
+import ProfitCycle,{CycleMode} from './profit-cycle';
+import {CompanyMargins,OwnerMargins} from './profit-split';
+import {companyProfitSplit} from './profit-insights.mjs';
 import ProfitUsersList from './profit-users-list';
 import PersonalProfitReport from './personal-profit-report';
 import ProfitHandoff from './profit-handoff';
@@ -23,6 +26,7 @@ import PendingSystems from './pending-systems';
 import {profitBalanceReport,companySaleExpenses,profitSalesBreakdown} from './profit-balance-report.mjs';
 import './company-profit.css';
 import './profit-report-workspace.css';
+import './profit-insights.css';
 
 const sections=[
  ['overview','نظرة عامة','chart'],['sales','المبيعات والمنظومات','receipt'],
@@ -49,7 +53,7 @@ function ApprovedAllocations({summary,company=false}){
 function LedgerItems({rows,a4,empty,companyBasis}){
  if(!rows.length)return <p className="companyProfitEmpty">{empty}</p>;
  return <div className="companyLedgerList">{rows.slice().reverse().map(row=><ProfitMovement key={row.ownerId+':'+row.key}
-  row={row} ownerId={row.ownerId} a4={a4} companyBasis={companyBasis} meta={'أثر الحركة '+money(row.value)+' د.ع · غير المسوّى '+money(row.available)+' د.ع'}/>)}</div>;
+  amountMode="earned" row={row} ownerId={row.ownerId} a4={a4} companyBasis={companyBasis} meta={'أثر الحركة '+money(row.value)+' د.ع · غير المسوّى '+money(row.available)+' د.ع'}/>)}</div>;
 }
 
 export default function ProfitWorkspace(props){
@@ -70,10 +74,10 @@ export default function ProfitWorkspace(props){
   window.scrollTo({top:0,behavior:'instant'});
  }
  return <>
-  <nav className="profitWorkspaceTabs profitHasHandoffs" aria-label="تقارير وتسوية الأرباح">
-   <button type="button" aria-pressed={tab==='reports'} className={tab==='reports'?'active':''} onClick={()=>open('reports')}>{admin?'تقارير الأرباح':'أرباحي'}</button>
-   <button type="button" aria-pressed={tab==='settlements'} className={tab==='settlements'?'active':''} onClick={()=>open('settlements')}>{admin?'تسويات المستخدمين':'تسوية أرباحي'}{pendingCount>0?' · '+pendingCount:''}</button>
-   <button type="button" aria-pressed={tab==='transfers'} className={tab==='transfers'?'active':''} onClick={()=>open('transfers')}>تحويل ربح منظومة</button>
+  <nav className="profitWorkspaceTabs profitHasHandoffs profitTopNav" aria-label="تقارير وتسوية الأرباح">
+   <button type="button" aria-pressed={tab==='reports'} className={tab==='reports'?'active':''} onClick={()=>open('reports')} aria-label={admin?'تقارير الأرباح':'أرباحي'}><AppIcon name="chart" size={17}/>{admin?'التقارير':'أرباحي'}</button>
+   <button type="button" aria-pressed={tab==='settlements'} className={tab==='settlements'?'active':''} onClick={()=>open('settlements')} aria-label={admin?'تسويات المستخدمين':'تسوية أرباحي'}><AppIcon name="calculator" size={17}/>{admin?'التسويات':'تسوية أرباحي'}{pendingCount>0?' · '+pendingCount:''}</button>
+   <button type="button" aria-pressed={tab==='transfers'} className={tab==='transfers'?'active':''} onClick={()=>open('transfers')} aria-label="تحويل ربح منظومة"><AppIcon name="exchange" size={17}/>تحويل ربح</button>
   </nav>
   {openedTransfers&&<div hidden={tab!=='transfers'}><ProfitHandoff key={handoff.key} profile={props.profile} active={tab==='transfers'} initialRequestId={handoff.key?null:props.initialTransferId} initialInvoice={handoff.invoice} onChanged={props.onChanged}/></div>}
   {admin&&openedReports&&<div hidden={tab!=='reports'}><CompanyProfitWorkspace {...props}/></div>}
@@ -86,13 +90,15 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
  const today=dateKey(new Date());
  const [scope,setScope]=useState('company-period'),[section,setSection]=useState('overview');
  const [preset,setPreset]=useState('month'),[period,setPeriod]=useState(()=>profitDateRange('month',today));
+ const [cycleMode,setCycleMode]=useState(true);
  const [saleType,setSaleType]=useState('all'),[user,setUser]=useState(null);
  const lifetime=scope==='company-all-time',userScope=scope==='user-period',userList=userScope&&!user;
- const owner=userScope&&user?user.id:'all',from=lifetime?'':period.from,to=lifetime?'':period.to,type=lifetime?'all':saleType;
+ const cycle=userScope&&cycleMode,whole=lifetime||cycle;
+ const owner=userScope&&user?user.id:'all',from=whole?'':period.from,to=whole?'':period.to,type=whole?'all':saleType;
  const admin=!!profile.is_admin,[distribution,setDistribution]=useState(''),[note,setNote]=useState(''),[cashSnapshot,setCashSnapshot]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[receipt,setReceipt]=useState(null),[refresh,setRefresh]=useState(0);
  const [assignments,setAssignments]=useState([]),[transferOpen,setTransferOpen]=useState(false),[selectedProfit,setSelectedProfit]=useState([]),[transferLocked,setTransferLocked]=useState(false),[transferMessage,setTransferMessage]=useState('');
  const report=useProfitReportBalance({profile,owner,from,to,type,tx,refresh,enabled:!userList});
- const needsAllocations=userScope||section==='settled'||section==='export';
+ const needsAllocations=userList||(!cycle&&(userScope||section==='settled'||section==='export'));
  const directory=useProfitReportUsers({profile,from,to,type,tx,refresh,enabled:needsAllocations});
  const balance=report.balance,selectedUser=userScope&&user?directory.users?.find(row=>row.id===user.id):null;
  const allocationSummary=needsAllocations&&!userScope&&!directory.loading&&!directory.error?directory.users.reduce(
@@ -103,7 +109,7 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
  const approvalTotals=userScope?selectedUser:allocationSummary;
  const allocationState=directory.error?<div className="accountAlert error" role="alert">{directory.error}<button type="button" className="uiButton" onClick={()=>setRefresh(n=>n+1)}>إعادة تحميل الحصص</button></div>:directory.loading?<p className="companyReportStatus" role="status">جاري تحميل حصص التسوية…</p>:null;
  const pending=useRef(null);
- useEffect(()=>{let live=true;supabase.rpc('solar_profit_transfer',{action:'list'}).then(({data,error})=>{if(!live)return;if(error){setError(error.message);return;}setAssignments(data.assignments||[]);});return()=>{live=false;};},[tx,refresh]);
+ useEffect(()=>{if(section!=='sales')return;let live=true;supabase.rpc('solar_profit_transfer',{action:'list'}).then(({data,error})=>{if(!live)return;if(error){setError(error.message);return;}setAssignments(data.assignments||[]);});return()=>{live=false;};},[tx,refresh,section]);
  useEffect(()=>{
   const refreshTransfers=()=>setRefresh(n=>n+1);
   window.addEventListener('solar-profit-handoff-change',refreshTransfers);
@@ -112,7 +118,8 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
  const profitOwners=new Map(assignments.map(r=>[Number(r.invoiceId),r.ownerId]));
  useEffect(()=>{let live=true;setCashSnapshot(null);if(admin&&owner!=='all'&&section==='settled')supabase.rpc('solar_cash_workspace',{payload:{ownerId:owner,limit:1}}).then(({data,error})=>{if(error)throw error;if(live)setCashSnapshot({owner,tx,refresh,data});}).catch(err=>live&&setError(err.message));return()=>{live=false;};},[owner,admin,tx,refresh,section]);
  const cash=cashSnapshot?.owner===owner&&cashSnapshot.tx===tx&&cashSnapshot.refresh===refresh?cashSnapshot.data:null;
- const rows=profitInvoiceRows(tx,balance);
+ const split=useMemo(()=>companyProfitSplit(balance),[balance]);
+ const rows=useMemo(()=>cycle?[]:profitInvoiceRows(tx,balance),[balance,tx,cycle]);
  const complete=!!balance&&rows.every(row=>!row.incomplete);
  const totals=rows.reduce((s,t)=>({sales:s.sales+Number(t.sales??0),cost:s.cost+Number(t.cost??0),profit:s.profit+t.earned}),{sales:0,cost:0,profit:0});
  const companyExpenses=companySaleExpenses(rows);
@@ -127,7 +134,7 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
  const ownerName=owner==='all'?'جميع المستخدمين':selectedUser?.name||user?.name;
  const currentPeriod=(from||'البداية')+' — '+(to||today);
  const reportTitle=lifetime?'تقرير أرباح الشركة العام':userScope?'تقرير أرباح المستخدم':'تقرير أرباح الشركة للفترة';
- const canExport=!!balance&&!!approvalTotals;
+ const canExport=!!balance&&!!approvalTotals&&(userScope||!!split);
  const reportBody=section==='export'&&canExport?profitBalanceReport({balance,ownerName,from,to,rows,expenses,fx,externalProfit,type,scope,selectedUser,allocationSummary}):'';
  const reportError=userList?directory.error:report.error;
  const scopeLocked=busy||!!pending.current||transferLocked;
@@ -144,10 +151,17 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
  function selectScope(next){
   if(scopeLocked||scope===next&&!user)return;
   resetActions();setScope(next);setUser(null);
+  if(next==='user-period'&&scope!==next)setCycleMode(true);
  }
  function selectUser(next){
   if(scopeLocked)return;
   resetActions();setUser(next);
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ function showUserPeriod(next){
+  if(scopeLocked)return;
+  if(lifetime){setPeriod(profitDateRange('all',today));setPreset('all');setSaleType('all');}
+  setScope('user-period');setCycleMode(false);selectUser(next);
  }
  function selectPeriod(key,next){
   clearTransfer();setPreset(key);setPeriod(next);
@@ -179,27 +193,33 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
    <ProfitScopeTabs scope={scope} onChange={selectScope} disabled={scopeLocked}/>
    <button type="button" disabled={scopeLocked} className="companyProfitRefresh profitScopeRefresh" aria-label="تحديث تقرير الأرباح" title="تحديث تقرير الأرباح" onClick={()=>setRefresh(n=>n+1)}><AppIcon name="refresh" size={18}/></button>
   </div>
-  {!lifetime&&<ProfitPeriodFilters today={today} period={period} preset={preset} type={saleType} onPeriod={selectPeriod} disabled={scopeLocked}
+  {userScope&&<CycleMode active={cycle} disabled={scopeLocked} onChange={value=>{if(value!==cycle){resetActions();setCycleMode(value);}}}/>}
+  {!whole&&<ProfitPeriodFilters today={today} period={period} preset={preset} type={saleType} onPeriod={selectPeriod} disabled={scopeLocked}
    onType={next=>{clearTransfer();setSaleType(next);}}/>}
   {userScope&&user&&<div className="profitSubject"><div><AppIcon name="user" size={18}/><strong>{ownerName}</strong></div>
    <button type="button" disabled={scopeLocked} onClick={()=>selectUser(null)}>كل المستخدمين <AppIcon name="arrow" size={15}/></button></div>}
   {reportError?<div role="alert" className="accountAlert error">{reportError}<button type="button" className="uiButton" onClick={()=>setRefresh(n=>n+1)}>إعادة تحميل الأرباح</button></div>
    :(userList?directory.loading:!balance)&&<p className="companyReportStatus" role="status">جاري تحميل تقرير الأرباح…</p>}
-  {userList&&!directory.loading&&!directory.error&&<ProfitUsersList users={directory.users} period={period} type={saleType} a4={a4} onSelect={selectUser}/>}
-  {!userList&&<>
-  <div className="companyProfitTotals">
+  {userList&&!directory.loading&&!directory.error&&<ProfitUsersList key={String(cycle)} users={directory.users} period={cycle?{from:'',to:today}:period} cycle={cycle} type={type} a4={a4} onSelect={selectUser}/>}
+  {cycle&&balance&&<ProfitCycle key={owner} balance={balance} ownerName={ownerName} a4={a4}/>}
+  {!userList&&!cycle&&<>
+  {section==='overview'&&balance&&!userScope?
+   <CompanyMargins split={split} balance={balance} a4={a4} lifetime={lifetime}/>:
+   <div className="companyProfitTotals insightTotals">
    <article className="companyProfitPeriod"><span><AppIcon name={lifetime?'building':'chart'} size={18}/>{lifetime?'صافي ربح الشركة منذ البداية':userScope?'ربح المستخدم المعتمد للتقسيم':'صافي ربح الشركة خلال الفترة'}</span>
     <ProfitAmount value={net} id="profit-period-earned"/><small>{lifetime?'كل المستخدمين · جميع أنواع المبيعات':currentPeriod+' · '+ownerName}</small></article>
    <article className="companyProfitCurrent"><span><AppIcon name="wallet" size={18}/>الرصيد الحالي بعد التسويات</span>
     <ProfitAmount value={unallocated} id="profit-current-balance"/><small>{owner==='all'?'للشركة':'للمستخدم'} · جميع الفترات</small></article>
-  </div>
+  </div>}
   <nav className="companyProfitNav" aria-label="أقسام تقرير أرباح الشركة">{sections.map(([key,label,icon])=>
    <button key={key} type="button" aria-pressed={section===key} disabled={scopeLocked&&section!==key} onClick={()=>selectSection(key)}>
     <AppIcon name={icon} size={17}/><span>{label}</span></button>)}</nav>
   {section==='overview'&&balance&&<div className="companyProfitView" aria-label="نظرة عامة">
+   {!userScope&&<OwnerMargins split={split} onOpen={showUserPeriod} disabled={scopeLocked}/>}
    {balance.comparison&&<section className="uiPanel"><h2>أساس احتساب ربح المستخدم</h2>
-    <dl className="companyFigures"><Figure label="الربح على كلفة الشركة" value={balance.comparison.companyEarned}/>
-     <Figure label="ربح المستخدم المعتمد للتقسيم" value={balance.comparison.personalEarned}/></dl></section>}
+    <dl className="profitStatementLines"><Figure label="فرق السعر المقرّر عن كلفة الشركة" value={balance.comparison.companyEarned-balance.comparison.personalEarned}/>
+     <Figure label="ربح المستخدم المعتمد للتقسيم" value={balance.comparison.personalEarned}/>
+     <Figure label="صافي الربح على كلفة الشركة" value={balance.comparison.companyEarned}/></dl></section>}
    <section className="uiPanel profitResultSummary"><div className="companySectionHeading"><h2>كيف احتُسب صافي الربح؟</h2><small>بالدينار العراقي</small></div>
     <dl className="profitStatementLines">
      <Figure label="إجمالي المبيعات" value={complete?totals.sales:null}/>
@@ -214,6 +234,7 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
     {complete&&companyExpenses>0&&<p className="companyAccountingNote">خُصم من ربح فواتير الجملة <ProfitAmount value={companyExpenses}/> مصاريف تحمّلتها الشركة.</p>}
    </section>
    {userScope&&(selectedUser?<ApprovedAllocations summary={selectedUser}/>:allocationState)}
+   {!userScope&&<section className="insightRetained"><div><strong>الرصيد الحالي بعد التسويات</strong><p>المتبقي للشركة من جميع الفترات حتى اليوم</p></div><ProfitAmount value={unallocated} id="profit-current-balance"/></section>}
    <ProfitTrend rows={balance.rows} from={balance.from} to={balance.to}/>
   </div>}
   {section==='sales'&&<div className="companyProfitView" aria-label="المبيعات والمنظومات">
@@ -230,7 +251,7 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
     {transferOpen&&<ProfitTransfer rows={rows.filter(r=>selectedProfit.includes(r.id))} staff={staff} onLocked={setTransferLocked} onClose={clearTransfer} onSaved={transferSaved}/>}
     {balance&&<div className="profitList">{rows.length?rows.slice().reverse().map(t=><article className="profitRow profitCompanyRow" key={t.id}>
      {transferOpen&&<label className="profitTransferCheck"><input type="checkbox" aria-label={'تحويل ربح الفاتورة '+(t.receiptNo||t.id)} disabled={transferLocked||t.incomplete} checked={selectedProfit.includes(t.id)} onChange={ev=>setSelectedProfit(ids=>ev.target.checked?[...ids,t.id]:ids.filter(id=>id!==t.id))}/></label>}
-     <ProfitMovement row={{key:t.key,date:t.date,label:(t.kind==='system'?'منظومة':'بيع جملة')+' · '+(t.party||'نقدي'),receiptNo:t.receiptNo,value:t.earned,available:t.available,settled:t.settled}}
+     <ProfitMovement amountMode="earned" row={{key:t.key,date:t.date,label:(t.kind==='system'?'منظومة':'بيع جملة')+' · '+(t.party||'نقدي'),receiptNo:t.receiptNo,value:t.earned,available:t.available,settled:t.settled}}
       companyBasis={owner==='all'} ownerId={t.profitOwnerId||profitOwners.get(Number(t.id))||cashOwner(t)} a4={a4}
       meta={(userScope?'ربح المستخدم المعتمد ':'ربح الشركة ')+money(t.earned)+' د.ع'+(t.cost==null?'':(userScope?' · الكلفة المعتمدة للمستخدم ':' · كلفة الشركة ')+money(t.cost)+' د.ع')+(profitOwners.has(Number(t.id))?' · صاحب الربح '+(staff.find(u=>u.id===profitOwners.get(Number(t.id)))?.display_name||'مستخدم'):'')}/>
     </article>):<p className="companyProfitEmpty">لا توجد مبيعات ضمن الاختيارات.</p>}</div>}

@@ -1,0 +1,76 @@
+'use client';
+import {useState} from 'react';
+import AppIcon from './app-icons';
+import ProfitMovement from './profit-movement';
+import {cycleCaption,profitCycleLines} from './profit-insights.mjs';
+import {profitCycleDocument} from './profit-cycle-document.mjs';
+import {money} from './supplier-utils.mjs';
+import {previewPdf} from './pdf-preview.mjs';
+
+export function PrintStatement({makeHtml,title}){
+ function open(autoPrint){
+  const html=makeHtml();
+  if(html)void previewPdf(html,title,null,{autoPrint});
+ }
+ return <div className="insightActions">
+  <button type="button" onClick={()=>open(true)}><AppIcon name="printer" size={18}/>طباعة الكشف</button>
+  <button type="button" onClick={()=>open(false)}><AppIcon name="document" size={18}/>معاينة وحفظ PDF</button>
+ </div>;
+}
+
+export function CycleMode({active,onChange,disabled}){
+ return <div className="cycleMode" role="group" aria-label="طريقة حساب ربح المستخدم">
+  <button type="button" disabled={disabled} aria-pressed={active} onClick={()=>onChange(true)}><AppIcon name="coins" size={18}/>من آخر تصفية</button>
+  <button type="button" disabled={disabled} aria-pressed={!active} onClick={()=>onChange(false)}><AppIcon name="calendar" size={18}/>حسب الفترة</button>
+ </div>;
+}
+
+export function InsightMoney({value,id}){
+ return <strong className={'insightMoney'+(value<0?' insightLoss':'')} data-testid={id}><bdi dir="ltr">{money(value)}</bdi> <small>د.ع</small></strong>;
+}
+
+function MovementGroup({title,rows,owner,a4,onTransferInvoice,expanded=false}){
+ const [open,setOpen]=useState(expanded),[limit,setLimit]=useState(20);
+ return <details className="cycleMovements" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+  <summary>{title}<small>{rows.length} حركة</small><AppIcon name="chevron" size={18}/></summary>
+  {open&&<div className="cycleRows">{rows.length?rows.slice(-limit).reverse().map(row=>
+   <div key={row.key}>
+    <ProfitMovement amountMode="open" row={row} ownerId={owner} a4={a4} meta={row.kind==='system'?'منظومة مغلقة':row.kind==='sale'?'جملة':undefined}/>
+    {onTransferInvoice&&row.kind==='system'&&!row.receiptRestricted&&!row.deleted&&row.settled===0&&
+     <button type="button" className="personalHandoffLink" onClick={()=>onTransferInvoice(row.key.replace(/^tx:/,''))}><AppIcon name="exchange" size={15}/>تحويل ربح هذه المنظومة</button>}
+   </div>):<p>لا توجد حركات ربح جديدة.</p>}
+   {rows.length>limit&&<button className="uiButton" type="button" onClick={()=>setLimit(limit+20)}>عرض المزيد</button>}
+  </div>}
+ </details>;
+}
+
+export default function ProfitCycle({balance,ownerName,a4,onTransferInvoice}){
+ const {cycle,rows,ownerId}=balance;
+ const previous=rows.filter(row=>row.cycleBucket==='carried'&&row.available!==0);
+ const current=rows.filter(row=>row.cycleBucket!=='carried');
+ const lines=profitCycleLines(current);
+ const title=cycle.kind==='beginning'?'صافي الربح منذ البداية':cycle.kind==='reset'?'صافي الربح منذ آخر تصفير':'صافي الربح منذ آخر تصفية';
+ const heading='كشف أرباح '+ownerName;
+ const changed=cycle.carried!==0||cycle.adjustments!==0;
+ return <section className="profitCycle" aria-label="الربح من آخر تصفية">
+  <div className="cycleStatement">
+   <div className="insightHero">
+    <h2>{title}</h2><InsightMoney id="cycle-earned" value={cycle.earned}/>
+    <p>{cycleCaption(cycle)}{cycle.at?' بتوقيت بغداد':''}</p>
+    {cycle.through&&<p>نهاية الفترة المصفّاة <bdi>{cycle.through}</bdi></p>}
+   </div>
+   <div className="cycleReconcile">
+    {changed&&<dl>{[['المرحّل من الحركات السابقة',cycle.carried],['التعديلات والتوزيعات',cycle.adjustments]].filter(([,value])=>value!==0).map(([label,value])=>
+     <div key={label}><dt>{label}</dt><dd><InsightMoney value={value}/></dd></div>)}</dl>}
+    <div className="cycleFinal"><span>المتبقي للتصفية</span><InsightMoney id="cycle-available" value={cycle.available}/></div>
+    <p>{changed?'يشمل أي فروقات على وصولات سابقة وتعديلات الرصيد.':'لا توجد فروقات مرحّلة أو تعديلات على الربح.'}</p>
+   </div>
+   <PrintStatement title={heading} makeHtml={()=>a4(heading,profitCycleDocument({balance,ownerName}), '')}/>
+  </div>
+  <section className="cycleBreakdown"><h2>تفاصيل الربح الجديد</h2>
+   <dl>{lines.map(([label,value])=><div key={label}><dt>{label}</dt><dd><InsightMoney value={value}/></dd></div>)}</dl>
+  </section>
+  <MovementGroup title="حركات الكشف" rows={current} owner={ownerId} a4={a4} onTransferInvoice={onTransferInvoice} expanded/>
+  {previous.length>0&&<MovementGroup title="تفاصيل المرحّل" rows={previous} owner={ownerId} a4={a4} onTransferInvoice={onTransferInvoice}/>}
+ </section>;
+}
