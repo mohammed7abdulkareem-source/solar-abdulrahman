@@ -13,7 +13,7 @@ insert into public.customers(id,name,customer_type,owner_id) values(-414501,'QA-
 insert into public.products(id,code,name,qty,cost) values(-414501,'CONSENT-AUDIT','لوح اختبار',20,100);
 insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values(1,-414501,20)
  on conflict(warehouse_id,product_id) do update set qty=excluded.qty;
-insert into solar_private.wholesale_product_prices(product_id,enabled,minimum_price) values(-414501,true,140);
+insert into solar_private.system_product_prices(product_id,enabled,minimum_price) values(-414501,true,140);
 
 create function pg_temp.login(n integer) returns void language sql as $$
  select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000041450'||n,true);

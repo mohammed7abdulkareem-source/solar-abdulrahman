@@ -20,6 +20,7 @@ insert into public.products(id,code,name,qty,cost,cost_basis) values
 insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values
  (-413001,-413001,12),(-413001,-413002,6),(-413001,-413003,0),(-413002,-413004,3);
 insert into solar_private.wholesale_product_prices(product_id,minimum_price,enabled) values(-413001,650,true),(-413002,5500,false);
+insert into solar_private.system_product_prices(product_id,minimum_price,enabled) values(-413001,875,true),(-413002,6100,false);
 update solar_private.exchange_settings set rate=1500,revision=revision+1 where id;
 update solar_private.wholesale_pricing_control set enabled=false,scope_mode='all',scope_configured=true where id;
 update solar_private.operation_controls set system_free_pricing=true where id;
@@ -48,11 +49,12 @@ begin
  assert not exists(select 1 from jsonb_array_elements(sale->'products')v where v?|array['cost_basis','bookCost','valuationUnitCost','currencyComponents']);
  assert not exists(select 1 from public.products where id between -413004 and -413001);
  system_prices:=public.solar_system_material_prices(array[-413001,-413002,-413003,-413004]);
- assert pg_temp.sys_row(system_prices,-413001)@>'{"materialPrice":650,"priceSource":"configured","priceHidden":false}';
+ assert pg_temp.sys_row(system_prices,-413001)@>'{"materialPrice":875,"priceSource":"configured","priceHidden":false}';
  assert pg_temp.sys_row(system_prices,-413002)@>'{"materialPrice":525.004567,"priceSource":"cost","priceHidden":false}';
  assert pg_temp.sys_row(system_prices,-413003)@>'{"materialPrice":0,"priceHidden":false}';
  assert pg_temp.sys_row(system_prices,-413004) is null;
- assert pg_temp.sys_row(system_prices,-413002)->>'priceToken'=aut->>'floorToken';
+ assert pg_temp.sys_row(system_prices,-413002)->>'priceToken'<>aut->>'floorToken','Automatic price tokens must be scoped to the kind of sale';
+ perform set_config('test.system_material_price_token',pg_temp.sys_row(system_prices,-413002)->>'priceToken',true);
  perform set_config('test.sales_material_price_token',aut->>'floorToken',true);
  for person in 2..6 loop
   perform set_config('request.jwt.claim.sub',pg_temp.price_user(person)::text,true);
@@ -77,5 +79,6 @@ begin
  assert aut@>'{"effectiveMinPrice":490.004567,"cost":null}' and aut->>'floorToken'<>current_setting('test.sales_material_price_token');
  assert (pg_temp.wh_row(sale,-413001)->>'effectiveMinPrice')::numeric=650;
  assert public.solar_system_material_prices(array[-413002])#>'{items,0,materialPrice}'='490.004567'::jsonb;
+ assert public.solar_system_material_prices(array[-413002])#>>'{items,0,priceToken}'<>current_setting('test.system_material_price_token');
 end$test$;
 rollback;

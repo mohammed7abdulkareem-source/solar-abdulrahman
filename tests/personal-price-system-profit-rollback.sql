@@ -10,7 +10,7 @@ insert into public.customers(id,name,customer_type,owner_id) values(-412551,'ز�
 insert into public.products(id,code,name,qty,cost) values(-412551,'PBP-A','لوح فحص',20,100),(-412552,'PBP-B','بطارية فحص',20,180);
 insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values(1,-412551,20),(1,-412552,20)
  on conflict(warehouse_id,product_id) do update set qty=excluded.qty;
-insert into solar_private.wholesale_product_prices(product_id,enabled,minimum_price) values(-412551,true,140),(-412552,false,400);
+insert into solar_private.system_product_prices(product_id,enabled,minimum_price) values(-412551,true,140),(-412552,false,400);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000412552',true);
 select set_config('test.system_basis_receipt',public.solar_invoice_save(gen_random_uuid(),

@@ -1,4 +1,5 @@
 begin;
+insert into solar_private.quote_expense_defaults(id) values(true) on conflict(id) do nothing;
 insert into public.profiles(id,display_name,is_admin,user_type,permissions,phone) values
  ('00000000-0000-0000-0000-000000412511','مسؤول المنظومة',false,'admin_staff','{"system":true,"installations":true,"tahseel":true,"tahseelFull":true,"profitUsesWholesalePrice":true}','07700000011'),
  ('00000000-0000-0000-0000-000000412512','مهندس',false,'installer','{}','07700000012');
@@ -12,6 +13,8 @@ insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values
 insert into public.customers(id,name,customer_type,owner_id)
  values(951825001,'عميل أساس البيع','system','00000000-0000-0000-0000-000000412511');
 insert into solar_private.wholesale_product_prices(product_id,minimum_price,enabled)
+ values(951825001,400,true),(951825002,200,true);
+insert into solar_private.system_product_prices(product_id,minimum_price,enabled)
  values(951825001,430,true),(951825002,710,false);
 update solar_private.operation_controls set system_free_pricing=false,system_markup_percent=15 where id;
 
@@ -25,6 +28,10 @@ declare payload jsonb:='{"kind":"system","mode":"credit","party":"عميل أس�
 "installerId":"00000000-0000-0000-0000-000000412512","customerAddress":"العراق","items":[{"id":951825001,"qty":1,"price":0}]}';
  answer jsonb; nonce uuid:=gen_random_uuid(); jobs jsonb;
 begin
+ assert public.solar_inventory('catalog') @> '[
+  {"id":951825001,"personalPriceBasis":true,"cost":400,"systemMaterialPrice":430},
+  {"id":951825002,"personalPriceBasis":true,"cost":200,"systemMaterialPrice":null}
+ ]'::jsonb,'Full quote catalog mixed the two prices or exposed automatic cost';
  begin
   perform public.solar_invoice_save(gen_random_uuid(),payload||'{"total":480}');
   raise exception 'accepted a price below the personal system minimum';
@@ -73,7 +80,20 @@ end$$;
 update public.profiles set permissions=permissions-'tahseelFull' where id='00000000-0000-0000-0000-000000412511';
 set local role authenticated;
 do $$declare q jsonb;begin
+ assert not exists(select from jsonb_array_elements(public.solar_inventory('catalog')) p where p?'systemMaterialPrice'),
+   'Limited quote catalog disclosed system unit prices';
  q:=public.solar_limited_quote('preview','{"systemType":"all_in_one","allInOneQty":"1","allInOnePanelQty":"1","panel":{"id":951825002},"allInOne":{"id":951825001},"markupPercent":0}');
  assert q->'errors'='[]'::jsonb and q->'markupPercent'='15'::jsonb,'personal fixed-15 quote allowed a markup override';
+end$$;
+reset role;
+-- A full quotation user without inventory access receives a separate catalog.
+update public.profiles set permissions='{"tahseel":true,"tahseelFull":true,"profitUsesWholesalePrice":true}'
+ where id='00000000-0000-0000-0000-000000412511';
+set local role authenticated;
+do $$begin
+ assert public.solar_inventory('catalog') @> '[
+  {"id":951825001,"personalPriceBasis":true,"systemMaterialPrice":430},
+  {"id":951825002,"personalPriceBasis":true,"systemMaterialPrice":null}
+ ]'::jsonb,'Quotation-only catalog lost the system price or disclosed automatic cost';
 end$$;
 rollback;

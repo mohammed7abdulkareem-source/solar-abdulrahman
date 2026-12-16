@@ -71,15 +71,30 @@ export function wholesaleConfigurationUser(draft,id,checked,eligibleUsers){
  return {...draft,mode:eligible.every(value=>selected.has(value))?'all':'selected',userIds:eligible.every(value=>selected.has(value))?[]:[...selected].sort()};
 }
 
-// Use the database quote for the saved automatic floor. A manager previewing an
-// unchecked override needs the current cost because its saved floor is manual.
+// A channel owns its override and automatic quote. The only shared monetary
+// input is the current cost, used when previewing a disabled override.
+const automaticQuote=(price,cost)=>price?.floorSource==='cost'?price.effectiveMinPrice??cost:cost;
+function effectivePrice(price,draft,cost,restricted){
+ const amount=Number(draft?.minPrice??price?.minPrice);
+ if((draft?.enabled??price?.enabled)&&amount>0)return {source:'configured',amount};
+ const raw=restricted?null:automaticQuote(price,cost);
+ return {source:'cost',amount:raw!=null&&raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null};
+}
+
 export function wholesaleEffectivePrice(row,draft,personalPrices=false){
- const enabled=draft?.enabled??row.enabled;
- const amount=Number(draft?.minPrice??row.minPrice);
- if(enabled&&amount>0)return {source:'configured',amount};
- if(personalPrices||row.personalPriceBasis)return {source:'cost',amount:null};
- const cost=row.floorSource==='cost'?row.effectiveMinPrice:row.cost;
- return {source:'cost',amount:wholesaleSuggestedPrice(cost)};
+ const result=effectivePrice(row,draft,row.cost,personalPrices||row.personalPriceBasis);
+ return result.source==='cost'?{...result,amount:wholesaleSuggestedPrice(result.amount)}:result;
+}
+
+export function systemEffectivePrice(row,draft,personalPrices=false){
+ // System invoices round the basket total, not each individual unit.
+ return effectivePrice(row.systemPrice,draft?.systemPrice,row.cost,personalPrices||row.personalPriceBasis);
+}
+
+function refreshPriceQuote(price,livePrice,live){
+ const custom=price.enabled&&Number(price.minPrice)>0;
+ return {...price,floorSource:custom?'configured':'cost',
+  effectiveMinPrice:custom?price.minPrice:live.personalPriceBasis?null:automaticQuote(livePrice,live.cost)};
 }
 
 export function refreshWholesalePricing(previous,latest,editing){
@@ -90,33 +105,73 @@ export function refreshWholesalePricing(previous,latest,editing){
  const products=previous.products.map(row=>{
   const live=liveRows.get(row.id);
   if(!live)return row;
-  const custom=row.enabled&&Number(row.minPrice)>0;
-  const liveCost=live.floorSource==='cost'?live.effectiveMinPrice:live.cost;
-  return {...row,cost:live.cost,personalPriceBasis:live.personalPriceBasis,
-   floorSource:custom?'configured':'cost',effectiveMinPrice:custom?row.minPrice:live.personalPriceBasis?null:liveCost};
+  const product=refreshPriceQuote(row,live,live);
+  if(row.systemPrice)product.systemPrice=refreshPriceQuote(row.systemPrice,live.systemPrice,live);
+  return {...product,cost:live.cost,personalPriceBasis:live.personalPriceBasis};
  });
  return {...previous,products};
 }
 
+// The two save buttons are independent. Retain the original revision for
+// unsaved edits, while accepting the policy revision bumped by our own
+// wholesale edits when the policy itself is unchanged.
+export function reconcileWholesaleSave(previous,latest,action,priceEdits,scopeEdits){
+ if(!previous)return latest;
+ if(action!=='save'&&priceEdits)return {...latest,products:refreshWholesalePricing(previous,latest,true).products};
+ if(action==='save'&&scopeEdits){
+  const changed=previous.scopeConfigured!==latest.scopeConfigured||
+   JSON.stringify(wholesaleConfigurationDraft(previous))!==JSON.stringify(wholesaleConfigurationDraft(latest));
+  if(changed)return {...previous,products:latest.products};
+ }
+ return latest;
+}
+
+const channelDraft=price=>({minPrice:price.minPrice==null?'':String(price.minPrice),enabled:price.enabled===true});
 export function wholesalePriceDraft(row){
- return {minPrice:row.minPrice==null?'':String(row.minPrice),enabled:row.enabled===true};
+ const draft=channelDraft(row);
+ if(row.systemPrice)draft.systemPrice=channelDraft(row.systemPrice);
+ return draft;
 }
 
 const comparablePrice=value=>value===''||value==null?null:Number(value);
-export function wholesalePriceChanged(row,draft){
- if(!draft)return false;
- return draft.enabled!==(row.enabled===true)||comparablePrice(draft.minPrice)!==comparablePrice(row.minPrice);
+function channelChanged(price,draft){
+ if(!price||!draft||!Object.hasOwn(draft,'minPrice')||typeof draft.enabled!=='boolean')return false;
+ return draft.enabled!==(price.enabled===true)||comparablePrice(draft.minPrice)!==comparablePrice(price.minPrice);
 }
 
-export function wholesalePriceValidation(draft){
+export function wholesalePriceChanged(row,draft){
+ return channelChanged(row,draft)||channelChanged(row.systemPrice,draft?.systemPrice);
+}
+
+export function priceChannelValidation(draft,price){
+ if(price&&!channelChanged(price,draft))return '';
+ if(!draft||!Object.hasOwn(draft,'minPrice'))return '';
  if(draft.minPrice==='')return draft.enabled?'أدخل السعر اليدوي أو ألغِ التحديد لاستخدام الكلفة الحالية.':'';
  const value=Number(draft.minPrice);
  if(!/^\d*(?:\.\d{1,2})?$/.test(draft.minPrice)||!Number.isFinite(value)||value<=0||value>1e12)return 'أدخل سعراً يدوياً أكبر من صفر أو امسح الحقل لاستخدام الكلفة الحالية.';
  return '';
 }
 
+export function wholesalePriceValidation(draft,row){
+ return priceChannelValidation(draft,row)||priceChannelValidation(draft?.systemPrice,row?.systemPrice);
+}
+
+function channelPayload(price,draft){
+ return {minPrice:comparablePrice(draft.minPrice),enabled:draft.enabled,expectedRevision:price.revision};
+}
+
 export function wholesalePriceItems(products,drafts){
- return products.filter(row=>wholesalePriceChanged(row,drafts[row.id])).map(row=>({productId:row.id,minPrice:drafts[row.id].minPrice===''?null:Number(drafts[row.id].minPrice),enabled:drafts[row.id].enabled,expectedRevision:row.revision}));
+ const items=[];
+ for(const row of products){
+  const draft=drafts[row.id];
+  const wholesale=channelChanged(row,draft),system=channelChanged(row.systemPrice,draft?.systemPrice);
+  if(!wholesale&&!system)continue;
+  const item={productId:row.id};
+  if(wholesale)Object.assign(item,channelPayload(row,draft));
+  if(system)item.systemPrice=channelPayload(row.systemPrice,draft.systemPrice);
+  items.push(item);
+ }
+ return items;
 }
 
 const attemptKey=userId=>'solar-wholesale-pricing-attempt-v1:'+userId;

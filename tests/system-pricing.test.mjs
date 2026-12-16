@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {systemMinimumQuote,formatMaterialUnitPrice,belowSystemMinimum,systemEditPricingPercent,systemMaterialPriceMap,systemMaterialTotal,systemEditStock,systemEconomicsChanged} from '../app/system-pricing-utils.mjs';
+import {materialTotal,systemMinimumQuote,formatMaterialUnitPrice,belowSystemMinimum,systemEditPricingPercent,systemMaterialPriceMap,systemMaterialTotal,systemEditStock,systemEconomicsChanged} from '../app/system-pricing-utils.mjs';
 
 test('the minimum is markup on complete frozen cost, with expenses, and higher prices remain valid',()=>{
  const quote=systemMinimumQuote([{id:1,qty:2,cost:500}],25,100,100);
@@ -69,4 +69,11 @@ test('approved automatic unit prices preserve true zero and FX precision on both
    assert.deepEqual(snapshot.tokens,{'7':'new'});
   }
  }
+});
+
+test('system profit and minimum use their own price bases with one final half-cent rounding',()=>{
+ const items=[{qty:1,cost:'1000.0025',materialPrice:1200},{qty:1,cost:'0.0025',materialPrice:5}];
+ assert.equal(systemMaterialTotal(items),1205);
+ assert.equal(materialTotal(items,'cost'),1000.01);
+ assert.equal(materialTotal([{qty:1,cost:null}],'cost'),null);
 });

@@ -33,6 +33,34 @@ test('quote-only loads only the quote catalog on startup and refresh, with the g
  assert.deepEqual(calls,['profiles']);
 });
 
+test('personal system quotes keep retail separate from wholesale and require full quote access',async t=>{
+ let profile;
+ t.mock.method(supabase.auth,'getSession',async()=>({data:{session:{user:{id:profile.id}}}}));
+ t.mock.method(supabase,'from',()=>({
+  select(){return this},eq(){return this},single:async()=>({data:profile}),in(){return this},order(){return this},range:async()=>({data:[]})
+ }));
+ const priced={...product,personalPriceBasis:true,cost:145000};
+ t.mock.method(supabase,'rpc',async name=>({data:name==='solar_inventory'?[
+  {...priced,systemMaterialPrice:165000.25},
+  {...priced,id:4,systemMaterialPrice:null},
+  {...priced,id:5},
+  {...priced,id:6,systemMaterialPrice:-1}
+ ]:[]}));
+ for(const sale of [false,true]){
+  for(const tahseelFull of [true,false]){
+   profile=office({sale,tahseel:true,tahseelFull,profitUsesWholesalePrice:true});
+   const {products}=await loadCloud({fresh:true});
+   if(tahseelFull){
+    assert.equal(products[0].cost,145000);
+    assert.equal(products[0].systemMaterialPrice,165000.25);
+    assert.equal(products[1].systemMaterialPrice,null);
+    assert.equal(products[2].systemMaterialPrice,undefined);
+    assert.equal(products[3].systemMaterialPrice,undefined);
+   }else assert.ok(products.every(row=>!Object.hasOwn(row,'systemMaterialPrice')));
+  }
+ }
+});
+
 test('a fresh authorization check during a slower read returns the downgraded scope to all waiters',async t=>{
  let profile=restricted;
  const started=Promise.withResolvers(),complete=Promise.withResolvers();

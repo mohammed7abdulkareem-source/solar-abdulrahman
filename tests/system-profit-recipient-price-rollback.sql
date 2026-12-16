@@ -15,7 +15,8 @@ insert into public.products(id,code,name,qty,cost) values
  (-414601,'REF-4146','لوح مسعّر',20,100),(-414602,'COST-4146','بطارية بالسعر التلقائي',20,180);
 insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values(1,-414601,20),(1,-414602,20)
  on conflict(warehouse_id,product_id) do update set qty=excluded.qty;
-insert into solar_private.wholesale_product_prices(product_id,enabled,minimum_price) values(-414601,true,140),(-414602,false,400);
+insert into solar_private.wholesale_product_prices(product_id,enabled,minimum_price) values(-414601,true,275),(-414602,true,210);
+insert into solar_private.system_product_prices(product_id,enabled,minimum_price) values(-414601,true,140),(-414602,false,400);
 
 create function pg_temp.login(person integer) returns void language sql as $$
  select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000041460'||person,true)
@@ -37,6 +38,7 @@ reset role;
 
 -- Later price-list edits must not change the unit prices captured at issuance.
 update solar_private.wholesale_product_prices set minimum_price=300 where product_id=-414601;
+update solar_private.system_product_prices set minimum_price=280 where product_id=-414601;
 -- Enabling a previously unselected user after the sale is prospective.
 set local role authenticated;
 select pg_temp.login(1);

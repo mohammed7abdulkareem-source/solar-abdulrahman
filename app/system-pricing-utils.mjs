@@ -20,10 +20,13 @@ export function formatMaterialUnitPrice(value){
  const price=value==null||value===''?null:Number(value);
  return Number.isFinite(price)&&price>=0?materialUnitFormat.format(price):'—';
 }
-export function systemMaterialTotal(items){
- const cents=materialPriceCents(items,'materialPrice');
+// The minimum uses the channel's material price. Profit uses each line's
+// permitted reference (or actual cost) and rounds just once per invoice.
+export function materialTotal(items,unitKey){
+ const cents=materialPriceCents(items,unitKey);
  return cents===null?null:Number(cents)/100;
 }
+export const systemMaterialTotal=items=>materialTotal(items,'materialPrice');
 export function systemMinimumQuote(items,percent,expenses=0,installationExpenses=0,unitKey='cost'){
  if(![15,25].includes(Number(percent)))return null;
  const materialCents=materialPriceCents(items,unitKey);

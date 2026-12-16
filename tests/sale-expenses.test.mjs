@@ -54,3 +54,10 @@ test('lost save acknowledgement replays the original expense flag; toggling requ
  await assert.rejects(saveInvoiceAttempt(restored,'owner',unchecked,{storage,resolve:async record=>{assert.equal(record.payload.expensesOnCustomer,true);return {data:{state:'saved',invoice:{id:7,receiptNo:12,total:1040000}}};},send:()=>assert.fail('Changed allocation must not duplicate the committed sale')}),error=>error.invoiceRecovery?.invoice?.total===1040000);
  assert.equal(restored.current.requestId,nonce);assert.equal(restored.current.payload.expensesOnCustomer,true);
 });
+
+test('wholesale profit rounds the cost of the entire basket before subtraction',()=>{
+ const items=[{price:200,qty:1,cost:'128.005'},{price:10,qty:1,cost:'0.000001'}];
+ assert.equal(saleExpenseAmounts(items).profit,81.99);
+ assert.equal(saleExpenseAmounts([{price:200,qty:1,cost:'128.005'}]).profit,71.99);
+ assert.equal(saleExpenseAmounts([{price:200,qty:1,cost:null}]).profit,null);
+});

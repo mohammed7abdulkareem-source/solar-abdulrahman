@@ -118,10 +118,19 @@ const snapshotLoader=scope=>createLatestLoader(async userId=>{
  const receipts=formerSeller?await personalReceiptRows(access.itemKinds):personalReceipts;
  if(receipts.error)throw receipts.error;
  const cashBalances=access.cashBalances?cashBalanceSnapshot(balances.data,profile):null;
- const products=access.catalog==='quote'?p.data.map(r=>({
-  id:r.id,code:r.code,name:r.name,brand:r.brands?.name||r.brand||'',category:r.category||'',
-  ...(canManageQuotes(profile)?{cost:visibleProductCost(r),...(r.personalPriceBasis?{personalPriceBasis:true}:{})}:{})
- })):p.data.map(mapProduct);
+ const fullQuotes=canManageQuotes(profile);
+ const products=p.data.map(r=>{
+  const product=access.catalog==='quote'?{
+   id:r.id,code:r.code,name:r.name,brand:r.brands?.name||r.brand||'',category:r.category||'',
+   ...(fullQuotes?{cost:visibleProductCost(r),...(r.personalPriceBasis?{personalPriceBasis:true}:{})}:{})
+  }:mapProduct(r);
+  // A null system price means automatic pricing. An absent field conveys no price permission.
+  if(scope==='full'&&fullQuotes&&personal&&r.personalPriceBasis===true){
+   const price=r.systemMaterialPrice;
+   if(price===null||Number.isFinite(price)&&price>0)product.systemMaterialPrice=price;
+  }
+  return product;
+ });
  const entries=ce.data.map(r=>({id:'cash:'+r.id,systemCash:true,kind:r.entry_type,cash:true,cashDelta:Number(r.delta),total:Math.abs(Number(r.delta)),cashboxUserId:r.owner_id,createdBy:r.owner_id,notes:r.notes||'',date:r.created_at,jobId:r.job_id}));
  const contactsByCreator=new Map(contacts.data.map(r=>[r.id,{creatorName:r.creatorName,creatorPhone:r.creatorPhone}]));
  const transactions=[...t.data,...receipts.data].filter(row=>!['purchase','supplier_payment'].includes(row.kind)||canAccessSupplier(profile,row));

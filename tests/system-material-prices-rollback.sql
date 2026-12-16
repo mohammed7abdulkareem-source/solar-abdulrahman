@@ -9,7 +9,7 @@ insert into public.profiles(id,username,display_name,user_type,permissions,is_ad
  ('00000000-0000-0000-0000-000000412654','sysmaterial_other','بائع آخر','admin_staff','{"system":true}',false,'07700000000');
 insert into public.customers(id,name,owner_id,customer_type) values(-412651,'زبون مادة المنظومة','00000000-0000-0000-0000-000000412652','system');
 insert into public.products(id,code,name,cost,qty) values(-412651,'SM-A','مادة يدوية',300,500),(-412652,'SM-B','مادة تلقائية',100,500);
-insert into solar_private.wholesale_product_prices(product_id,minimum_price,enabled) values(-412651,500,true),(-412652,800,false);
+insert into solar_private.system_product_prices(product_id,minimum_price,enabled) values(-412651,500,true),(-412652,800,false);
 update solar_private.operation_controls set system_free_pricing=false,system_markup_percent=25 where id;
 create function pg_temp.system_invoice(amount numeric,id bigint default null) returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('kind','system','mode','credit','warehouseId',1,'installerId','00000000-0000-0000-0000-000000412653','customerAddress','عنوان تجريبي','partyId',-412651,
@@ -38,7 +38,7 @@ end $$;
 reset role;
 set constraints all immediate;
 set constraints all deferred;
-update solar_private.wholesale_product_prices set minimum_price=720 where product_id=-412651;
+update solar_private.system_product_prices set minimum_price=720 where product_id=-412651;
 insert into solar_private.warehouse_access(user_id,all_warehouses,warehouse_ids)
  values('00000000-0000-0000-0000-000000412654',false,'{}') on conflict(user_id) do update set all_warehouses=false,warehouse_ids='{}';
 insert into solar_private.customer_receipt_responsibility(transaction_id,customer_id,owner_id,assigned_by,request_id)
@@ -79,7 +79,7 @@ reset role;
 -- Its payment, costs, rows and pricing revision remain those produced by the
 -- real invoice writer. There was no material snapshot before this release.
 delete from solar_private.system_receipt_material_prices where invoice_id=current_setting('test.system_material_id')::bigint;
-update solar_private.wholesale_product_prices set minimum_price=2200 where product_id=-412651;
+update solar_private.system_product_prices set minimum_price=2200 where product_id=-412651;
 update public.profiles set permissions=permissions-'profitUsesWholesalePrice' where id='00000000-0000-0000-0000-000000412652';
 set local role authenticated;
 do $$declare id bigint:=current_setting('test.system_material_id')::bigint;begin
@@ -102,6 +102,6 @@ set constraints all immediate;
 do $$declare id bigint:=current_setting('test.system_material_id')::bigint;begin
  assert not exists(select from solar_private.system_receipt_material_prices s where s.invoice_id=id),'legacy notes or installation repriced a receipt';
  assert(select t.cost=400 and t.profit=565 and t.system_min_profit_percent=25 from public.transactions t where t.id=current_setting('test.system_material_id')::bigint);
- assert solar_private.reset_snapshot()?'solar_private.system_receipt_material_prices';
+ assert solar_private.reset_snapshot() ?& array['solar_private.system_receipt_material_prices','solar_private.system_product_prices'];
 end $$;
 rollback;

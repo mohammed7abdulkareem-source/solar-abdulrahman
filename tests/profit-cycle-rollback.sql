@@ -34,6 +34,7 @@ insert into public.products(id,code,name,qty,cost) values(-415001,'CYCLE-TEST','
 insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values(1,-415001,10)
  on conflict(warehouse_id,product_id) do update set qty=excluded.qty;
 insert into solar_private.wholesale_product_prices(product_id,enabled,minimum_price) values(-415001,true,250);
+insert into solar_private.system_product_prices(product_id,enabled,minimum_price) values(-415001,true,250);
 do $receipts$
 declare
  seller constant text:='00000000-0000-0000-0000-000000415002';

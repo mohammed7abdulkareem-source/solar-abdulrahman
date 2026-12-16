@@ -16,7 +16,7 @@ on conflict(id) do update set display_name=excluded.display_name,user_type=exclu
  active=excluded.active,phone=excluded.phone,permissions=excluded.permissions;
 insert into public.products(id,code,name,qty,cost) values(-414501,'CONSENT-SYSTEM','مواد منظومة تجريبية',20,110000);
 insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values(1,-414501,20) on conflict(warehouse_id,product_id) do update set qty=excluded.qty;
-insert into solar_private.wholesale_product_prices(product_id,enabled,minimum_price) values(-414501,true,130000);
+insert into solar_private.system_product_prices(product_id,enabled,minimum_price) values(-414501,true,130000);
 do $fixture$
 declare
  sender constant uuid:='00000000-0000-0000-0000-000000400102';

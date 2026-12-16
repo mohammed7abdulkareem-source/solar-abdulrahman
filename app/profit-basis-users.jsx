@@ -78,7 +78,7 @@ export default function ProfitBasisUsers({actorId}){
  return <details className="wpBasisPanel" aria-label="أساس ربح المستخدمين">
   <summary><AppIcon name="users" size={19}/><span>أساس ربح المستخدمين</span>{state&&<small>{selected} بسعر المادة</small>}<AppIcon name="chevron" size={16}/></summary>
   <div className="wpBasisBody">
-   <p>حدّد المستخدمين الذين تُحسب أرباحهم على سعر المادة اليدوي عند تفعيله، في وصولات الجملة والمنظومات الجديدة. يُحسب ربح بقية المستخدمين على الكلفة الفعلية.</p>
+   <p>للوصولات الجديدة، يُحسب ربح المستخدم المحدد من سعر الجملة في بيع الجملة ومن سعر المفرد في بيع المنظومات. يُحسب ربح بقية المستخدمين على الكلفة الفعلية.</p>
    {loading&&<p role="status">جاري تحميل المستخدمين…</p>}
    {error&&<p role="alert" className="wpAlert">{error}</p>}
    {message&&<p role="status" className="wpSuccess">{message}</p>}
@@ -91,7 +91,7 @@ export default function ProfitBasisUsers({actorId}){
      })}
      {!filtered.length&&<p className="wpScopeEmpty">{query?'لا يوجد مستخدم مطابق للبحث.':'لا توجد حسابات إدارية بصلاحيات محددة.'}</p>}
     </div></div></fieldset>
-    <p>المادة غير المفعّلة أو بلا سعر محدد تُحسب بكلفتها الفعلية داخلياً. تبقى كلفة الشركة مخفية عن المستخدم المحدد.</p>
+    <p>إذا كان سعر نوع البيع فارغاً أو غير مفعّل تُعتمد الكلفة الحالية للمادة تلقائياً. لا يؤثر سعر الجملة في ربح المنظومات.</p>
    </>}
    <div className="wpConfigurationSave"><span>{changedCount>0?changedCount+' تعديلات غير محفوظة':''}</span><div>
     {(!state||conflict)&&!loading&&!pending&&<button type="button" onClick={read}>تحميل الإعدادات الحالية</button>}

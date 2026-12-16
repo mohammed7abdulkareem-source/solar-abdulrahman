@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {availableWholesalePriceProducts,refreshWholesalePricing,wholesaleEffectivePrice,wholesalePriceSaveNotice,wholesalePriceDraft,wholesalePriceChanged,wholesalePriceValidation,wholesalePriceItems,wholesaleScopeDraft,wholesaleScopeChanged,wholesaleScopeValidation,wholesaleScopePayload,wholesaleConfigurationDraft,wholesaleConfigurationChanged,wholesaleConfigurationValidation,wholesaleConfigurationPayload,wholesaleConfigurationUser,readWholesalePriceAttempt,rememberWholesalePriceAttempt,clearWholesalePriceAttempt} from '../app/wholesale-pricing-utils.mjs';
+import {availableWholesalePriceProducts,refreshWholesalePricing,reconcileWholesaleSave,wholesaleEffectivePrice,systemEffectivePrice,priceChannelValidation,wholesalePriceSaveNotice,wholesalePriceDraft,wholesalePriceChanged,wholesalePriceValidation,wholesalePriceItems,wholesaleScopeDraft,wholesaleScopeChanged,wholesaleScopeValidation,wholesaleScopePayload,wholesaleConfigurationDraft,wholesaleConfigurationChanged,wholesaleConfigurationValidation,wholesaleConfigurationPayload,wholesaleConfigurationUser,readWholesalePriceAttempt,rememberWholesalePriceAttempt,clearWholesalePriceAttempt} from '../app/wholesale-pricing-utils.mjs';
 import {canManageWholesalePricing,canOpenPage} from '../app/access-utils.mjs';
 import {sectionGroups,sections} from '../app/section-directory.mjs';
 
@@ -178,4 +178,88 @@ test('live valuation refresh keeps the draft editing baseline including the orig
  assert.deepEqual(expected,[{productId:1,minPrice:149000,enabled:true,expectedRevision:5}]);
  assert.equal(old.products[0].cost,64000);
  assert.equal(refreshWholesalePricing(old,fresh,false),fresh);
+});
+
+
+const dualRow=Object.freeze({
+ id:7,cost:88123.451,enabled:true,minPrice:91000,revision:8,floorSource:'configured',effectiveMinPrice:91000,
+ systemPrice:Object.freeze({enabled:false,minPrice:100000,revision:3,floorSource:'cost',effectiveMinPrice:88123.451})
+});
+
+test('independent manual prices serialize only edited channels and each uses its own revision',()=>{
+ const draft=wholesalePriceDraft(dualRow);
+ assert.deepEqual(draft,{minPrice:'91000',enabled:true,systemPrice:{enabled:false,minPrice:'100000'}});
+ const items=next=>wholesalePriceItems([dualRow],{7:next});
+ assert.deepEqual(items(draft),[]);
+ assert.deepEqual(items({...draft,minPrice:'91000.00',systemPrice:{enabled:false,minPrice:'100000.0'}}),[]);
+ const wholesale={minPrice:'94000.25',enabled:true};
+ const systemPrice={minPrice:'104000.75',enabled:true};
+ const systemPayload={minPrice:104000.75,enabled:true,expectedRevision:3};
+ const wholesalePayload={minPrice:94000.25,enabled:true,expectedRevision:8};
+ assert.deepEqual(items({...draft,...wholesale}),[{productId:7,...wholesalePayload}]);
+ assert.deepEqual(items({...draft,systemPrice}),[{productId:7,systemPrice:systemPayload}]);
+ assert.deepEqual(items({...wholesale,systemPrice}),[{productId:7,...wholesalePayload,systemPrice:systemPayload}]);
+ assert.deepEqual(items({systemPrice}),[{productId:7,systemPrice:systemPayload}]);
+ assert.deepEqual(items(wholesale),[{productId:7,...wholesalePayload}]);
+ assert.deepEqual(items({...draft,systemPrice:{minPrice:'',enabled:false}}),[{productId:7,systemPrice:{minPrice:null,enabled:false,expectedRevision:3}}]);
+});
+
+test('empty and disabled system prices follow current cost only, respecting private automatic prices',()=>{
+ const draft=wholesalePriceDraft(dualRow);
+ assert.deepEqual(wholesaleEffectivePrice(dualRow,draft),{source:'configured',amount:91000});
+ assert.deepEqual(systemEffectivePrice(dualRow,draft),{source:'cost',amount:88123.451});
+ assert.deepEqual(systemEffectivePrice({...dualRow,systemPrice:{enabled:false,minPrice:null,revision:0}}),{source:'cost',amount:88123.451});
+ assert.deepEqual(systemEffectivePrice({...dualRow,cost:null,systemPrice:null}),{source:'cost',amount:null});
+ assert.deepEqual(systemEffectivePrice(dualRow,draft,true),{source:'cost',amount:null});
+ assert.deepEqual(systemEffectivePrice({...dualRow,personalPriceBasis:true}),{source:'cost',amount:null});
+ const manual={...draft,systemPrice:{...draft.systemPrice,enabled:true}};
+ assert.deepEqual(systemEffectivePrice(dualRow,manual,true),{source:'configured',amount:100000});
+ assert.deepEqual(wholesaleEffectivePrice(dualRow,manual),{source:'configured',amount:91000});
+ assert.deepEqual(wholesaleEffectivePrice(dualRow,{...manual,enabled:false}),{source:'cost',amount:88123.46});
+});
+
+test('a validation issue on either channel blocks saving without flagging the other input',()=>{
+ const draft=wholesalePriceDraft(dualRow);
+ for(const minPrice of ['','0','-2','1.234','1000000000001']){
+  const systemPrice={minPrice,enabled:true};
+  assert.ok(wholesalePriceValidation({...draft,systemPrice}));
+  assert.ok(priceChannelValidation(systemPrice));
+  assert.equal(priceChannelValidation(draft),'');
+ }
+ assert.ok(wholesalePriceValidation({...draft,minPrice:'0'}));
+ assert.equal(wholesalePriceValidation({...draft,systemPrice:{minPrice:'',enabled:false}}),'');
+ const legacy={...dualRow,minPrice:0,enabled:false};
+ assert.equal(wholesalePriceValidation({...wholesalePriceDraft(legacy),systemPrice:{minPrice:'120000',enabled:true}},legacy),'');
+});
+
+test('live refresh updates both automatic previews without rebasing pending writes',()=>{
+ const latest={...dualRow,cost:89000.12,enabled:false,minPrice:120000,revision:15,floorSource:'cost',effectiveMinPrice:89000.12,
+  systemPrice:{enabled:true,minPrice:123456,revision:19,floorSource:'configured',effectiveMinPrice:123456}};
+ const prior={products:[dualRow]};
+ const draft={...wholesalePriceDraft(dualRow),enabled:false,systemPrice:{enabled:false,minPrice:'111111'}};
+ const {products:[refreshed]}=refreshWholesalePricing(prior,{products:[latest]},true);
+ assert.equal(refreshed.systemPrice.minPrice,100000);
+ assert.deepEqual(wholesaleEffectivePrice(refreshed,draft),{source:'cost',amount:89000.12});
+ assert.deepEqual(systemEffectivePrice(refreshed,draft),{source:'cost',amount:89000.12});
+ assert.deepEqual(wholesalePriceItems([refreshed],{7:draft}),[{
+  productId:7,enabled:false,minPrice:91000,expectedRevision:8,
+  systemPrice:{enabled:false,minPrice:111111,expectedRevision:3}
+ }]);
+ const hidden=refreshWholesalePricing(prior,{products:[{...latest,personalPriceBasis:true,cost:null}]},true);
+ assert.deepEqual(systemEffectivePrice(hidden.products[0],draft),{source:'cost',amount:null});
+});
+
+test('saving the scope or the catalog preserves the other form’s concurrency baseline',()=>{
+ const prior={revision:5,enabled:true,scopeConfigured:true,scopeMode:'all',products:[dualRow]};
+ const next={...prior,revision:6,products:[{...dualRow,revision:12,systemPrice:{...dualRow.systemPrice,revision:9}}]};
+ const config=reconcileWholesaleSave(prior,next,'configure',true,true);
+ assert.equal(config.revision,6);
+ assert.equal(config.products[0].revision,8);
+ assert.equal(config.products[0].systemPrice.revision,3);
+ assert.equal(reconcileWholesaleSave(prior,next,'save',true,true),next);
+ const concurrent={...next,enabled:false,revision:7};
+ const merged=reconcileWholesaleSave(prior,concurrent,'save',true,true);
+ assert.equal(merged.revision,5);
+ assert.equal(merged.products[0].systemPrice.revision,9);
+ assert.equal(reconcileWholesaleSave(prior,concurrent,'save',true,false),concurrent);
 });

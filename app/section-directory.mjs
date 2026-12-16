@@ -11,5 +11,5 @@ export const sectionGroups=[
  {id:'inventory',title:'المخزون والمواد',description:'المواد والمخازن والحركة والتنصيبات',icon:'warehouse',color:'orange',ids:['products','stock','stockMovement','warehouse','installations','brands']},
  {id:'finance',title:'المالية والحسابات',description:'الصندوق والقاصات والتقارير المالية',icon:'coins',color:'violet',ids:['cash','capital','cashTransfers','profit','exchangeRate']},
  {id:'reports',title:'التحصيل والضمان',description:'عروض المنظومات وفحص ضمان الفواتير',icon:'chart',color:'rose',ids:['tahseel','warranty']},
- {id:'settings',title:'الإعدادات والنظام',description:'المستخدمون والتحديثات',icon:'settings',color:'slate',ids:['users','userActivity','operationControl','wholesalePricing','updates']}
+ {id:'settings',title:'الإعدادات والنظام',description:'المستخدمون وأسعار الجملة والمنظومات والتحديثات',icon:'settings',color:'slate',ids:['users','userActivity','operationControl','wholesalePricing','updates']}
 ];
