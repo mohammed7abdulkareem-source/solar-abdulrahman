@@ -160,21 +160,26 @@ begin
 end $revisions$;
 set local role authenticated;
 do $edits$
-declare q jsonb; wholesale_revision bigint; token text;
+declare q jsonb; wholesale_revision bigint; token text; wholesale_count bigint; system_count bigint;
 begin
  perform pg_temp.login(1);
  token:=public.solar_system_material_prices(array[9415101])#>>'{items,0,priceToken}';
  q:=public.solar_wholesale_pricing('save',gen_random_uuid(),
   '{"items":[{"productId":9415101,"minPrice":155,"enabled":true,"expectedRevision":1}]}');
  wholesale_revision:=(q->>'revision')::bigint;
+ select count(*) filter(where event='wholesale_prices_updated'),count(*) filter(where event='system_prices_updated')
+ into wholesale_count,system_count from public.solar_notifications where user_id=auth.uid();
  assert public.solar_system_material_prices(array[9415101])#>>'{items,0,priceToken}'=token;
  assert (public.solar_system_material_prices(array[9415101])#>>'{items,0,materialPrice}')::numeric=170;
  q:=public.solar_wholesale_pricing('save',gen_random_uuid(),
   '{"items":[{"productId":9415101,"systemPrice":{"minPrice":300,"enabled":true,"expectedRevision":1}},
              {"productId":9415102,"systemPrice":{"minPrice":900,"enabled":true,"expectedRevision":1}},
              {"productId":9415103,"systemPrice":{"minPrice":400,"enabled":true,"expectedRevision":0}}]}');
- assert q @> '{"changedCount":3,"notifiedCount":0}' and (q->>'revision')::bigint=wholesale_revision,
-  'Retail edit sent a wholesale notice or invalidated wholesale pricing';
+ assert q->>'changedCount'='3' and (q->>'notifiedCount')::int>0 and (q->>'revision')::bigint=wholesale_revision,
+  'Retail edit failed to notify recipients or invalidated wholesale pricing';
+ assert (select count(*) filter(where event='wholesale_prices_updated')=wholesale_count
+  and count(*) filter(where event='system_prices_updated')=system_count+1
+  from public.solar_notifications where user_id=auth.uid()),'Expected a single retail-only notice';
  assert public.solar_system_material_prices(array[9415101])#>>'{items,0,priceToken}'<>token;
  perform pg_temp.login(2);
  q:=public.solar_wholesale_pricing('state',null,'{"saleMaterialPrices":true}');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {structuredNotification,notificationPreview,notificationQuantity} from '../app/notification-details.mjs';
+import {structuredNotification,notificationPreview,notificationQuantity,notificationBanners} from '../app/notification-details.mjs';
 
 test('purchase inbox and toast whitelist material identity and quantity without financial fields or raw body',()=>{
  const notice={event:'purchase_received',title:'UNSAFE 667788',body:'supplier-secret cost 667788 total 998877',details:{type:'purchase_received',invoiceId:90,supplier:'supplier-secret',total:998877,items:[{name:'لوح 600W',category:'ألواح',brand:'FULLMAX',qty:31,cost:667788,price:998877,accountAmount:12345,invoiceId:90}]}};
@@ -11,12 +11,12 @@ test('purchase inbox and toast whitelist material identity and quantity without 
  assert.equal(JSON.stringify(notice),copy);
 });
 
-test('price notices distinguish current manual floors from older inactive amounts and discard purchase costs',()=>{
+test('price notices show only approved amounts and discard inactive numbers and purchase costs',()=>{
  const notice={event:'wholesale_prices_updated',details:{type:'wholesale_prices_updated',currency:'IQD',cost:76321,items:[{name:'لوح',category:'ألواح',brand:'FULLMAX',minPrice:120000.25,enabled:true,cost:76321,qty:8},{name:'انفيرتر',category:'انفيرتر',brand:'F',minPrice:2000000,enabled:false,purchasePrice:987654},{name:'بطارية',minPrice:null,enabled:false}]}},data=structuredNotification(notice);
- assert.deepEqual(data.items,[{name:'لوح',category:'ألواح',brand:'FULLMAX',minPrice:120000.25,enabled:true},{name:'انفيرتر',category:'انفيرتر',brand:'F',minPrice:null,enabled:false,inactiveManualPrice:2000000},{name:'بطارية',category:'',brand:'',minPrice:null,enabled:false}]);
+ assert.deepEqual(data.items,[{name:'لوح',category:'ألواح',brand:'FULLMAX',minPrice:120000.25,enabled:true},{name:'انفيرتر',category:'انفيرتر',brand:'F',minPrice:null,enabled:false},{name:'بطارية',category:'',brand:'',minPrice:null,enabled:false}]);
  assert.equal(data.currency,'IQD');
- for(const hidden of['76321','987654','purchasePrice','cost','qty'])assert.ok(!JSON.stringify(data).includes(hidden),hidden);
- assert.equal(notificationPreview(notice).body,'3 مادة في تحديث الأسعار');
+ for(const hidden of['76321','987654','2000000','purchasePrice','cost','qty'])assert.ok(!JSON.stringify(data).includes(hidden),hidden);
+ assert.equal(notificationPreview(notice).body,'عدد المواد المحدّثة 3');
 });
 
 test('unavailable/malformed new details never fall back to a potentially sensitive purchase body',()=>{
@@ -42,9 +42,9 @@ test('all rows remain available and invalid quantities stay unknown instead of b
 
 
 test('legacy codes are never displayed as a type; additive category preserves all allowed values',()=>{
- for(const event of ['purchase_received','wholesale_prices_updated']){
+ for(const event of ['purchase_received','wholesale_prices_updated','system_prices_updated']){
   const item={name:'15KW',model:'SECRET-CODE-0003',brand:'FULLMAX',...(event==='purchase_received'?{qty:2}:{minPrice:120000,enabled:true})};
-  const details={type:event,...(event==='wholesale_prices_updated'?{currency:'IQD'}:{}),items:[item]};
+  const details={type:event,...(event!=='purchase_received'?{currency:'IQD'}:{}),items:[item]};
   const source=JSON.stringify(details),legacy=structuredNotification({event,details});
   assert.equal(legacy.items[0].category,'');
   assert.ok(!JSON.stringify(legacy).includes('SECRET-CODE-0003'));
@@ -76,7 +76,7 @@ test('missing or malformed warehouse names keep legacy preview without inventing
  const invalid={event:'purchase_received',details:{type:'wrong',warehouseName:'SECRET',items:[]}};
  assert.equal(structuredNotification(invalid).warehouseName,'');assert.ok(!notificationPreview(invalid).body.includes('SECRET'));
  const pricing={event:'wholesale_prices_updated',details:{type:'wholesale_prices_updated',currency:'IQD',warehouseName:'SECRET',items:[]}};
- assert.equal(structuredNotification(pricing).warehouseName,'');assert.equal(notificationPreview(pricing).body,'0 مادة في تحديث الأسعار');
+ assert.equal(structuredNotification(pricing).warehouseName,'');assert.equal(notificationPreview(pricing).body,'عدد المواد المحدّثة 0');
 });
 
 test('warehouse names remain literal text, including markup and long multilingual names',()=>{
@@ -84,4 +84,52 @@ test('warehouse names remain literal text, including markup and long multilingua
  const data=structuredNotification({event:'purchase_received',details:{type:'purchase_received',warehouseName,items:[]}});
  assert.equal(data.warehouseName,warehouseName.trim());assert.equal(data.summary,'المخزن: '+warehouseName.trim()+' · 0 فقرة في المواد المستلمة');
  assert.equal(data.items.length,0);
+});
+
+test('each sales channel carries its own title and the approved old and new prices',()=>{
+ for(const event of ['wholesale_prices_updated','system_prices_updated']){
+  const details={type:event,currency:'IQD',updatedByName:'  مسؤول التسعير  ',items:[
+   {name:'P1',brand:'X',category:'بطارية',minPrice:'145000.25',enabled:true,oldMinPrice:130000,oldEnabled:true},
+   {name:'P2',minPrice:101001,enabled:false,oldMinPrice:175000,oldEnabled:true},
+   {name:'P3',minPrice:165000,enabled:true,oldMinPrice:101002,oldEnabled:false},
+   {name:'P4',minPrice:0,enabled:true,oldMinPrice:101003}
+  ]};
+  const notice={event,details},before=structuredClone(notice);
+  const data=structuredNotification(notice);
+  assert.equal(data.system,event==='system_prices_updated');
+  assert.equal(data.updatedByName,'مسؤول التسعير');
+  assert.equal(data.title,data.system?'تحديث أسعار المفرد للمنظومات':'تحديث أسعار بيع الجملة');
+  assert.deepEqual(notificationPreview(notice),{title:data.title,body:'عدد المواد المحدّثة 4 · بواسطة مسؤول التسعير'});
+  assert.deepEqual(data.items[0],{name:'P1',brand:'X',category:'بطارية',minPrice:145000.25,enabled:true,oldMinPrice:130000,oldEnabled:true});
+  assert.equal(data.items[1].minPrice,null);
+  assert.equal(data.items[1].oldMinPrice,175000);
+  assert.equal(data.items[2].oldMinPrice,null);
+  assert.equal(data.items[2].oldEnabled,false);
+  assert.equal(data.items[3].enabled,null);
+  assert.equal(data.items[3].oldMinPrice,undefined);
+  assert.doesNotMatch(JSON.stringify(data),/10100[123]/);
+  assert.deepEqual(notice,before);
+ }
+});
+
+test('mismatched retail and wholesale payloads cannot cross channels',()=>{
+ const event='system_prices_updated';
+ for(const details of [null,{type:'wholesale_prices_updated',currency:'IQD',items:[{name:'secret'}]},
+  {type:event,currency:'USD',items:[{name:'secret'}]},{type:event,updatedByName:'secret'}]){
+  const notice={event,title:'secret',body:'secret',details};
+  assert.equal(structuredNotification(notice).items,null);
+  assert.doesNotMatch(JSON.stringify([structuredNotification(notice),notificationPreview(notice)]),/secret/);
+ }
+});
+
+test('wholesale and retail banners survive split realtime and grouped refresh arrivals',()=>{
+ const sale={event:'wholesale_prices_updated',id:'sale'};
+ const system={event:'system_prices_updated',id:'system'};
+ const generic={event:'test',id:'ordinary'};
+ const newer={...sale,id:'next-sale'};
+ assert.deepEqual(notificationBanners([],[sale,system]),[sale,system]);
+ assert.deepEqual(notificationBanners([system],[sale]),[system,sale]);
+ assert.deepEqual(notificationBanners([sale,system],[newer]),[system,newer]);
+ assert.deepEqual(notificationBanners([sale],[newer]),[newer]);
+ assert.deepEqual(notificationBanners([sale,system],[generic]),[generic]);
 });

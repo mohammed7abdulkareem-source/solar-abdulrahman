@@ -1,27 +1,51 @@
-const types=new Set(['purchase_received','wholesale_prices_updated']);
+const pricingEvents=new Set(['wholesale_prices_updated','system_prices_updated']);
 const text=value=>typeof value==='string'?value:'';
 const amount=value=>['number','string'].includes(typeof value)&&String(value).trim()!==''&&Number.isFinite(Number(value))&&Number(value)>=0?Number(value):null;
 export const notificationQuantity=value=>Number(value).toLocaleString('en-US',{maximumFractionDigits:20});
 
-// Only these public fields may reach the inbox. In particular, a purchase
-// notification never renders its raw body or any financial fields in details.
-// Legacy model is a material code, never a type; only an explicit category is shown.
+// A save can produce one notice per price list. Realtime can deliver these
+// separately or the next refresh can deliver both at once. Keep one banner
+// per list while preserving the existing behavior for other notifications.
+export function notificationBanners(current,arrivals){
+ const first=arrivals[0];
+ if(!first)return current;
+ if(!pricingEvents.has(first.event))return [first];
+ const other=arrivals.find(row=>pricingEvents.has(row.event)&&row.event!==first.event);
+ if(other)return [first,other];
+ const previous=current.find(row=>pricingEvents.has(row.event)&&row.event!==first.event);
+ return previous?[previous,first]:[first];
+}
+
+function approvedPrice(enabled,value){
+ if(enabled===false)return {enabled:false,minPrice:null};
+ const price=amount(value);
+ if(enabled===true&&price>0)return {enabled:true,minPrice:price};
+ return {enabled:null,minPrice:null};
+}
+
+// Whitelist fields for the inbox and its search index. The old model field
+// can contain a private code. Neither saved inactive overrides nor automatic
+// cost values belong in a notification.
 export function structuredNotification(notice){
- if(!types.has(notice?.event))return null;
- const purchase=notice.event==='purchase_received',details=notice.details;
- const valid=details&&typeof details==='object'&&!Array.isArray(details)&&details.type===notice.event&&Array.isArray(details.items)&&(!purchase?details.currency==='IQD':true);
+ const purchase=notice?.event==='purchase_received';
+ if(!purchase&&!pricingEvents.has(notice?.event))return null;
+ const system=notice.event==='system_prices_updated',details=notice.details;
+ const valid=details&&typeof details==='object'&&!Array.isArray(details)&&details.type===notice.event&&Array.isArray(details.items)&&(purchase||details.currency==='IQD');
  const items=valid?details.items.map(row=>{
   const item=row&&typeof row==='object'&&!Array.isArray(row)?row:{};
   const identity={name:text(item.name)||'مادة غير مسماة',category:text(item.category),brand:text(item.brand)};
   if(purchase)return {...identity,qty:amount(item.qty)};
-  const price=amount(item.minPrice),enabled=typeof item.enabled==='boolean'?item.enabled:null;
-  return {...identity,minPrice:enabled&&price>0?price:null,enabled,
-   ...(enabled===false&&price>0?{inactiveManualPrice:price}:{})};
+  const current=approvedPrice(item.enabled,item.minPrice);
+  const previous=approvedPrice(item.oldEnabled,item.oldMinPrice);
+  if(previous.enabled===null)return {...identity,...current};
+  return {...identity,...current,oldEnabled:previous.enabled,oldMinPrice:previous.minPrice};
  }):null;
  const warehouseName=purchase&&valid?text(details.warehouseName).trim():'';
- const itemSummary=items?items.length+' '+(purchase?'فقرة في المواد المستلمة':'مادة في تحديث الأسعار'):'افتح الإشعار للاطلاع على التفاصيل';
- return {type:notice.event,purchase,title:purchase?'دخول مواد جديدة':'تحديث أسعار بيع الجملة',currency:purchase?null:'IQD',items,warehouseName,itemSummary,
-  summary:warehouseName?'المخزن: '+warehouseName+' · '+itemSummary:itemSummary};
+ const updatedByName=!purchase&&valid?text(details.updatedByName).trim():'';
+ const itemSummary=!items?'افتح الإشعار للاطلاع على التفاصيل':purchase?items.length+' فقرة في المواد المستلمة':'عدد المواد المحدّثة '+items.length;
+ const title=purchase?'دخول مواد جديدة':system?'تحديث أسعار المفرد للمنظومات':'تحديث أسعار بيع الجملة';
+ return {type:notice.event,purchase,system,title,currency:purchase?null:'IQD',items,warehouseName,updatedByName,itemSummary,
+  summary:warehouseName?'المخزن: '+warehouseName+' · '+itemSummary:updatedByName?itemSummary+' · بواسطة '+updatedByName:itemSummary};
 }
 
 export function notificationPreview(notice){

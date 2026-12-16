@@ -205,3 +205,33 @@ body.premiumSolar .smoothFrame .profitWorkspaceTabs.profitTopNav button.active{c
  .marginNet{padding:12px 14px}
  .marginNet h2{font-size:15px}
 }
+
+.profitChannels {
+ background:#fff;border:1px solid var(--pl-line);border-radius:16px;
+ padding:clamp(12px,2vw,18px);min-width:0;line-height:1.65;color:var(--pl-ink)
+}
+.profitChannels h2{margin:0 0 12px;font-size:18px;color:var(--pl-ink)}
+.profitChannelsList{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr))}
+.profitChannels article{min-width:0;border:1px solid #d4e2eb;border-radius:12px;overflow:hidden}
+.profitChannels article[data-profit-channel=system]{border-color:#e6ddcd}
+.profitChannels article>header,.profitChannels dl>div {
+ display:flex;align-items:baseline;justify-content:space-between;gap:5px 10px;flex-wrap:wrap
+}
+.profitChannels article>header{padding:9px 13px;background:#edf5fc;color:#164f73}
+.profitChannels article[data-profit-channel=system]>header{background:#fff6e5;color:#80520b}
+.profitChannels article>header span{font-size:13px}
+.profitChannels article h3{color:inherit;margin:0;font-size:16px}
+.profitChannels dl{padding:2px 13px;margin:0}
+.profitChannels dl>div{padding:7px 0;font-size:14px}
+.profitChannels dd{margin:0;margin-inline-start:auto;min-width:0}
+.profitChannels dl>div+div{border-top:1px solid #e8eef0}
+.profitChannels dl>div:last-child{font-weight:700}
+.profitChannels p{margin:12px 0 0;font-size:13px;line-height:1.8;color:var(--pl-muted)}
+.profitCycle .cyclePriceNote{font-size:13px;color:var(--pl-muted);line-height:1.8;margin:8px 0}
+.profitCycle .receiptProfitFigures{gap:6px;margin-block:12px}
+.profitCycle .receiptProfitFigures>div{display:grid;gap:5px;align-items:start;align-content:space-between}
+.profitCycle .receiptProfitFigures>div[data-profit-component=net]{display:flex;align-items:baseline}
+.profitCycle .receiptProfitFigures dd{margin:0}
+.profitCycle .receiptProfitFigures dt{font-size:13px}
+.profitCycle .receiptMargins dl>div{padding:6px 0}
+.profitCycle .receiptMargins dl>div:last-child{border-top:0}

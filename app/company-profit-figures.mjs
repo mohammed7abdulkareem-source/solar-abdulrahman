@@ -1,10 +1,20 @@
-import {installationCost} from './review-utils.mjs';
+import {saleExpensesOnCustomer} from './currency-utils.mjs';
 
-export function companyInvoiceCost(invoice, materialBasis=null){
- if(invoice.kind==='system')return installationCost({...invoice,cost:materialBasis??invoice.cost});
- if(materialBasis!=null)return Number(materialBasis);
- if(invoice.fxPricing && invoice.cost!=null)return Number(invoice.cost);
- return (invoice.items||[]).reduce((sum,item)=>sum+Number(item.qty||0)*Number(item.cost||0),0);
+// Use the historical invoice or its beneficiary's saved material amount.
+// Customer-billed charges sit outside merchandise sales and profit.
+export function invoiceCharges(invoice, materialBasis=null){
+ const system=invoice.kind==='system';
+ const materials=Number(materialBasis??((system||invoice.fxPricing)&&invoice.cost!=null
+  ?invoice.cost:(invoice.items||[]).reduce((sum,item)=>sum+Number(item.qty||0)*Number(item.cost||0),0)));
+ const billed=!system&&saleExpensesOnCustomer(invoice);
+ const expense=Number(invoice.expenses||0);
+ const invoiceExpenses=billed?0:expense,customerExpenses=billed?expense:0;
+ const installation=system?Number(invoice.installationExpenses||0):0;
+ return {materials,invoiceExpenses,customerExpenses,installation,cost:materials+invoiceExpenses+installation};
+}
+
+export function companyInvoiceCost(invoice,materialBasis=null){
+ return invoiceCharges(invoice,materialBasis).cost;
 }
 
 export function companyMovementTotals(rows){

@@ -32,9 +32,9 @@
 .companyProfit .profitStatementLines .companyFigure {display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px 3px;border-top:1px solid #e4ecea}
 .companyProfit .profitStatementLines dt {color:#37575c;font-size:14px}
 .companyProfit .profitStatementLines dd {margin:0;font-size:16px;text-align:end}
-.companyProfit .profitStatementLines .companyFigure:nth-child(3) {background:#f1f6f5;border:0;border-radius:6px;margin:1px 0;padding:9px 12px}
+.companyProfit .profitStatementLines .companyFigure[data-highlight] {background:#f1f6f5;border:0;border-radius:6px;margin:1px 0;padding:9px 12px}
 .companyProfit .profitStatementLines .companyFigure:last-child {background:#e6f3eb;border:1px solid #c9e3d5;border-radius:7px;margin-top:5px;padding:11px 12px}
-.companyProfit .profitStatementLines .companyFigure:last-child dt,.companyProfit .profitStatementLines .companyFigure:nth-child(3) dt {font-weight:700;color:#194f43}
+.companyProfit .profitStatementLines .companyFigure:last-child dt,.companyProfit .profitStatementLines .companyFigure[data-highlight] dt {font-weight:700;color:#194f43}
 .companyProfit .profitStatementLines .profitNegative,.companyProfit .profitUserNumber .profitNegative {color:#a13630}
 .profitCaption {color:#49676a;font-size:12px;margin:8px 0 0;line-height:1.6}
 .companyProfit .profitSubject {justify-content:space-between;gap:10px;flex-wrap:wrap}

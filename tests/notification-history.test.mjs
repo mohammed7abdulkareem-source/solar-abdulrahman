@@ -23,3 +23,18 @@ test('order and bulk-read boundary respect PostgreSQL sub-millisecond times befo
  assert.deepEqual(mergeNotificationRows([older,recent],[tied,recent]),[tied,recent,older]);
  assert.equal(notificationReadBoundary([older,recent]),recent.created_at);
 });
+
+test('notification search includes channel, editor and approved prices while preserving automatic cost privacy',()=>{
+ const prices=(event,amount)=>({event,body:'secret',details:{type:event,currency:'IQD',updatedByName:'أحمد',
+  items:[
+   {name:'16KW',oldEnabled:true,oldMinPrice:140000.75,enabled:true,minPrice:amount,cost:96543,code:'secret'},
+   {name:'20KW',oldEnabled:false,oldMinPrice:178987,enabled:false,minPrice:119876}
+  ]}});
+ const wholesale=prices('wholesale_prices_updated',149000),system=prices('system_prices_updated',155000);
+ const rows=[wholesale,system];
+ assert.deepEqual(searchNotifications(rows,'المفرد أحمد ١٥٥٬٠٠٠'),[system]);
+ assert.deepEqual(searchNotifications(rows,'الجملة 149,000'),[wholesale]);
+ assert.deepEqual(searchNotifications(rows,'احمد ١٤٠٬٠٠٠٫٧٥'),rows);
+ assert.deepEqual(searchNotifications(rows,'تلقائي'),rows);
+ for(const hidden of ['secret','96543','178987','119876'])assert.deepEqual(searchNotifications(rows,hidden),[]);
+});

@@ -5,8 +5,67 @@
 .notificationList .structuredNoticeHeading{display:grid;gap:3px;min-width:0;flex:1}.notificationList .structuredNoticeHeading strong{font-size:14px;line-height:1.6;overflow-wrap:anywhere}.notificationList .structuredNoticeHeading>span{font-size:12px;line-height:1.65;color:#536d77}.notificationList .structuredNoticeHeading time{font-size:10px;line-height:1.7;color:#6c8189}.structuredNoticeArrow{flex:none;margin-top:8px;transition:transform .15s}.structuredNoticeToggle[aria-expanded=true] .structuredNoticeArrow{transform:rotate(180deg)}
 .notificationList .structuredNoticeHeading>.structuredNoticeWarehouse{display:flex;align-items:flex-start;gap:5px;max-width:100%;width:fit-content;padding:3px 7px;margin:2px 0;border-radius:7px;background:#e5f2ee;color:#176857;font-size:11px;line-height:1.7}.structuredNoticeWarehouse>svg{flex:none;margin-top:2px}.structuredNoticeWarehouse>span{min-width:0;overflow-wrap:anywhere}.structuredNoticeWarehouse bdi{font-weight:700}
 .notificationList .structuredNoticeDetails{border-top:1px solid #d5e5e3;min-width:0;padding:0 10px 11px;background:#fff}.notificationList .structuredNoticeTable{width:100%;table-layout:fixed;border-collapse:collapse;margin:0;font-size:12px}.notificationList .structuredNoticeTable caption{font-size:11px;color:#58737b;text-align:start;padding:10px 1px 8px}.notificationList .structuredNoticeTable th{padding:8px 7px;font-size:11px;background:#eaf3f4;color:#2a5662;text-align:start;border-bottom:1px solid #cfdfdf}.notificationList .structuredNoticeTable th:last-child{text-align:center}.notificationList .structuredNoticeTable td{padding:11px 7px;border-bottom:1px solid #e2ebee;vertical-align:middle;overflow-wrap:anywhere;white-space:normal}.notificationList .structuredNoticeTable tbody tr:last-child td{border-bottom:0}.notificationList .structuredNoticeTable tbody tr:nth-child(even){background:#f7fafc}.structuredNoticeValueColumn{width:34%}.purchase .structuredNoticeValueColumn{width:24%}
-.notificationList .structuredNoticeMaterial{display:block;font-size:13px;line-height:1.7;font-weight:700;color:#163f50}.notificationList .structuredNoticeIdentity{margin:5px 0 0;display:grid;gap:2px;font-size:11px;line-height:1.65}.structuredNoticeIdentity>div{display:flex;flex-wrap:wrap;gap:4px}.structuredNoticeIdentity dt{color:#72848c;flex:none}.structuredNoticeIdentity dt:after{content:':'}.structuredNoticeIdentity dd{margin:0;color:#416570;overflow-wrap:anywhere;min-width:0}
-.notificationList .structuredNoticeValue{text-align:center;font-variant-numeric:tabular-nums}.notificationList .structuredNoticeQuantity{font-size:20px;line-height:1.4;font-weight:800;color:#08765e}.notificationList .structuredNoticePrice{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px;color:#1a5783;font-size:14px;line-height:1.65}.notificationList .structuredNoticePrice small{font-size:10px;color:#466e80}.notificationList .structuredNoticePriceState{display:inline-block;padding:3px 5px;border-radius:6px;font-size:9px;line-height:1.7;margin-top:5px;color:#64737c;background:#eef2f4}.notificationList .structuredNoticePriceState.required{background:#e5f4ed;color:#146a50}.notificationList .structuredNoticePriceState.free{background:#eef1fc;color:#5163a0}
-.notificationList p.structuredNoticeFootnote,.notificationList p.structuredNoticeUnavailable{margin:7px 1px 0;padding:7px 0 0;text-align:start;font-size:11px;line-height:1.8;color:#617a83}.notificationList p.structuredNoticeUnavailable{padding:12px 0;margin:0}.notificationList p.structuredNoticeFootnote{border-top:1px solid #e0eaed}
+.notificationList .structuredNoticeMaterial{display:block;font-size:13px;line-height:1.7;font-weight:700;color:#163f50}.notificationList .structuredNoticeIdentity{margin:5px 0 0;display:grid;gap:2px;font-size:11px;line-height:1.65}.structuredNoticeIdentity>div{display:flex;flex-wrap:wrap;gap:4px}.structuredNoticeIdentity dt{color:#72848c;flex:none}.structuredNoticeIdentity dd{margin:0;color:#416570;overflow-wrap:anywhere;min-width:0}
+.notificationList .structuredNoticeValue{text-align:center;font-variant-numeric:tabular-nums}.notificationList .structuredNoticeQuantity{font-size:20px;line-height:1.4;font-weight:800;color:#08765e}.notificationList .structuredNoticePrice{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px;color:#1a5783;font-size:14px;line-height:1.65}.notificationList .structuredNoticePrice small{font-size:10px;color:#466e80}.notificationList p.structuredNoticeFootnote,.notificationList p.structuredNoticeUnavailable{margin:7px 1px 0;padding:7px 0 0;text-align:start;font-size:11px;line-height:1.8;color:#617a83}.notificationList p.structuredNoticeUnavailable{padding:12px 0;margin:0}.notificationList p.structuredNoticeFootnote{border-top:1px solid #e0eaed}
 @media(max-width:400px){.notificationPanel .structuredNoticeToggle{gap:8px;padding:11px 9px}.notificationList .structuredNoticeIcon{width:31px;height:31px}.notificationList .structuredNoticeDetails{padding-inline:6px}.notificationList .structuredNoticeTable th,.notificationList .structuredNoticeTable td{padding-inline:5px}.notificationList .structuredNoticeMaterial{font-size:12px}.notificationList .structuredNoticePrice{font-size:13px}.structuredNoticeValueColumn{width:36%}}
 @media(prefers-reduced-motion:reduce){.structuredNoticeArrow{transition:none}}
+
+/* Match each notice to its corresponding price editor. */
+.structuredNotice.wholesale,.noticePriceChannels .wholesale {
+ --channel-ink:#185b94;
+ --channel-tint:#e5f2ff;
+ --channel-line:#377ac4;
+}
+.structuredNotice.system,.noticePriceChannels .system {
+ --channel-ink:#854a06;
+ --channel-tint:#fff2d7;
+ --channel-line:#cb841a;
+}
+.notificationList .structuredNotice.system:not(.read) {background:#fffbf2;border-inline-start-color:var(--channel-line)}
+.notificationList .structuredNotice.pricing :is(.structuredNoticeIcon,.structuredNoticeTable th),
+.noticeDevice.noticePriceChannels div>span {background:var(--channel-tint);color:var(--channel-ink)}
+.noticeBanner .noticeGlyph.sun {background:#fff2d7;color:#854a06}
+.notificationList .structuredNotice.pricing .structuredNoticeHeading strong {color:var(--channel-ink)}
+.notificationList .structuredNoticeAuthor {overflow-wrap:anywhere}
+.notificationList .structuredNoticeAuthor bdi {font-weight:700}
+.notificationList .pricing .structuredNoticeValueColumn {width:45%}
+.notificationList .pricing .structuredNoticeTable caption {font-size:12px;line-height:1.7}
+.notificationList .pricing .structuredNoticeTable th {font-size:13px;line-height:1.65}
+.notificationList .pricing .structuredNoticeMaterial {font-size:14px;text-align:right}
+.notificationList .pricing .structuredNoticeIdentity {font-size:12px;line-height:1.7}
+.notificationList .pricing .structuredNoticeIdentity dt {color:#58737b}
+.notificationList .pricing .structuredNoticeIdentity dd {color:#264957;font-weight:600}
+.notificationList .pricing .structuredNoticeLargeAmount {font-size:clamp(11px,3.2vw,1em)}
+.notificationList .pricing .structuredNoticePrice {font-size:15px;font-weight:750;color:var(--channel-ink);line-height:1.55}
+.notificationList .pricing .structuredNoticePrice small {font-size:11px;color:inherit}
+.notificationList .pricing .structuredNoticePrice.automatic {font-size:14px}
+.notificationList .pricing .structuredNoticePrice.unknown {font-size:13px;color:#546c76}
+.notificationList .structuredNoticePrevious {
+ display:flex;
+ flex-wrap:wrap;
+ gap:0 5px;
+ justify-content:center;
+ margin-top:5px;
+ font-size:12px;
+ line-height:1.65;
+ color:#526974;
+}
+.notificationList .structuredNoticePrevious bdi {font-weight:600}
+.notificationList .pricing .structuredNoticeFootnote {font-size:12px;color:#44616b}
+.noticeDevice.noticePriceChannels>div {display:flex;justify-content:flex-start;flex-wrap:wrap;margin:10px 0}
+.noticeDevice.noticePriceChannels div>span {
+ display:inline-flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:5px;
+ padding:5px 9px;
+ border-radius:9px;
+ font-weight:700;
+}
+.noticeDevice.noticePriceChannels p {font-size:14px;line-height:1.8;color:#385761;margin:0}
+@media(max-width:370px){
+ .notificationList .pricing .structuredNoticePrice {font-size:13px}
+ .notificationList .pricing .structuredNoticePrevious {font-size:11px}
+ .notificationList .pricing .structuredNoticeMaterial {font-size:13px}
+ .notificationList .pricing .structuredNoticeIdentity>div {gap:0 4px}
+}

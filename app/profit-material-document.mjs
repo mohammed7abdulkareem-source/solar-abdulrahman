@@ -1,3 +1,4 @@
+import {formatMaterialUnitPrice} from './system-pricing-utils.mjs';
 import {money,dateKey,escapeHtml as e} from './supplier-utils.mjs';
 
 // The saved profit remains authoritative. These labels describe who bore the
@@ -15,6 +16,14 @@ export function profitMaterialLabels(breakdown){
  else if(breakdown.personalBasis)note='يُحتسب ربح المستخدم بعد طرح أسعار مواد الوصل المقرّرة والمصاريف المعتمدة.';
  else if(breakdown.kind==='system')note='سعر المنظومة إجمالي متفق عليه. يُحتسب الربح بعد طرح كلفة المواد والمصاريف المعتمدة.';
  else note='ربح الفقرة = مبلغ بيع الفقرة − كلفتها المحفوظة وقت البيع.';
+ if(breakdown.kind==='sale'&&breakdown.invoiceExpensesOnCustomer&&Number(breakdown.customerInvoiceExpenses)>0)
+  note+=' تُضاف المصاريف إلى حساب الزبون دون أن تُخصم من الربح.';
+ if(breakdown.kind==='system'&&prescribed)
+  note+=' يُعتمد سعر المفرد للمنظومات الجديدة عند تفعيله. تحفظ كل فاتورة أسعارها الأصلية.';
+ if(breakdown.kind==='sale'&&prescribed)
+  note+=' يُعتمد سعر الجملة عند تفعيله وقت البيع.';
+ if(!breakdown.costHidden&&breakdown.items?.some(item=>Number.isFinite(item.unitCost)&&Number(item.unitCost.toFixed(2))!==item.unitCost))
+  note+=' تُحتسب قيمة المواد بدقة سعر الوحدة، ثم يُقرّب المجموع إلى منزلتين عشريتين.';
  return {unit:prescribed?'سعر المادة المقرّر':'الكلفة / وحدة',line:prescribed?'مجموع سعر الفقرة':'كلفة الفقرة',note};
 }
 export function receiptProfitFigures(b,{provisional=false,showInvoiceExpenses=false}={}){
@@ -42,11 +51,22 @@ export function pendingProfitFigures(row){
  if(row.profitAttributedElsewhere)figures.push(['contribution','حصة هذا الحساب من الربح غير النهائي',row.provisionalProfit]);
  return figures;
 }
-export function profitMaterialDocument(breakdown,movement){
+// Compare amounts only when they belong to the same confirmed movement.
+// The personal and settlement views do not pass an administrative split.
+export function receiptMargins(breakdown,movement,{margins,companyBasis=false}={}){
+ if(!margins||!breakdown||movement?.receiptRestricted||breakdown.costHidden||
+  ![margins.internal,margins.customer,margins.company].every(Number.isFinite)||
+  movement.value!==breakdown.netProfit||movement.value!==(companyBasis?margins.company:margins.customer))return [];
+ return [['فرق سعر المواد',margins.internal],['ربح المستخدم المعتمد',margins.customer],['ربح الشركة من الفاتورة',margins.company]];
+}
+export function profitMaterialDocument(breakdown,movement,options){
  const system=breakdown.kind==='system',items=breakdown.items||[],labels=profitMaterialLabels(breakdown);
- const amount=value=>{if(value==null)return '—';const text=money(value);return '<bdi dir="ltr" class="reportNumber'+(text.length>14?' reportNumberLong':'')+'">'+text+'</bdi>'};
+ const amount=(value,unit=false)=>{if(value==null)return '—';const text=unit?formatMaterialUnitPrice(value):money(value);return '<bdi dir="ltr" class="reportNumber'+(text.length>14?' reportNumberLong':'')+'">'+text+'</bdi>'};
  const head='<div class="meta"><div><b>الزبون:</b> '+e(breakdown.party||'زبون نقدي')+'</div><div><b>الوصل:</b> #'+e(breakdown.receiptNo)+'</div><div><b>التاريخ:</b> '+e(dateKey(breakdown.date))+'</div><div><b>منشئ الوصل:</b> '+e(breakdown.creatorName||'—')+'</div>'+(breakdown.responsibleName?'<div><b>المسؤول عن الوصل:</b> '+e(breakdown.responsibleName)+'</div>':'')+'<div><b>مخزن التجهيز:</b> '+e(breakdown.warehouseName||'—')+'</div><div><b>العملة:</b> الدينار العراقي · IQD</div></div>';
- const table='<table data-pdf-paginate><thead><tr><th>المادة / البراند / الفئة</th><th>العدد</th>'+(system?'':'<th>سعر البيع / وحدة</th><th>مبلغ البيع</th>')+'<th>'+labels.unit+'</th><th>'+labels.line+'</th>'+(system?'':'<th>ربح الفقرة</th>')+'</tr></thead><tbody>'+items.map(i=>'<tr><td>'+e(i.name)+'<br><small>'+e([i.code&&'كود '+i.code,i.brand,i.category].filter(Boolean).join(' · '))+'</small></td><td>'+amount(i.qty)+'</td>'+(system?'':'<td>'+amount(i.unitPrice)+'</td><td>'+amount(i.lineSales)+'</td>')+'<td>'+amount(i.unitCost)+'</td><td>'+amount(i.lineCost)+'</td>'+(system?'':'<td>'+amount(i.lineProfit)+'</td>')+'</tr>').join('')+'</tbody></table>';
+ const table='<table data-pdf-paginate><thead><tr><th>المادة / البراند / الفئة</th><th>العدد</th>'+(system?'':'<th>سعر البيع / وحدة</th><th>مبلغ البيع</th>')+'<th>'+labels.unit+'</th><th>'+labels.line+'</th>'+(system?'':'<th>ربح الفقرة</th>')+'</tr></thead><tbody>'+items.map(i=>'<tr><td>'+e(i.name)+'<br><small>'+e([i.code&&'كود '+i.code,i.brand,i.category].filter(Boolean).join(' · '))+'</small></td><td>'+amount(i.qty,true)+'</td>'+(system?'':'<td>'+amount(i.unitPrice,true)+'</td><td>'+amount(i.lineSales)+'</td>')+'<td>'+amount(i.unitCost,true)+'</td><td>'+amount(i.lineCost)+'</td>'+(system?'':'<td>'+amount(i.lineProfit)+'</td>')+'</tr>').join('')+'</tbody></table>';
+ const margins=receiptMargins(breakdown,movement,options);
+ const comparison=margins.length?'<h3 class="reportSectionTitle">تفصيل ربح الفاتورة</h3><div class="reportSummary">'+
+  margins.map(([label,value])=>'<div class="reportMetric"><span>'+label+'</span><strong>'+amount(value)+' د.ع</strong></div>').join('')+'</div>':'';
  const summary='<div class="notes">'+receiptProfitFigures(breakdown).map(([,label,value])=>e(label)+': '+money(value)+' د.ع').join('<br>')+'<br>المسوّى سابقًا: '+money(movement.settled)+' د.ع · غير المسوّى: '+money(movement.available)+' د.ع</div>';
- return {title:'تفاصيل أرباح '+(system?'منظومة':'جملة'),body:head+'<p class="notes">'+labels.note+'</p>'+'<h3 class="reportSectionTitle">تفاصيل المواد · '+items.length+' فقرة</h3>'+table+'<h3 class="reportSectionTitle">مطابقة ربح الحركة والتسويات</h3>'+summary,total:money(breakdown.netProfit)+' د.ع',subtitle:'وصل #'+breakdown.receiptNo};
+ return {title:'تفاصيل أرباح '+(system?'منظومة':'جملة'),body:head+'<p class="notes">'+labels.note+'</p>'+'<h3 class="reportSectionTitle">تفاصيل المواد · '+items.length+' فقرة</h3>'+table+'<h3 class="reportSectionTitle">مطابقة ربح الحركة والتسويات</h3>'+summary+comparison,total:money(breakdown.netProfit)+' د.ع',subtitle:'وصل #'+breakdown.receiptNo};
 }

@@ -21,7 +21,7 @@ function ActivityExport({data,a4}){
    <button type="button" aria-pressed={!detailed} onClick={()=>setDetailed(false)}>ملخّص</button>
    <button type="button" aria-pressed={detailed} onClick={()=>setDetailed(true)}>تفصيلي</button>
   </div>
-  <p aria-live="polite">{detailed?'يشمل الملخّص وبيانات الوصولات والحركات المسجّلة خلال الفترة.':'يعرض المجاميع والأرصدة والرسوم البيانية للفترة المختارة.'}</p>
+  <p aria-live="polite">{detailed?'يشمل الملخّص والفواتير وقيود الأرباح والقاصة'+(data.priceChanges?.length?' وتعديلات الأسعار':'')+' خلال الفترة.':'يعرض المجاميع والأرصدة والرسوم البيانية للفترة المختارة.'}</p>
   <ReportActions key={String(detailed)} enabled html={report.html} filename={report.filename}/>
   <style jsx>{`
    .activityExportModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:12px 0 8px;background:#edf3f4;border-radius:12px}

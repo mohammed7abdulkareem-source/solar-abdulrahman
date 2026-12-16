@@ -5,7 +5,7 @@ export const noticeColumns='id,job_id,transfer_id,stock_transfer_id,inbound_rece
 export const noticePageSize=30;
 
 function searchText(text){
- return normalizeSearch(text).replace(/(\d)[,٬](?=\d)/g,'$1').replace(/#/g,'');
+ return normalizeSearch(text).replace(/(\d)[,٬](?=\d)/g,'$1').replace(/٫/g,'.').replace(/#/g,'');
 }
 
 export function searchNotifications(rows,search){
@@ -18,7 +18,8 @@ export function searchNotifications(rows,search){
   const {title,body}=details?{title:details.title,body:details.summary}:notificationPreview(notice);
   const fields=[title,body];
   for(const item of details?.items||[]){
-   fields.push(item.name,item.brand,item.category,item.qty,item.minPrice,item.inactiveManualPrice);
+   fields.push(item.name,item.brand,item.category,item.qty,item.minPrice,item.oldMinPrice);
+   if(item.enabled===false||item.oldEnabled===false)fields.push('تلقائي');
   }
   const visible=searchText(fields.join(' '));
   return terms.every(term=>visible.includes(term));

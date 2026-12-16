@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useState} from 'react';
+import {ChannelMargins} from './profit-split';
 import AppIcon from './app-icons';
 import {useProfitReportBalance} from './profit-report-data';
 import {ProfitPeriodFilters,profitDateRange} from './profit-report-controls';
@@ -30,7 +31,7 @@ function PersonalReportDetails({balance,ownerName,type,a4,onTransferInvoice}) {
    {expanded&&<div className="personalProfitEntries">
     {rows.length?rows.slice(-limit).reverse().map(row=><div key={row.key}>
      <ProfitMovement amountMode="earned" row={row} ownerId={ownerId} a4={a4} meta={'أثر الحركة '+money(row.value)+' د.ع · غير المسوّى '+money(row.available)+' د.ع'}/>
-     {row.kind==='system'&&!row.deleted&&Number(row.settled)===0&&onTransferInvoice&&<button type="button" className="personalHandoffLink" onClick={()=>onTransferInvoice(row.key.startsWith('tx:')?row.key.slice(3):row.key)}><AppIcon name="exchange" size={15}/>تحويل ربح هذه المنظومة</button>}
+     {row.kind==='system'&&!row.receiptRestricted&&!row.deleted&&Number(row.settled)===0&&onTransferInvoice&&<button type="button" className="personalHandoffLink" onClick={()=>onTransferInvoice(row.key.startsWith('tx:')?row.key.slice(3):row.key)}><AppIcon name="exchange" size={15}/>تحويل ربح هذه المنظومة</button>}
     </div>)
      :<p>لا توجد حركات أرباح ضمن الفترة.</p>}
     {rows.length>limit&&<button type="button" className="uiButton" onClick={()=>setLimit(limit+25)}>إظهار حركات أكثر</button>}
@@ -78,6 +79,7 @@ export default function PersonalProfitReport({profile,tx,a4,onTransferInvoice}) 
       {balance.period.adjustments!==0&&<div><dt>أثر التسويات الخارجية على الرصيد</dt><dd><Amount value={balance.period.adjustments}/></dd></div>}
      </dl>
     </section>
+    <ChannelMargins balance={balance}/>
     <ProfitTrend rows={balance.rows} from={balance.from} to={balance.to}/>
     <PersonalReportDetails key={[profile.id,balance.from,balance.to,type].join('/')} balance={balance} ownerName={ownerName} type={type} a4={a4} onTransferInvoice={onTransferInvoice}/>
    </>}

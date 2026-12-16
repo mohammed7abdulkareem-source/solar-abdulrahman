@@ -1,4 +1,4 @@
-import {cycleCaption,profitCycleLines,validProfitCycle} from './profit-insights.mjs';
+import {cycleCaption,priceBasisNote,profitCycleLines,validProfitCycle} from './profit-insights.mjs';
 import {dateKey,escapeHtml as e,money} from './supplier-utils.mjs';
 
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
@@ -42,7 +42,7 @@ export function profitCycleDocument({balance,ownerName}){
   '<p>'+e(cycleCaption(cycle))+through+'</p></div>'+
   '<div class="reportSummary">'+metric('المرحّل من الحركات السابقة',cycle.carried)+metric('التعديلات والتوزيعات',cycle.adjustments)+metric('المتبقي للتصفية',cycle.available)+'</div>'+
   '<p class="notes">المتبقي للتصفية يساوي صافي الربح مضافًا إليه المرحّل وأثر التعديلات والتوزيعات. تظهر المبالغ المخصومة بإشارة سالبة.</p>'+
-  '<h3 class="reportSectionTitle">بنود صافي الربح</h3>'+
+  '<h3 class="reportSectionTitle">بنود صافي الربح</h3><p class="notes">'+priceBasisNote+'</p>'+
   '<div class="reportSummary">'+profitCycleLines(movements).map(([label,value])=>metric(label,value)).join('')+'</div>'+
   '<h3 class="reportSectionTitle">حركات الربح والتعديلات · بالدينار العراقي</h3>'+
   table([[21,'التاريخ والوقت'],[53,'الحركة والبيان'],[26,'الأثر على المتبقي']],movements.map(movement),'لا توجد حركات خلال هذه الفترة.');

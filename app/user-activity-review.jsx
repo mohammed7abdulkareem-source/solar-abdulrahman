@@ -17,7 +17,7 @@ function CashCount({book}){
  const valid=entered!==''&&Number.isFinite(Number(entered))&&Number.isSafeInteger(Math.round(Number(entered)*100));
  const difference=valid?Math.round((Number(entered)-Number(book[currency]))*100)/100:null;
  return <section className="activityCard activityCashCount">
-  <h3>مطابقة الجرد الفعلي</h3><p>عدّ النقد الموجود بالقاصة وأدخله للمقارنة مع الرصيد الحالي. هذه المقارنة للعرض فقط.</p>
+  <h3>مطابقة الجرد الفعلي</h3><p>أدخل المبلغ النقدي الفعلي لمقارنته بالرصيد المسجّل. لا يؤثر الجرد في رصيد القاصة.</p>
   <div className="activityCountFields"><label>عملة الجرد<select value={currency} onChange={event=>{setCurrency(event.target.value);setEntered('');}}>
    <option value="IQD">دينار عراقي</option><option value="USD">دولار أمريكي</option></select></label>
    <label>المبلغ المعدود فعلياً<MoneyInput value={entered} currency={currency} onChange={setEntered} placeholder="أدخل المبلغ"/></label>
@@ -35,8 +35,8 @@ export default function UserActivityReview({review}){
    <p>تُطابَق وصولات التسليم مع الخصم والاستلام أو الإرجاع حسب حالة كل تحويل في الفترة المختارة.</p>
    <dl className="activityReviewTotals"><div><dt>التحويلات المفحوصة</dt><dd>{formatMoney(review.checkedTransfers)}</dd></div>
     <div><dt>قيود تحتاج مراجعة</dt><dd>{formatMoney(review.differenceCount)}</dd></div></dl>
-   {review.differenceCount===0?<p className="activityReviewStatus">{review.checkedTransfers?'تطابقت قيود التحويلات المفحوصة.':'ماكو تحويلات ضمن هالفترة.'}</p>:
-   <><p>راجع الوصل مع القاصتين لمعرفة سبب الفرق.</p><ul className="activityReviewList">{review.differences.map((r,i)=><li key={[r.ref,r.kind,r.currency,i].join('/')}>
+   {review.differenceCount===0?<p className="activityReviewStatus">{review.checkedTransfers?'تطابقت قيود التحويلات المفحوصة.':'لا توجد تحويلات خلال الفترة المحددة.'}</p>:
+   <><p>قارن بيانات الوصل بقيود القاصة المرسلة والقاصة المستلمة لتحديد سبب الفرق.</p><ul className="activityReviewList">{review.differences.map((r,i)=><li key={[r.ref,r.kind,r.currency,i].join('/')}>
     <strong>{sources[r.kind]||'قيد تحويل'}</strong> <small>{dateKey(r.at)}</small>
     <div>{r.receiptNo?'وصل التسليم #'+r.receiptNo:'مرجع التحويل'} <bdi dir="ltr">{!r.receiptNo&&r.ref}</bdi></div>
     <dl><div><dt>المتوقّع</dt><dd>{amount(r.expected,r.currency)}</dd></div><div><dt>المسجّل</dt><dd>{amount(r.posted,r.currency)}</dd></div><div><dt>الفرق · المسجّل ناقص المتوقّع</dt><dd>{amount(Number(r.posted)-Number(r.expected),r.currency)}</dd></div></dl>

@@ -217,7 +217,7 @@ export default function WholesalePricing({profile}){
     </section>
     <div className="wpSaveBar"><div><b>{dirtyCount?dirtyCount+' مادة بانتظار الحفظ':'الأسعار المحفوظة جاهزة'}</b><small>{dirtyCount>=WHOLESALE_PRICE_BATCH_LIMIT?'احفظ هذه التعديلات قبل تعديل مواد أخرى.':'يسري التعديل عند حفظ الأسعار.'}</small></div><button type="submit" aria-label="حفظ الأسعار من أسفل القائمة" disabled={frozen||!dirtyCount||Object.keys(rowErrors).length>0}><AppIcon name={busy?'refresh':'check'} size={18}/>{busy?'جاري الحفظ…':'حفظ التعديلات'}</button></div>
    </form>
-   <p className="wpPrivateNote">تُطبّق أسعار المواد المحفوظة على العمليات الجديدة.</p>
+   <p className="wpPrivateNote">تُطبّق الأسعار المحفوظة على العمليات الجديدة. عند تغيير أسعار الجملة والمفرد معاً، يتلقّى المستخدمون إشعاراً مستقلاً لكل قائمة بحسب صلاحياتهم.</p>
   </>}
  </section>;
 }

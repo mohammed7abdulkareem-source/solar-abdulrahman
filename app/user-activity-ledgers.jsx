@@ -7,12 +7,14 @@ import {currencyUnit,formatMoney} from './money-format.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 import {dateKey} from './supplier-utils.mjs';
 import ProfitMovement from './profit-movement';
+import {invoiceMargins} from './profit-insights.mjs';
+import {activityInvoiceMargin,pricingBasisNote,pricingTypes,assignmentNote} from './user-activity-pricing.mjs';
 import './profit-settlements.css';
 
 const pageSize=15;
 const cashTime=new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',hour:'numeric',minute:'2-digit'});
-const saleTypes={sale:'جملة',system:'منظومة'};
-const sourceNames={sale:'جملة',system:'منظومة',external_profit:'ربح خارجي',external_adjustment:'تسوية خارجية',personal_distribution:'توزيع أرباح',profit_expense:'مصروف من الأرباح',expense:'مصروف',fx:'فرق صرف'};
+const saleTypes={sale:'بيع الجملة',system:'بيع منظومة'};
+const sourceNames={sale:'جملة',system:'منظومة',external_profit:'ربح خارجي',external_adjustment:'تسوية خارجية',personal_distribution:'توزيع أرباح',profit_expense:'مصروف من الأرباح',expense:'مصروف',fx_gain:'فرق الصرف'};
 
 function Amount({value,currency='IQD',signed=false}){
  if(value==null||!Number.isFinite(Number(value)))return <span>غير متاح</span>;
@@ -28,7 +30,8 @@ function Figures({items,currency}){
 }
 
 function identity(row){
- return [row.label,row.party,row.receiptNo,row.date&&dateKey(row.date),sourceNames[row.kind]||cashKind(row.kind)];
+ if(row.receiptRestricted)return ['أثر حسابي',dateKey(row.date)];
+ return [row.label,row.party,row.name,row.code,row.category,row.brand,row.beneficiaryName,row.receiptNo,row.date&&dateKey(row.date),sourceNames[row.kind]||cashKind(row.kind)];
 }
 
 function Ledger({title,rows,filters=[],initialFilter='',hint,placeholder="الاسم، الوصل أو التاريخ",empty="لا توجد حركات خلال الفترة المختارة.",children}){
@@ -83,12 +86,48 @@ export function ActivityCustomers({data}){
  </Ledger>;
 }
 
+function PriceValue({value}){
+ return typeof value==='number'?<Amount value={value}/>:<span>{value}</span>;
+}
+
+export function ActivityPrices({rows}){
+ const filters=Object.entries(pricingTypes).map(([channel,label])=>[channel,label,row=>row.channel===channel]);
+ return <Ledger rows={rows} title="تعديلات الأسعار" filters={filters} placeholder="المادة أو الرمز أو التاريخ"
+  hint="يعرض السجل السعر المعتمد قبل كل تعديل وبعده. عند اختيار التسعير التلقائي تُعتمد كلفة المادة وقت البيع.">
+  {row=><article className={'activityPriceChange '+row.channel}>
+   <div className="activityPriceHeading">
+    <strong dir="auto">{row.name}</strong><span>{row.label}</span>
+   </div>
+   <div className="activityPriceMeta">{[row.code&&'رمز المادة '+row.code,row.category,row.brand].filter(Boolean).join(' · ')}</div>
+   <dl><div><dt>قبل التعديل</dt><dd><PriceValue value={row.before}/></dd></div>
+    <div><dt>بعد التعديل</dt><dd><PriceValue value={row.after}/></dd></div>
+   </dl>
+   {row.dormant&&<small>عُدّل السعر اليدوي وبقي التسعير التلقائي معتمداً.</small>}
+   <footer>{row.updatedByName&&<span>أجرى التعديل <bdi>{row.updatedByName}</bdi></span>}
+    <time dateTime={row.date}><bdi>{dateKey(row.date)}</bdi> · {cashTime.format(new Date(row.date))}</time>
+   </footer>
+  </article>}
+ </Ledger>;
+}
+
+function InvoiceDetails({row}){
+ const share=activityInvoiceMargin(row);
+ return <>
+  {share&&<p>المستفيد من الربح <strong dir="auto">{share.beneficiary}</strong>{share.basis&&<> · {share.basis}</>}</p>}
+  <Figures items={[[row.expensesOnCustomer?'مصاريف يتحمّلها الزبون':'مصاريف الفاتورة',row.expensesIQD],
+   ...(row.kind==='system'?[['مصاريف التنصيب',row.installationExpensesIQD]]:[]),
+   ...(share?[['فرق سعر المواد',share.difference],['ربح المستفيد',share.profit]]:[])]}/>
+  <p>{row.recognized?'ربح الشركة هو مجموع فرق سعر المواد وربح المستفيد بعد احتساب المصاريف.':'تدخل قيمة الفاتورة ضمن المبيعات ويُعتمد الربح عند إغلاق الملف.'}</p>
+ </>;
+}
+
 export function ActivityInvoices({data}){
  const filters=[['sale','الجملة',r=>r.kind==='sale'],['system','المنظومات',r=>r.kind==='system'],
-  ['open','بانتظار الإغلاق',r=>r.kind==='system'&&!r.recognized],['loss','الخسائر',r=>r.recognized&&r.companyProfitIQD<0]];
+  ['open','بانتظار الإغلاق',r=>r.kind==='system'&&!r.recognized],['loss','الخسائر',r=>r.recognized&&r.companyProfitIQD<0],
+  ['assigned','ربح لمستفيد آخر',r=>r.recognized&&r.beneficiaryId&&r.beneficiaryId!==data.user.id]];
  return <div className="activityBreakdown">
   <Figures items={[['جملة',data.sales.wholesaleIQD],['منظومات',data.sales.systemIQD],['إجمالي المبيعات',data.sales.totalIQD],['ربح الشركة المحقّق',data.performance?.companyProfitIQD]]}/>
-  <Ledger rows={data.invoices} title="فواتير البيع" filters={filters}>{row=>
+  <Ledger rows={data.invoices} title="فواتير البيع" filters={filters} hint="تُعرض الفواتير باسم مُصدرها. افتح الفاتورة لمراجعة المصاريف والمستفيد من الربح.">{row=>
    <details className="activityInvoice">
     <summary>
      <Entry title={saleTypes[row.kind]} row={row}>
@@ -97,27 +136,53 @@ export function ActivityInvoices({data}){
      </Entry>
      <AppIcon name="chevron" size={17}/>
     </summary>
-    <Figures items={[[row.expensesOnCustomer?'مصاريف على الزبون':'مصاريف الفاتورة',row.expensesIQD],
-     ...(row.kind==='system'?[['مصاريف التنصيب',row.installationExpensesIQD]]:[])]}/>
-    <p>{row.recognized?'ربح الشركة يشمل أثر المصاريف التي تتحمّلها.':'قيمة الفاتورة ضمن المبيعات. يُحتسب ربحها عند إغلاق الملف.'}</p>
+    <InvoiceDetails row={row}/>
    </details>
   }</Ledger>
  </div>;
 }
 
-export function ActivityProfit({data,a4}){
+function ProfitBreakdown({profits}){
+ const {channels,cycle}=profits;
+ return <>
+  {channels.length>0&&<section className="activityCard">
+   <h3>أرباح الفواتير حسب نوع البيع</h3>
+   <p>{assignmentNote}</p>
+   <div className="activityMargins">
+    {channels.map(row=><article key={row.kind} className={row.kind}>
+     <h4>{row.label}<small>{row.count} فاتورة</small></h4>
+     <dl>{[['فرق سعر المواد',row.internal],['ربح المستخدم',row.customer],['ربح الشركة',row.company]].map(([label,value])=>
+      <div key={label}><dt>{label}</dt><dd><Amount value={value}/></dd></div>
+     )}</dl>
+    </article>)}
+   </div>
+   <p>{pricingBasisNote}</p>
+  </section>}
+  {cycle&&cycle.kind!=='beginning'&&<section className="activityCard">
+   <h3>{cycle.caption}</h3>
+   <Figures items={[['ربح الحركات اللاحقة',cycle.earned],['الرصيد المرحّل',cycle.carried],
+    ['أثر التعديلات والتوزيعات',cycle.adjustments],['المتاح للتسوية',cycle.available]]}/>
+   <p>يُحسب الرصيد المتاح من المبالغ غير المسوّاة، ويشمل أي تصحيحات لقيود سابقة.</p>
+  </section>}
+ </>;
+}
+
+export function ActivityProfit({data,a4,profits}){
  const account=data.accounting;
  if(!account)return <p className="activityFeedback">تفاصيل حساب الأرباح غير متاحة.</p>;
- const filters=[['invoices','أرباح الفواتير',r=>['sale','system'].includes(r.kind)],['other','حركات أخرى',r=>!['sale','system'].includes(r.kind)],
+ const filters=[['invoices','أرباح الفواتير',r=>['sale','system'].includes(r.kind)],
+  ['sale','أرباح الجملة',r=>r.kind==='sale'],['system','أرباح المنظومات',r=>r.kind==='system'],
+  ['other','حركات أخرى',r=>!['sale','system'].includes(r.kind)],
   ['negative','أثر سالب',r=>r.value<0],['unsettled','غير مسوّى',r=>r.available!==0]];
  return <div className="activityBreakdown">
   <section className="activityCard">
    <h3>أرباح المستخدم خلال الفترة</h3>
-   <Figures items={[['نفس الحركات على كلفة الشركة',account.comparison?.companyEarned],['المعتمد للمستخدم',account.period.earned],
-    ['المسوّى من الحركات',account.period.settled],['المتبقي للتسوية',account.period.available],
-    ['أثر التسويات الخارجية',account.period.adjustments],['الرصيد الآن لكل الفترات',account.remaining]]}/>
-   <p>يشمل الحساب الأرباح المحوّلة للمستخدم ويستبعد ما حوّله لغيره. تُحسب أرباحه وفق أسعار المواد المعتمدة له عند إصدار الوصل.</p>
+   <Figures items={[['نتيجة الحركات بالكلفة الفعلية',account.comparison?.companyEarned],['صافي ربح المستخدم',account.period.earned],
+    ['المبلغ المسوّى',account.period.settled],['المتبقي للتسوية',account.period.available],
+    ['أثر التسويات الخارجية',account.period.adjustments],['الرصيد الحالي لجميع الفترات',account.remaining]]}/>
+   <p>يشمل الصافي أرباح الفواتير المنسوبة إلى المستخدم والأرباح الخارجية وفروق الصرف، بعد خصم المصاريف. تُعرض التسويات الخارجية منفصلة.</p>
   </section>
+  <ProfitBreakdown profits={profits}/>
   <details className="activityCard activitySettlements"><summary>التسويات المعتمدة خلال الفترة <span>({data.settlements?.length??0})</span></summary>
    {data.settlements?.length?data.settlements.map(row=><section key={row.id}>
     <h4>اعتماد <bdi>{dateKey(row.date)}</bdi></h4>
@@ -126,8 +191,8 @@ export function ActivityProfit({data,a4}){
    </section>):<p>لا توجد تسويات معتمدة في الفترة.</p>}
   </details>
   <Ledger rows={account.rows} title="حركات الربح" hint="المبلغ البارز هو المتبقي من الحركة. افتح الحركة لمراجعة طريقة احتسابها." filters={filters}>{row=>
-   <ProfitMovement row={row} ownerId={data.user.id} a4={a4}
-    meta={'أثر الحركة '+formatMoney(row.value)+' د.ع · المسوّى '+formatMoney(row.settled)+' د.ع'}/>
+   <ProfitMovement row={row} ownerId={data.user.id} a4={a4} amountMode="open" margins={account.comparison?invoiceMargins(account,row):null}
+    meta={(saleTypes[row.kind]?saleTypes[row.kind]+' · ':'')+'أثر الحركة '+formatMoney(row.value)+' د.ع · المسوّى '+formatMoney(row.settled)+' د.ع'}/>
   }</Ledger>
  </div>;
 }

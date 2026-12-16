@@ -1,5 +1,5 @@
-import {validProfitCycle} from './profit-insights.mjs';
-import {companyInvoiceCost} from './company-profit-figures.mjs';
+import {validProfitCycle,invoiceMargins} from './profit-insights.mjs';
+import {invoiceCharges} from './company-profit-figures.mjs';
 
 const scopeError=()=>new Error('تعذّر التحقق من حساب الأرباح أو فترة التقرير. أعد التحديث.');
 const amount=value=>typeof value==='number' && Number.isFinite(value);
@@ -14,7 +14,7 @@ export function verifyProfitBalance(data,{owner,from,to,type,admin}){
    || !amount(data.remaining) || !validPeriod(data.period) || !Array.isArray(data.rows)
    || data.rows.some(row=>!row?.ownerId || (owner!=='all' && row.ownerId!==owner))
    || (owner!=='all'&&!from&&!to&&type==='all'&&!validProfitCycle(data.cycle,data.period,data.rows))
-   || (!admin && (owner==='all' || data.comparison || data.rows.some(row=>row.companyReceiptProfit!=null||row.beneficiaryProfit!=null))))throw scopeError();
+   || (!admin && (owner==='all' || data.comparison || data.rows.some(row=>row.companyReceiptProfit!=null||row.beneficiaryProfit!=null||row.personalMaterialCost!=null))))throw scopeError();
  return data;
 }
 
@@ -39,15 +39,17 @@ export function profitInvoiceRows(transactions,balance){
   const key=String(row.key);
   const invoiceId=key.startsWith('tx:')?key.slice(3):null;
   const invoice=invoices.get(invoiceId);
-  const source=invoice?.kind===row.kind?invoice:null;
+  const source=!row.receiptRestricted&&invoice?.kind===row.kind?invoice:null;
   const salesAmount=source && (row.kind==='system'?source.total:source.subtotal??source.total);
   const sales=salesAmount!=null && Number.isFinite(Number(salesAmount))?Number(salesAmount):null;
   const hasCost=source && !source.personalCostHidden && (row.kind==='system'?row.personalMaterialCost!=null || source.cost!=null
    :row.personalMaterialCost!=null || (source.fxPricing && source.cost!=null) ||
     (source.items?.length>0 && source.items.every(item=>item.cost!=null)));
-  const cost=hasCost?companyInvoiceCost(source,row.personalMaterialCost):null;
+  const charges=hasCost?invoiceCharges(source,row.personalMaterialCost):null;
+  const cost=charges?.cost??null;
   return {...source,id:source?.id??(invoiceId==null?key:Number(invoiceId)),key,kind:row.kind,
-   date:row.date,party:source?.party||row.label,receiptNo:source?.receiptNo??row.receiptNo,
+   date:row.date,party:row.receiptRestricted?'أثر حسابي':source?.party||row.label,receiptNo:row.receiptRestricted?null:source?.receiptNo??row.receiptNo,
+   receiptRestricted:!!row.receiptRestricted,charges,margins:invoiceMargins(balance,row),
    sales,cost,earned:row.value,settled:row.settled,available:row.available,
    profitOwnerId:row.ownerId,deleted:false,incomplete:sales==null||cost==null};
  });

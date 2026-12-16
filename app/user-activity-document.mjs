@@ -1,4 +1,5 @@
 import {operationFields} from './user-activity-operations.mjs';
+import {activityInvoiceMargin,activityPriceChanges,activityProfitDetails,assignmentNote,pricingBasisNote,pricingTypes} from './user-activity-pricing.mjs';
 import {escapeHtml} from './document-format.mjs';
 import {formatMoney,currencyName,currencyUnit} from './money-format.mjs';
 import {cashKind} from './cash-utils.mjs';
@@ -65,6 +66,7 @@ function chart(series,key,label,color){
 
 function profitSummary({accounting,profit={}}){
  const {period,comparison}=accounting||{};
+ const {channels,cycle}=activityProfitDetails(accounting);
  const rows=[
   ['صافي نتيجة المستخدم خلال الفترة',number(period?period.earned:profit.earnedIQD)],
   ...(comparison?[['نتيجة الحركات نفسها على كلفة الشركة',number(comparison.companyEarned)]]:[]),
@@ -75,8 +77,27 @@ function profitSummary({accounting,profit={}}){
   ]:[]),
   ['رصيد أرباح المستخدم الآن · كل الفترات',number(period?accounting.remaining:profit.remainingIQD)]
  ];
- return table('حساب أرباح المستخدم',['البند','المبلغ (د.ع)'],rows)+
-  '<p class="uaProfitBasis">صافي نتيجة المستخدم يشمل الحركات المنسوبة إلى حساب أرباحه على أساس سعر المادة المعتمد له. قد يختلف عن ربح الفواتير التي أصدرها عند تحويل الأرباح بين المستخدمين.</p>';
+ const split=channels.length?table('أرباح الفواتير المنسوبة إلى المستخدم · د.ع',
+  ['نوع البيع','عدد الفواتير','فرق سعر المواد','ربح المستخدم','ربح الشركة'],
+  channels.map(row=>[row.label,number(row.count),number(row.internal),number(row.customer),number(row.company)]))+
+  '<p class="uaProfitBasis">'+assignmentNote+' '+pricingBasisNote+'</p>':'';
+ const open=cycle&&cycle.kind!=='beginning'?table(escapeHtml(cycle.caption)+' · د.ع',
+  ['ربح الحركات اللاحقة','الرصيد المرحّل','أثر التعديلات والتوزيعات','المتاح للتسوية'],
+  [[number(cycle.earned),number(cycle.carried),number(cycle.adjustments),number(cycle.available)]]):'';
+ return table('حساب أرباح المستخدم',['البند','المبلغ (د.ع)'],rows)+split+open;
+}
+
+function priceHistory(changes,detailed){
+ if(!changes.length)return '';
+ const summary=table('تعديلات أسعار المواد خلال الفترة',['نوع السعر','عدد التعديلات'],
+  Object.entries(pricingTypes).map(([key,name])=>[name,number(changes.filter(row=>row.channel===key).length)]));
+ if(!detailed)return summary;
+ const format=value=>typeof value==='number'?number(value):escapeHtml(value);
+ return summary+detailTable('سجلّ تعديلات الأسعار · د.ع',
+  ['التاريخ والوقت','المادة','نوع السعر','قبل التعديل','بعد التعديل'],changes,row=>[
+   timestamp(row.date),'<strong><bdi>'+escapeHtml(row.name)+'</bdi></strong><br><bdi>'+
+   escapeHtml([row.code,row.category,row.brand].filter(Boolean).join(' · '))+'</bdi>',row.label,format(row.before),format(row.after)+(row.dormant?'<br>تعديل سعر يدوي غير مفعّل':'')
+  ]);
 }
 
 function cashSummary({cash={},cashLedgers=[],collections={},handovers={},expenses={},review}){
@@ -107,19 +128,22 @@ function detailTables({invoices,accounting,settlements,cashLedgers=[],pendingTra
   });
  const sales=detailTable('فواتير أصدرها المستخدم · د.ع',
   ['التاريخ','الفاتورة والزبون','قيمة الفاتورة','المصاريف','ربح الشركة'],invoices,row=>{
-   const system=row.kind==='system';
+   const system=row.kind==='system',share=activityInvoiceMargin(row);
+   const split=share?'<br>فرق سعر المواد '+number(share.difference)+
+    '<br>للمستفيد <bdi>'+escapeHtml(share.beneficiary)+'</bdi> '+number(share.profit)+(share.basis?'<br>'+share.basis:''):'';
    const expenseType=system?'الفاتورة':row.expensesOnCustomer===false?'على الشركة':'على الزبون';
    const expense=number(row.expensesIQD)+(numeric(row.expensesIQD)?' '+expenseType:'')+
     (system?'<br>'+number(row.installationExpensesIQD)+' تنصيب':'');
    return [timestamp(row.date),label(row,system?'منظومة':'جملة',row.party),number(row.totalIQD),
-    expense,row.recognized?number(row.companyProfitIQD):system?'بانتظار الإغلاق':'غير محتسب'];
+    expense,row.recognized?number(row.companyProfitIQD)+split:system?'بانتظار الإغلاق':'غير محتسب'];
   });
  const profits=detailTable('قيود حساب أرباح المستخدم · د.ع',
   ['التاريخ','الحركة والوصل','أثر الحركة','المسوّى','غير المسوّى'],accounting?.rows,row=>{
    const basis=!row.receiptRestricted&&numeric(row.companyReceiptProfit)!==null?
     '<br>ربح الشركة '+number(row.companyReceiptProfit)+
      (row.personalMaterialCost!=null?'<br>قيمة المواد المعتمدة '+number(row.personalMaterialCost):''):'';
-   return [timestamp(row.date),label(row,row.label||'حركة أرباح',row.deleted?'ملغاة':'')+basis,
+   const channel=row.kind==='sale'?'بيع جملة':row.kind==='system'?'بيع منظومة':'';
+   return [timestamp(row.date),label(row,row.label||'حركة أرباح',[channel,row.deleted?'ملغاة':''].filter(Boolean).join(' · '))+basis,
     number(row.value),number(row.settled),number(row.available)];
   });
  const approvals=detailTable('التسويات المعتمدة خلال الفترة · د.ع',
@@ -197,7 +221,7 @@ export function userActivityDocument(data,{detailed=false}={}){
   '.activityReportDocument table{margin:12px 0 0}.activityReportDocument caption{font-weight:bold;text-align:right;color:#173e4c;font-size:14px;padding:6px 0}'+
   '.activityReportDocument th,.activityReportDocument td{font-size:11px;padding:6px}.activityReportDocument table bdi{font-variant-numeric:tabular-nums}'+
   '</style>'+summary+definition+plots+details+operationsTable+profitSummary(data)+shares+expensesTable+customers+cashSummary(data)+timeline+
-  (detailed?detailTables(data):'')+'</section>';
+  priceHistory(activityPriceChanges(data.priceChanges),detailed)+(detailed?detailTables(data):'')+'</section>';
  return {title:'تقرير نشاط المستخدم',subtitle:escapeHtml(user.name)+' · '+role+' · '+period+(detailed?' · تفصيلي':''),body,
   filename:['نشاط',user.name,detailed?'تفصيلي':'',data.from||'البداية',data.to].filter(Boolean).join('-')};
 }

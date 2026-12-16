@@ -21,7 +21,14 @@ export function wholesalePriceSaveNotice(action,payload,result){
   return 'تم تأكيد حفظ إعدادات الإلزام؛ الحالة الحالية: '+status+'.'+(changed>0&&notified?' تم إرسال إشعار بالتغيير المحفوظ.':'');
  }
  if(changed===0)return action==='save'?'الأسعار مطابقة للمحفوظ؛ لا توجد تغييرات جديدة.':'حالة الأسعار الإلزامية مطابقة للمحفوظ.';
- if(action==='save')return changed===null?'تم حفظ أسعار المواد.':'تم تحديث أسعار '+changed+' مادة'+(notified?' وإرسال إشعار للمستخدمين.':'.');
+ if(action==='save'){
+  if(changed===null)return 'تم حفظ أسعار المواد.';
+  const items=Array.isArray(payload?.items)?payload.items:[];
+  const retail=items.some(item=>item.systemPrice);
+  const wholesale=items.some(item=>Object.hasOwn(item,'enabled'));
+  const label=retail&&wholesale?'الجملة والمفرد':retail?'المفرد للمنظومات':wholesale?'الجملة':'المواد';
+  return 'تم تحديث أسعار '+label+'. عدد المواد المعدّلة '+changed+'.'+(notified?' تم إرسال إشعار لكل قائمة تغيّرت، بحسب صلاحيات المستخدمين.':'');
+ }
  if(action==='scope')return 'تم حفظ المستخدمين المشمولين بالأسعار الإلزامية'+(changed!==null&&notified?' وإرسال إشعار للمستخدمين.':'.');
  const message=payload.enabled?'تم تشغيل الأسعار الإلزامية':'تم إيقاف الأسعار الإلزامية مع الاحتفاظ بالأسعار المحفوظة';
  return message+(changed!==null&&notified?' وإرسال إشعار للمستخدمين.':'.');

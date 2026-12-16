@@ -86,7 +86,7 @@ test('generic device alerts open only the bound account’s exact notification, 
  const id='22222222-2222-4222-8222-222222222222';
  const tab={url:'https://solar.example/',navigate:async()=>null};
  const {userId,shown,opened,push,click,identity}=workerHarness({windows:[tab]});
- for(const event of ['purchase_received','wholesale_prices_updated','announcement','test']){
+ for(const event of ['purchase_received','wholesale_prices_updated','system_prices_updated','announcement','test']){
   await push({id,userId,event});
   await click(shown.at(-1).options.data);
   assert.equal(opened.at(-1).search,'?notice='+id);
@@ -96,7 +96,7 @@ test('generic device alerts open only the bound account’s exact notification, 
  identity.userId=null;
  await click({id,userId});
  await click({id,userId:null});
- assert.equal(opened.length,5);
+ assert.equal(opened.length,6);
 });
 
 test('worker silences only a confirmed foreground chime, preserves native fallback and rechecks identity',async()=>{

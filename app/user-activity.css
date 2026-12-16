@@ -339,3 +339,36 @@ body.premiumSolar .appContent .userActivity .activityLedgerTools input {padding-
  .activityEntry {grid-template-columns:minmax(0,1fr)}
  .activityEntry .activityEntryValue {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 }
+
+/* Wholesale and system figures retain the colours used in material pricing. */
+.activityMargins {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,276px),1fr));gap:10px;margin-top:12px}
+.activityMargins article,.activityPriceChange {
+ --channel-color:#165883;--channel-fill:#f1f8ff;--channel-line:#c6dfef;
+ min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums
+}
+.activityMargins .system,.activityPriceChange.system {--channel-color:#894608;--channel-fill:#fff8ed;--channel-line:#ecd5ac}
+.activityMargins article {border:1px solid var(--channel-line);border-radius:12px;overflow:hidden}
+.activityMargins h4,.activityMargins dl>div,.activityPriceHeading,.activityPriceChange footer {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px
+}
+.activityMargins h4 {background:var(--channel-fill);color:var(--channel-color);padding:9px 12px;font-size:1rem}
+.activityMargins h4 small {color:inherit;font-size:.86rem;font-weight:600}
+.activityMargins dl {padding:4px 12px}
+.activityMargins dl>div {padding-block:8px}
+.activityMargins dt {font-size:.9rem;color:var(--activity-sub)}
+.activityMargins dd {margin:0;font-size:1.04rem}
+.activityMargins dl>div:last-child {border-top:1px solid var(--channel-line)}
+.activityMargins dl>div:last-child dt {color:var(--activity-ink);font-weight:700}
+.activityPriceHeading>strong {font-size:1.06rem}
+.activityPriceHeading>span {border:1px solid var(--channel-line);background:var(--channel-fill);color:var(--channel-color);border-radius:8px;font-size:.85rem;font-weight:700;padding:4px 9px}
+.activityPriceMeta,.activityPriceChange footer {font-size:.85rem;color:var(--activity-sub);line-height:1.8}
+.activityPriceChange dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.activityPriceChange dl>div {border-radius:9px;padding:9px 12px;background:#f2f6f7}
+.activityPriceChange dl>div:last-child {background:var(--channel-fill);color:var(--channel-color)}
+.activityPriceChange dt {font-size:.83rem}
+.activityPriceChange dd {margin:3px 0 0;font-weight:700;line-height:1.6}
+.activityPriceChange footer {gap:4px 10px}
+@media(max-width:400px){
+ .activityPriceChange dl>div {padding:8px}
+ .activityPriceChange dd {font-size:.94rem}
+}

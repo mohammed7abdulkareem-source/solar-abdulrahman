@@ -68,3 +68,39 @@ export function profitCycleLines(rows){
   ['مصاريف التشغيل',totals.expenses],['الأرباح الخارجية',totals.external_profit],['فرق الصرف',totals.fx_gain]
  ].filter(([,value],index)=>index<2||value!==0);
 }
+
+// A company-wide row holds company profit in value. A user row holds
+// beneficiary profit there. Only an administrator receives both figures.
+// A missing comparison on a personal statement must never imply a zero spread.
+export function invoiceMargins(balance,row){
+ if(!isSale(row)||row.deleted||!isMoney(row.value))return null;
+ const companyScope=balance.ownerId==='all';
+ const customer=companyScope?row.beneficiaryProfit:row.value;
+ if(!isMoney(customer))return null;
+ const company=row.receiptRestricted?null:companyScope?row.value:balance.comparison?
+  (row.companyReceiptProfit??(row.personalMaterialCost==null?row.value:null)):null;
+ return {customer,company:isMoney(company)?company:null,
+  internal:isMoney(company)?(units(company)-units(customer))/100:null};
+}
+
+export function profitChannels(balance){
+ if(!Array.isArray(balance?.rows))return [];
+ const groups=[
+  {kind:'sale',label:'بيع الجملة'},
+  {kind:'system',label:'المنظومات المغلقة'}
+ ].filter(({kind})=>!balance.type||balance.type==='all'||balance.type===kind)
+  .map(group=>({...group,count:0,customer:0,company:balance.ownerId==='all'||balance.comparison?0:null}));
+ for(const row of balance.rows){
+  const group=groups.find(entry=>entry.kind===row.kind);
+  if(!group||row.deleted)continue;
+  const margins=invoiceMargins(balance,row);
+  if(!margins)return [];
+  group.count++;
+  group.customer+=units(margins.customer);
+  if(group.company!==null)group.company=margins.company===null?null:group.company+units(margins.company);
+ }
+ return groups.map(({customer,company,...group})=>({...group,customer:customer/100,
+  company:company===null?null:company/100,internal:company===null?null:(company-customer)/100}));
+}
+
+export const priceBasisNote='تُعتمد الأسعار المثبّتة في كل فاتورة. في الفواتير الجديدة، يُطبّق سعر الجملة على مبيعات الجملة وسعر المفرد على المنظومات للمستخدمين المشمولين بالتسعير. عند غياب السعر أو تعطيله تُعتمد كلفة المادة وقت البيع.';

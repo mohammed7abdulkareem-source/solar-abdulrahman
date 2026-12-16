@@ -137,3 +137,40 @@ test('warehouse report separates cancelled sales, changed transfers and refused 
   assert.ok(body.includes('<td>'+label+'</td><td><bdi dir="ltr">'+count+'</bdi></td>'),label);
  }
 });
+
+test('price audit entries show only active prices, preserve the old and new modes and escape names',()=>{
+ const changes=[
+  {id:1,date:at,channel:'wholesale',name:'لوح <أ>',code:'A&4',oldEnabled:false,oldMinPrice:91912,enabled:true,minPrice:185000.5},
+  {id:2,date:at,channel:'system',name:'بطارية ب',code:'16-K',oldEnabled:true,oldMinPrice:197123.45,enabled:false,minPrice:399882,companyCost:75221},
+  {id:3,date:at,channel:'system',name:'صنف محجوب',receiptRestricted:true,enabled:true,minPrice:449922},
+  {id:4,date:at,channel:'internal',name:'خاص',enabled:true,minPrice:455523}
+ ];
+ const data={...office,priceChanges:changes};
+ const summary=userActivityDocument(data).body;
+ assert.match(summary,/تعديلات أسعار المواد خلال الفترة.*سعر الجملة.*>1<.*سعر المفرد للمنظومات.*>1</);
+ assert.doesNotMatch(summary,/لوح|A&amp;4|185,000|197,123/);
+ const {body}=userActivityDocument(data,{detailed:true});
+ assert.match(body,/سجلّ تعديلات الأسعار.*لوح &lt;أ&gt;.*A&amp;4.*تلقائي حسب الكلفة.*185,000\.5/);
+ assert.match(body,/بطارية ب.*16-K.*سعر المفرد للمنظومات.*197,123\.45.*تلقائي حسب الكلفة/);
+ assert.doesNotMatch(body,/91,912|399,882|75,221|449,922|455,523|صنف محجوب/);
+});
+
+test('issued receipts retain the actual beneficiary while margin groups follow received profits',()=>{
+ const data={...office,invoices:[
+  {...office.invoices[0],beneficiaryName:'مستفيد <آخر>',beneficiaryProfitIQD:-12.75,personalBasis:true},
+  {...office.invoices[1],beneficiaryName:'اسم معلّق',beneficiaryProfitIQD:932487}
+ ]};
+ const {body}=userActivityDocument(data,{detailed:true});
+ assert.match(body,/أرباح الفواتير المنسوبة إلى المستخدم.*المنظومات المغلقة.*>217<.*>1,310<.*>1,527</);
+ assert.match(body,/فرق سعر المواد.*>52.75<.*مستفيد &lt;آخر&gt;.*>-12.75<.*أسعار المواد المعتمدة عند البيع/);
+ assert.doesNotMatch(body,/اسم معلّق|932,487/);
+ assert.doesNotMatch(userActivityDocument(data).body,/مستفيد &lt;آخر&gt;/);
+});
+
+test('only a reconciled full ledger shows the latest settlement cycle in the activity export',()=>{
+ const account={...office.accounting,rows:office.accounting.rows.map((row,index)=>({...row,cycleBucket:['earned','adjustments','carried'][index]})),
+  cycle:{kind:'approved',at,earned:310,adjustments:-8,carried:-90,available:212}};
+ const data={...office,accounting:account};
+ assert.match(userActivityDocument(data).body,/آخر تصفية معتمدة.*>310<.*>-90<.*>-8<.*>212</);
+ assert.doesNotMatch(userActivityDocument({...data,accounting:{...account,cycle:{...account.cycle,earned:311}}}).body,/آخر تصفية معتمدة/);
+});

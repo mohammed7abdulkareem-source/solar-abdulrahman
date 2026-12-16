@@ -1,6 +1,7 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
+import {canOpenPage} from './access-utils.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {supabase} from './supabase';
 import {bindSoundUser,createNoticeTracker,soundEnabled,soundKey,setSoundEnabled,unlockNotificationSound} from './notification-sound.mjs';
@@ -10,6 +11,7 @@ import {notificationReadBoundary,applyConfirmedNotificationReads,mergeNotificati
 import './notification-read.css';
 import AppIcon from './app-icons';
 import {noticeColumns} from './notification-history';
+import {notificationBanners} from './notification-details.mjs';
 import {LinkedNotice,NotificationInbox,NoticeToast} from './notification-inbox';
 import {createForegroundAlerts} from './foreground-alerts.mjs';
 import NotificationAudioSettings from './notification-audio-settings';
@@ -24,8 +26,23 @@ export default function NotificationCenter(props){
  if(!props.profile?.active||props.profile.id!==props.userId)return null;
  return <ScopedNotificationCenter key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
-function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockTransfer,onInbound,onProfit,onDeleteRequest,warehouse=false,admin=false}){
- const [toast,setToast]=useState(null),[tab,setTab]=useState('inbox'),[refresh,setRefresh]=useState(0);
+function PriceNoticeSettings({profile}){
+ const manager=canOpenPage(profile,'wholesalePricing');
+ const wholesale=manager||canOpenPage(profile,'sale'),system=manager||canOpenPage(profile,'system');
+ if(!wholesale&&!system)return null;
+ return <section className="noticeDevice noticePriceChannels" aria-label="إشعارات الأسعار">
+  <h3><AppIcon name="tag" size={19}/>إشعارات الأسعار</h3>
+  <div>
+   {wholesale&&<span className="wholesale"><AppIcon name="tag" size={16}/>أسعار الجملة</span>}
+   {system&&<span className="system"><AppIcon name="sun" size={16}/>أسعار المفرد للمنظومات</span>}
+  </div>
+  <p>يصلك إشعار مستقل عند تحديث كل قائمة. افتح الإشعار لمراجعة المواد والأسعار المعتمدة وقت التحديث.</p>
+ </section>;
+}
+
+function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,onStockTransfer,onInbound,onProfit,onDeleteRequest,warehouse=false,admin=false}){
+ const [banners,setBanners]=useState([]),toast=banners[0];
+ const [tab,setTab]=useState('inbox'),[refresh,setRefresh]=useState(0);
  const [linkedId,setLinkedId]=useState('');
  const coordinator=useRef(null),panelOpen=useRef(false),statusRevision=useRef(0);
  const [checking,setChecking]=useState(true);
@@ -41,7 +58,7 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
   if(!fresh.length)return;
   const unread=fresh.filter(n=>!n.read_at&&!confirmedReads.current.has(n.id));
   if(unread.length){
-   if(!panelOpen.current&&document.visibilityState==='visible')setToast(unread[0]);
+   if(!panelOpen.current&&document.visibilityState==='visible')setBanners(current=>notificationBanners(current,unread));
    for(const row of unread)void coordinator.current?.notify(row.id);
   }
   window.dispatchEvent(new Event('solar-notification'));
@@ -99,7 +116,7 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
  function showInbox(id=''){
   setLinkedId(id);
   setTab('inbox');
-  setToast(null);
+  setBanners([]);
   setOpen(true);
   void load();
  }
@@ -120,7 +137,7 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
  useEffect(()=>bindSoundUser(userId),[userId]);
  useEffect(()=>{
   panelOpen.current=open;
-  if(open)setToast(null);
+  if(open)setBanners([]);
  },[open]);
  useEffect(()=>{
   const url=new URL(window.location.href);
@@ -137,7 +154,7 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
   alive.current=true;sessionEpoch.current++;readAllLock.current=false;
   readingIds.current=new Set();confirmedReads.current=new Map();arrivals.current=new Map();arrivalVersion.current=0;
   setNoticeOwner(userId);setNotices([]);setUnreadTotal(null);setReadBusy(false);setReadMessage('');setReadError(false);
-  setToast(null);tracker.current=createNoticeTracker();
+  setBanners([]);tracker.current=createNoticeTracker();
   void checkDevice();void load(true);
   const epoch=sessionEpoch.current,checkingArrivals=new Set();
   async function arrival(id){
@@ -161,7 +178,7 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
   },({new:row})=>{if(row?.user_id===userId)void arrival(row.id);}).subscribe();
   const update=()=>{if(document.visibilityState==='visible')void load();};
   const resume=()=>{
-   if(document.visibilityState!=='visible'){setToast(null);return;}
+   if(document.visibilityState!=='visible'){setBanners([]);return;}
    update();
    if(panelOpen.current)setRefresh(n=>n+1);
    void checkDevice();
@@ -199,7 +216,14 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
   else navigator.clearAppBadge?.()?.catch(()=>{});
  },[unreadTotal]);
  useEffect(()=>()=>{navigator.clearAppBadge?.()?.catch(()=>{});},[userId]);
- useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),8000);return()=>clearTimeout(timer)},[toast]);
+ const dismissBanner=useCallback(()=>{
+  setBanners(current=>current[0]===toast?current.slice(1):current);
+ },[toast]);
+ useEffect(()=>{
+  if(!toast)return;
+  const timer=setTimeout(dismissBanner,8000);
+  return()=>clearTimeout(timer);
+ },[toast,dismissBanner]);
  useEffect(()=>{
   if(!open)return;
   const previous=document.activeElement,overflow=document.body.style.overflow;
@@ -295,7 +319,7 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
    <BellIcon/>{unread>0&&<span dir="ltr">{unread>99?'99+':unread}</span>}
   </button>
   <button type="button" className={'pushToggle '+(enabled?'enabled':'disabled')} aria-label={enabled?'إيقاف إشعارات هذا الجهاز':'تشغيل إشعارات هذا الجهاز'} title={enabled?'إيقاف الإشعارات':'تشغيل الإشعارات'} disabled={busy||checking} onClick={togglePush}><PowerIcon/></button>
-  {toast&&!open&&noticeOwner===userId&&createPortal(<NoticeToast notice={toast} onOpen={()=>{setToast(null);void openNotice(toast,true);}} onClose={()=>setToast(null)}/>,document.body)}
+  {toast&&!open&&noticeOwner===userId&&createPortal(<NoticeToast notice={toast} onOpen={()=>{setBanners([]);void openNotice(toast,true);}} onClose={dismissBanner}/>,document.body)}
   {open&&createPortal(<div dir="rtl" className="notificationOverlay noticeLayer" role="presentation" onClick={()=>setOpen(false)}>
    <section ref={panel} className="notificationPanel noticeCenter" role="dialog" aria-modal="true" aria-labelledby="notification-title" onClick={e=>e.stopPropagation()}>
     <header className="noticeHead">
@@ -335,6 +359,7 @@ function ScopedNotificationCenter({userId,onOpen,onTransfer,onWarehouse,onStockT
       {message&&<p role={error?'alert':'status'} className={error?'pushMessage error':'pushMessage'}>{message}</p>}
      </section>
      <NotificationAudioSettings userId={userId}/>
+     <PriceNoticeSettings profile={profile}/>
     </div>}
     {admin&&<div className="noticeCompose" hidden={tab!=='send'}><AdminAnnouncement onSent={()=>load()}/></div>}
    </section>

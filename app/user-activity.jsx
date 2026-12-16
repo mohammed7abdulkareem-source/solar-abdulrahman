@@ -4,7 +4,7 @@ import AppIcon from './app-icons';
 import UserActivityReview from './user-activity-review';
 import ActivityPerformance,{usablePerformance} from './user-activity-performance';
 import UserActivityReport from './user-activity-report';
-import {ActivityCash,ActivityCustomers,ActivityInvoices,ActivityProfit} from './user-activity-ledgers';
+import {ActivityCash,ActivityCustomers,ActivityInvoices,ActivityProfit,ActivityPrices} from './user-activity-ledgers';
 import {profitDateRange} from './profit-report-controls';
 import {isAdministrator} from './access-utils.mjs';
 import {baghdadToday} from './party-balances-utils.mjs';
@@ -13,6 +13,7 @@ import {currencyUnit,formatMoney} from './money-format.mjs';
 import {partyInitials} from './compact-party-utils.mjs';
 import {supabase} from './supabase';
 import {operationFields} from './user-activity-operations.mjs';
+import {activityPriceChanges,activityProfitDetails} from './user-activity-pricing.mjs';
 import './user-activity.css';
 
 const roleOf=user=>user.userType==='warehouse'?'warehouse':user.userType==='installer'?'installer':'office';
@@ -65,11 +66,11 @@ function AmountPair({values,scope}){
   <Metric label="دولار أمريكي" value={values?.USD} currency="USD" metric={scope+'.USD'}/></dl>;
 }
 const hasCash=data=>!!(data?.cashLedgers?.length||data?.pendingTransfers?.length);
-function FinancialSummary({data,onSection}){
+function FinancialSummary({data,onSection,priceChanges,profits}){
  const {sales,debts,profit,collections,handovers,cash,expenses}=data;
  const [showCustomers,setShowCustomers]=useState(false);
  return <div className="activityFinancialGrid" aria-label="الملخص المالي">
-  <section className="activityCard activitySales"><Heading icon="receipt" title="المبيعات" caption="الفواتير خلال الفترة"/>
+  <section className="activityCard activitySales"><Heading icon="receipt" title="المبيعات" caption="الفواتير التي أصدرها المستخدم خلال الفترة"/>
    <dl className="activityPair">
     {!usablePerformance(data.performance)&&<><Metric label="إجمالي المبيعات" value={sales?.totalIQD} currency="IQD" metric="sales.totalIQD"/>
     <Metric label="عدد الفواتير" value={sales?.count} metric="sales.count"/></>}
@@ -93,15 +94,17 @@ function FinancialSummary({data,onSection}){
    </button>}
   </section>
   {showCustomers&&<ActivityCustomers data={data}/>}
-  <section className="activityCard"><Heading icon="chart" title="حساب أرباح المستخدم" caption="حسب المستفيد من الربح"/>
+  <section className="activityCard"><Heading icon="chart" title="حساب أرباح المستخدم" caption="الفواتير التي يستفيد المستخدم من أرباحها"/>
    <dl className="activityPair">
     {!usablePerformance(data.performance)&&<Metric label="صافي ربح المستخدم خلال الفترة" value={data.accounting?.period.earned??profit?.earnedIQD} currency="IQD" metric="profit.earnedIQD"/>}
+    {profits.channels.map(row=><Metric key={row.kind} label={row.kind==='sale'?'ربح الجملة':'ربح المنظومات المغلقة'} value={row.customer} currency="IQD" metric={'profit.'+row.kind}/>)}
+    {profits.cycle&&profits.cycle.kind!=='beginning'&&<Metric label="الأرباح منذ آخر تصفية أو تصفير" value={profits.cycle.earned} currency="IQD" metric="profit.cycle.earned"/>}
     {data.accounting&&<Metric label="المتبقي للتسوية من الفترة" value={data.accounting.period.available} currency="IQD" metric="accounting.period.available"/>}
-    <Metric label="رصيد الأرباح الآن لكل الفترات" value={data.accounting?.remaining??profit?.remainingIQD} currency="IQD" metric="profit.remainingIQD"/>
+    <Metric label="رصيد الأرباح الحالي لجميع الفترات" value={data.accounting?.remaining??profit?.remainingIQD} currency="IQD" metric="profit.remainingIQD"/>
    </dl>
    {data.accounting&&<button type="button" className="activityLink" onClick={()=>onSection('profit')}>تفاصيل الربح والتسويات <AppIcon name="chevron" size={15}/></button>}
   </section>
-  <section className="activityCard"><Heading icon="wallet" title="رصيد القاصة الحالي" caption="المتاح الآن لكل الفترات"/>
+  <section className="activityCard"><Heading icon="wallet" title="رصيد القاصة الحالي" caption="الرصيد المتاح لجميع الفترات"/>
    <AmountPair values={cash} scope="cash"/>
    {data.cashLedgers?.length>0&&<button type="button" className="activityLink" onClick={()=>onSection('cash')}>الرصيد بعد كل حركة <AppIcon name="chevron" size={15}/></button>}
   </section>
@@ -120,8 +123,16 @@ function FinancialSummary({data,onSection}){
    </dl>
    {data.cashLedgers?.length>0&&<button type="button" className="activityLink" onClick={()=>onSection('cash','expenses')}>مراجعة مصاريف القاصة <AppIcon name="chevron" size={15}/></button>}
   </section>
-  <section className="activityCard activityHandovers"><Heading icon="exchange" title="تسليم واستلام القاصة" caption="حركات الفترة بين المستخدمين"/>
-   {[['outgoing','سلّم لمستخدم آخر'],['incoming','استلم من مستخدم آخر'],['pendingOutgoing','صادر بانتظار الاستلام'],...(handovers?.pendingIncoming?[['pendingIncoming','وارد بانتظار الاستلام']]:[])].map(([key,label])=>
+  {priceChanges.length>0&&<section className="activityCard">
+   <Heading icon="tag" title="تعديلات أسعار المواد" caption="عدد التعديلات التي سجّلها المستخدم خلال الفترة"/>
+   <dl className="activityPair">
+    <Metric label="سعر الجملة" value={priceChanges.filter(row=>row.channel==='wholesale').length} metric="pricing.wholesale"/>
+    <Metric label="سعر المفرد للمنظومات" value={priceChanges.filter(row=>row.channel==='system').length} metric="pricing.system"/>
+   </dl>
+   <button type="button" className="activityLink" onClick={()=>onSection('prices')}>مراجعة الأسعار قبل التعديل وبعده <AppIcon name="chevron" size={15}/></button>
+  </section>}
+  <section className="activityCard activityHandovers"><Heading icon="exchange" title="تحويلات القاصة" caption="حركات الفترة بين المستخدمين"/>
+   {[['outgoing','مبالغ سلّمها لمستخدم آخر'],['incoming','مبالغ استلمها من مستخدم آخر'],['pendingOutgoing','صادر بانتظار الاستلام'],...(handovers?.pendingIncoming?[['pendingIncoming','وارد بانتظار الاستلام']]:[])].map(([key,label])=>
     <div className="activityHandover" key={key}><h4>{label}</h4><AmountPair values={handovers?.[key]} scope={'handovers.'+key}/>
     <span>عدد الحركات <bdi data-activity-metric={'handovers.'+key+'.count'}>{valueText(handovers?.[key]?.count)}</bdi></span></div>)}
    {hasCash(data)&&<button type="button" className="activityLink" onClick={()=>onSection('cash','transfers')}>تفاصيل التحويلات وأطرافها <AppIcon name="chevron" size={15}/></button>}
@@ -186,7 +197,7 @@ function ActivityPeriod({period,onChange}){
    <label>إلى تاريخ<input aria-label="إلى تاريخ النشاط" type="date" value={draft.to} max={today} min={draft.from||undefined}
     onChange={e=>setDraft({...draft,to:e.target.value})}/></label>
    <button type="submit" className="activityApply" disabled={invalid}>تطبيق الفترة</button>
-   {invalid&&<small role="alert">اختر فترة مرتّبة تنتهي اليوم أو قبله.</small>}
+   {invalid&&<small role="alert">تأكّد من ترتيب التاريخين وألّا يتجاوز تاريخ النهاية اليوم.</small>}
    </div>
   </details>
  </form>;
@@ -198,10 +209,13 @@ function Detail({user,users,onSelect,onBack,a4}){
  const [pickedTab,setTab]=useState(roleOf(user)==='office'?'finance':'operations');
  const {data,error}=useActivity(user.id,period.from,period.to,true,revision);
  const detailUser=data?.user||user,role=roleOf(detailUser);
+ const priceChanges=useMemo(()=>activityPriceChanges(data?.priceChanges),[data?.priceChanges]);
+ const profits=useMemo(()=>activityProfitDetails(data?.accounting),[data?.accounting]);
  const navigation=useRef(null),report=useRef(null);
  const tabs=[['finance','الملخص المالي','chart']];
  if(data?.invoices&&(role==='office'||data.invoices.length))tabs.push(['invoices','فواتير البيع','receipt']);
  if(data?.accounting)tabs.push(['profit','الأرباح والتسويات','coins']);
+ if(priceChanges.length)tabs.push(['prices','تعديلات الأسعار','tag']);
  if(hasCash(data))tabs.push(['cash','كشف القاصة','wallet']);
  tabs.push(['review','مراجعة الحساب','calculator']);
  if(role!=='office')tabs.push(['operations','العمليات',roleIcons[role]]);
@@ -241,7 +255,7 @@ function Detail({user,users,onSelect,onBack,a4}){
    <ActivityPeriod period={period} onChange={setPeriod}/>
   </div>
   {error?<div className="activityFeedback error" role="alert">{error}<button type="button" onClick={()=>setRevision(n=>n+1)}>إعادة المحاولة</button></div>:
-   !data?<p className="activityFeedback" role="status">جاري تحميل نشاط المستخدم…</p>:<>
+   !data?<p className="activityFeedback" role="status">جارٍ تحميل نشاط المستخدم…</p>:<>
     <div className="activityPeriodTools">
      <small>{data.asOf?'آخر تحديث · '+shownDate(data.asOf):'بتوقيت بغداد'}</small>
      <button type="button" className="activityLink" onClick={()=>report.current?.scrollIntoView({block:'start'})}>
@@ -254,10 +268,11 @@ function Detail({user,users,onSelect,onBack,a4}){
      </button>)}
     </nav>
     <div key={JSON.stringify([user.id,period.from,period.to,tab])} className="activityView">
-     {tab==='finance'&&<><ActivityPerformance data={data}/><FinancialSummary data={data} onSection={showSection}/></>}
+     {tab==='finance'&&<><ActivityPerformance data={data}/><FinancialSummary data={data} onSection={showSection} priceChanges={priceChanges} profits={profits}/></>}
      {tab==='invoices'&&<ActivityInvoices data={data}/>}
      {tab==='cash'&&<ActivityCash key={cashFilter} data={data} initialFilter={cashFilter}/>}
-     {tab==='profit'&&<ActivityProfit data={data} a4={a4}/>}
+     {tab==='profit'&&<ActivityProfit data={data} a4={a4} profits={profits}/>}
+     {tab==='prices'&&<ActivityPrices rows={priceChanges}/>}
      {tab==='review'&&<UserActivityReview review={data.review}/>}
      {tab==='operations'&&<Operations data={data} role={role}/>}
      {tab==='recent'&&<section className="activityCard"><Heading title="آخر الحركات المالية" icon="receipt" caption="أحدث 50 حركة ضمن الفترة"/><ActivityRows rows={data.recent}/></section>}
@@ -281,7 +296,7 @@ function Directory({a4}){
   <div className="activityDirectoryTools"><label><AppIcon name="search" size={20}/>
    <input aria-label="بحث المستخدمين" type="search" value={query} placeholder="ابحث بالاسم أو اسم المستخدم" onChange={e=>setQuery(e.target.value)}/></label>
    <div className="activityRoleFilter" role="group" aria-label="تصفية حسب الدور">{[['all','الكل'],...Object.entries(roleLabel)].map(([key,label])=><button type="button" key={key} aria-pressed={role===key} onClick={()=>setRole(key)}>{label}</button>)}</div></div>
-  {error?<div role="alert" className="activityFeedback error">{error}<button type="button" onClick={()=>setRevision(n=>n+1)}>إعادة المحاولة</button></div>:!data?<p role="status" className="activityFeedback">جاري تحميل المستخدمين…</p>:
+  {error?<div role="alert" className="activityFeedback error">{error}<button type="button" onClick={()=>setRevision(n=>n+1)}>إعادة المحاولة</button></div>:!data?<p role="status" className="activityFeedback">جارٍ تحميل المستخدمين…</p>:
    <><div className="activityDirectoryCount" role="status">{matches.length} مستخدم</div><ul className="activityDirectory">{matches.map(user=><li key={user.id}><button type="button" className={roleOf(user)} aria-label={'عرض نشاط '+user.name} onClick={()=>{setSelected(user);window.scrollTo({top:0});}}>
     <span className="activityAvatar" aria-hidden="true">{partyInitials(user.name)}</span><span className="activityUserName"><strong dir="auto">{user.name}</strong><small>{roleLabel[roleOf(user)]}{user.active===false?' · غير نشط':''}</small></span>
     <AppIcon name="chevron" size={17}/></button></li>)}</ul>{!matches.length&&<p className="activityFeedback">لا يوجد مستخدم مطابق.</p>}</>}

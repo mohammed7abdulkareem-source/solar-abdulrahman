@@ -1,8 +1,17 @@
 import {money,dateKey,escapeHtml as e} from './supplier-utils.mjs';
 import {saleExpensesOnCustomer} from './currency-utils.mjs';
-import {companyProfitSplit} from './profit-insights.mjs';
+import {companyProfitSplit,priceBasisNote,profitChannels} from './profit-insights.mjs';
 
 export const companySaleExpenses=rows=>rows.reduce((sum,row)=>sum+(row.kind==='sale'&&!saleExpensesOnCustomer(row)?Number(row.expenses||0):0),0);
+
+export function profitCharges(rows){
+ const totals={materials:0,invoiceExpenses:0,customerExpenses:0,installation:0};
+ for(const row of rows){
+  if(!row.charges||row.receiptRestricted||row.incomplete)return null;
+  for(const key of Object.keys(totals))totals[key]+=row.charges[key];
+ }
+ return totals;
+}
 
 export function profitSalesBreakdown(rows){
  const groups={
@@ -17,7 +26,9 @@ export function profitSalesBreakdown(rows){
   group.cost=group.cost==null||row.cost==null?null:group.cost+Number(row.cost);
   group.profit+=Number(row.earned??0);
  }
- return Object.values(groups).map(group=>({...group,marginPercent:group.sales?group.profit*100/group.sales:null}));
+ return Object.values(groups).map(group=>({...group,
+  charges:profitCharges(rows.filter(row=>row.kind===group.kind)),
+  marginPercent:group.sales?group.profit*100/group.sales:null}));
 }
 
 const saleLabels={all:'الجملة والمنظومات المغلقة',sale:'بيع الجملة',system:'المنظومات المغلقة'};
@@ -59,13 +70,21 @@ function splitSummary(split){
   reportTable(['المستخدم','ضمن الشركة','ضمن الزبون','ربح الفواتير','أثر الحركات','صافي الربح'],[20,16,16,16,16,16],
    users,'لا توجد حركات ضمن هذه الفترة.',users.length?['المجموع',...values(split)]:null);
 }
+function channelSummary(balance){
+ const channels=profitChannels(balance);
+ if(!channels.length||channels.some(row=>row.company===null))return '';
+ return reportHeading('ربح الفواتير حسب نوع البيع · د.ع')+
+  reportTable(['نوع البيع','عدد الفواتير','فرق سعر المواد','ربح المستخدم','ربح الشركة'],[26,14,20,20,20],
+   channels.map(row=>[row.label,row.count,amount(row.internal),amount(row.customer),amount(row.company)]))+
+  '<p class="notes">'+priceBasisNote+'</p>';
+}
 export function profitSplitDocument(balance){
  if(balance?.ownerId!=='all'||!Object.hasOwn(saleLabels,balance.type))return '';
  const split=companyProfitSplit(balance);
  if(!split)return '';
  return '<div class="meta"><div>فترة التقرير &nbsp; <b>'+periodLabel(balance.from,balance.to)+'</b></div>'+
   '<div>'+saleLabels[balance.type]+' · '+e(split.count)+' فاتورة</div></div>'+
-  splitSummary(split)+saleFilterNote(balance.type);
+  splitSummary(split)+channelSummary(balance)+saleFilterNote(balance.type);
 }
 function receiptNumber(row){
  return row.receiptNo!=null?'<br><small>وصل #'+e(row.receiptNo)+'</small>':'';
@@ -106,7 +125,12 @@ export function profitBalanceReport({balance,ownerName,from,to,rows=[],expenses,
  const split=balance.ownerId==='all'?companyProfitSplit(balance):null;
  const breakdown=groups.map(group=>'<div class="reportMetric"><span>'+group.label+' · '+group.count+' فاتورة</span>'+
   '<strong>ربح المبيعات '+amount(group.profit)+' د.ع</strong>'+
-  '<div>المبيعات '+amount(group.sales)+' د.ع</div><div>الكلفة '+amount(group.cost)+' د.ع</div>'+
+  '<div>المبيعات '+amount(group.sales)+' د.ع</div>'+
+  (group.charges?'<div>قيمة المواد '+amount(group.charges.materials)+' د.ع</div>'+
+   '<div>مصاريف الفواتير المخصومة '+amount(group.charges.invoiceExpenses)+' د.ع</div>'+
+   (group.kind==='system'?'<div>مصاريف التنصيب المعتمدة '+amount(group.charges.installation)+' د.ع</div>':'')+
+   (group.charges.customerExpenses?'<div>مصاريف على الزبون خارج الربح '+amount(group.charges.customerExpenses)+' د.ع</div>':''):'')+
+  '<div>إجمالي الكلفة '+amount(group.cost)+' د.ع</div>'+
   '<div>هامش الربح '+(group.marginPercent==null?'—':amount(group.marginPercent)+'%')+'</div></div>').join('');
  const metrics=split?[]:balance.comparison&&personal?
   [['الربح على كلفة الشركة',balance.comparison.companyEarned],['ربح المستخدم المعتمد للتقسيم',balance.comparison.personalEarned]]:
@@ -119,7 +143,7 @@ export function profitBalanceReport({balance,ownerName,from,to,rows=[],expenses,
  ]);
  const billedExpenses=companySaleExpenses(rows);
  return '<div class="meta"><div>نطاق التقرير: '+scopeTitle+'</div><div>المستخدم: '+e(ownerName)+'</div><div>فترة العمليات: '+periodLabel(reportFrom,reportTo)+'</div><div>المبيعات: '+saleLabels[reportType]+'</div></div>'+
-  (split?splitSummary(split):'')+saleFilterNote(reportType)+
+  (split?splitSummary(split):'')+channelSummary(balance)+saleFilterNote(reportType)+
   reportHeading((split?'تسوية أرباح الفترة':periodTitle)+' · د.ع')+metricCards(metrics)+
   reportHeading('الرصيد الحالي · جميع الفترات')+
   '<div class="reportCurrentBalance"><strong>الأرباح المتبقية بعد التسوية: '+amount(balance.remaining)+' د.ع</strong><p>'+
@@ -132,7 +156,7 @@ export function profitBalanceReport({balance,ownerName,from,to,rows=[],expenses,
   (!personal&&allocationSummary?.approvedCount!=null?approvedShares([{...allocationSummary,name:'جميع المستخدمين'}]):'')+
   (rows.some(row=>row.incomplete)?'<p class="notes">تظهر علامة — عندما تكون تفاصيل المبيعات أو الكلفة غير متاحة. يعرض كشف الأرباح المبالغ المثبّتة لهذه الحركات.</p>':'')+
   reportHeading('تفاصيل المبيعات · '+rows.length+' فاتورة')+
-  reportTable(['التاريخ','العملية / العميل / الوصل','المبيعات د.ع','الكلفة د.ع','الربح قبل التسوية','المسوّى','غير المسوّى'],[12,23,13,13,13,13,13],salesLines,'لا توجد مبيعات ضمن الفترة والاختيارات.')+
+  reportTable(['التاريخ','العملية / العميل / الوصل','المبيعات د.ع','الكلفة مع المصاريف','الربح قبل التسوية','المسوّى','غير المسوّى'],[12,23,13,13,13,13,13],salesLines,'لا توجد مبيعات ضمن الفترة والاختيارات.')+
   movementDetail(movementRows);
 }
 

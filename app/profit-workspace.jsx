@@ -10,7 +10,7 @@ import {useProfitReportBalance,useProfitReportUsers} from './profit-report-data'
 import {profitInvoiceRows} from './profit-report-model.mjs';
 import {ProfitScopeTabs,ProfitPeriodFilters,profitDateRange,profitSaleLabels as saleLabels} from './profit-report-controls';
 import ProfitCycle,{CycleMode} from './profit-cycle';
-import {CompanyMargins,OwnerMargins} from './profit-split';
+import {CompanyMargins,OwnerMargins,ChannelMargins} from './profit-split';
 import {companyProfitSplit} from './profit-insights.mjs';
 import ProfitUsersList from './profit-users-list';
 import PersonalProfitReport from './personal-profit-report';
@@ -23,7 +23,7 @@ import {cashOwner} from './access-utils.mjs';
 import {companyMovementTotals} from './company-profit-figures.mjs';
 import {cashReceiptBody} from './cash-utils.mjs';
 import PendingSystems from './pending-systems';
-import {profitBalanceReport,companySaleExpenses,profitSalesBreakdown} from './profit-balance-report.mjs';
+import {profitBalanceReport,companySaleExpenses,profitCharges,profitSalesBreakdown} from './profit-balance-report.mjs';
 import './company-profit.css';
 import './profit-report-workspace.css';
 import './profit-insights.css';
@@ -37,8 +37,8 @@ function ProfitAmount({value,id}){
   {value!=null?<><bdi dir="ltr">{money(value)}</bdi> <small>د.ع</small></>:'—'}
  </b>;
 }
-function Figure({label,value,id}){
- return <div className="companyFigure"><dt>{label}</dt><dd><ProfitAmount value={value} id={id}/></dd></div>;
+function Figure({label,value,id,highlight}){
+ return <div className="companyFigure" data-highlight={highlight||undefined}><dt>{label}</dt><dd><ProfitAmount value={value} id={id}/></dd></div>;
 }
 function ApprovedAllocations({summary,company=false}){
  return <section className="uiPanel"><div className="companySectionHeading"><h2>الحصص المعتمدة خلال الفترة</h2><small>{summary.approvedCount} تسوية</small></div>
@@ -122,7 +122,7 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
  const rows=useMemo(()=>cycle?[]:profitInvoiceRows(tx,balance),[balance,tx,cycle]);
  const complete=!!balance&&rows.every(row=>!row.incomplete);
  const totals=rows.reduce((s,t)=>({sales:s.sales+Number(t.sales??0),cost:s.cost+Number(t.cost??0),profit:s.profit+t.earned}),{sales:0,cost:0,profit:0});
- const companyExpenses=companySaleExpenses(rows);
+ const companyExpenses=companySaleExpenses(rows),charges=complete?profitCharges(rows):null;
  const ledger=balance?.rows||[];
  const {expenses,fx,externalProfit}=companyMovementTotals(ledger);
  const net=balance?.period.earned,unallocated=balance?.remaining;
@@ -215,6 +215,7 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
    <button key={key} type="button" aria-pressed={section===key} disabled={scopeLocked&&section!==key} onClick={()=>selectSection(key)}>
     <AppIcon name={icon} size={17}/><span>{label}</span></button>)}</nav>
   {section==='overview'&&balance&&<div className="companyProfitView" aria-label="نظرة عامة">
+   <ChannelMargins balance={balance}/>
    {!userScope&&<OwnerMargins split={split} onOpen={showUserPeriod} disabled={scopeLocked}/>}
    {balance.comparison&&<section className="uiPanel"><h2>أساس احتساب ربح المستخدم</h2>
     <dl className="profitStatementLines"><Figure label="فرق السعر المقرّر عن كلفة الشركة" value={balance.comparison.companyEarned-balance.comparison.personalEarned}/>
@@ -222,16 +223,19 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
      <Figure label="صافي الربح على كلفة الشركة" value={balance.comparison.companyEarned}/></dl></section>}
    <section className="uiPanel profitResultSummary"><div className="companySectionHeading"><h2>كيف احتُسب صافي الربح؟</h2><small>بالدينار العراقي</small></div>
     <dl className="profitStatementLines">
-     <Figure label="إجمالي المبيعات" value={complete?totals.sales:null}/>
-     <Figure label={userScope?'الكلفة المعتمدة للمستخدم':'الكلفة المثبتة للفواتير'} value={complete?totals.cost:null}/>
-     <Figure label="ربح فواتير الجملة والمنظومات" value={totals.profit}/>
+     <Figure label="قيمة المبيعات دون مصاريف الزبون" value={complete?totals.sales:null}/>
+     <Figure label={userScope?'قيمة المواد المعتمدة للمستخدم':'كلفة المواد المسجّلة'} value={charges?.materials}/>
+     <Figure label="مصاريف الفواتير على الشركة" value={charges?.invoiceExpenses}/>
+     {type!=='sale'&&<Figure label="مصاريف التنصيب المعتمدة" value={charges?.installation}/>}
+     <Figure label="إجمالي الكلفة مع المصاريف" value={complete?totals.cost:null}/>
+     <Figure highlight label="ربح الفواتير بعد المصاريف" value={totals.profit}/>
      <Figure label="أثر المصاريف التشغيلية" value={-expenses}/>
      <Figure label="الأرباح الخارجية" value={externalProfit}/>
      <Figure label="فرق الصرف المحقّق" value={fx}/>
      <Figure label={userScope?'صافي ربح المستخدم':'صافي ربح الشركة'} value={net}/>
     </dl>
     {!complete&&<p className="companyAccountingNote">تفاصيل بعض الفواتير غير متاحة. مبالغ الربح مأخوذة من سجل الأرباح المعتمد.</p>}
-    {complete&&companyExpenses>0&&<p className="companyAccountingNote">خُصم من ربح فواتير الجملة <ProfitAmount value={companyExpenses}/> مصاريف تحمّلتها الشركة.</p>}
+    {charges?.customerExpenses>0&&<p className="companyAccountingNote">تُضاف مصاريف الزبون البالغة <ProfitAmount value={charges.customerExpenses}/> إلى حسابه، ولا تؤثّر في الربح.</p>}
    </section>
    {userScope&&(selectedUser?<ApprovedAllocations summary={selectedUser}/>:allocationState)}
    {!userScope&&<section className="insightRetained"><div><strong>الرصيد الحالي بعد التسويات</strong><p>المتبقي للشركة من جميع الفترات حتى اليوم</p></div><ProfitAmount value={unallocated} id="profit-current-balance"/></section>}
@@ -241,7 +245,10 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
    <section className="uiPanel"><h2>الأرباح حسب نوع البيع</h2>
     <div className="companySaleGroups">{subtotalByKind.map(group=>
      <article key={group.kind} data-profit-sale-kind={group.kind}><header><h3>{group.label}</h3><small>{group.count} فاتورة</small></header>
-      <dl className="companyFigures"><Figure label="المبيعات" value={rows.some(r=>r.kind===group.kind&&r.incomplete)?null:group.sales}/><Figure label="الكلفة" value={rows.some(r=>r.kind===group.kind&&r.incomplete)?null:group.cost}/>
+      <dl className="companyFigures"><Figure label="المبيعات" value={group.sales}/><Figure label="قيمة المواد" value={group.charges?.materials}/>
+       <Figure label="مصاريف الفواتير على الشركة" value={group.charges?.invoiceExpenses}/>
+       {group.kind==='system'?<Figure label="مصاريف التنصيب" value={group.charges?.installation}/>:<Figure label="مصاريف الزبون خارج الربح" value={group.charges?.customerExpenses}/>}
+       <Figure label="الكلفة مع المصاريف" value={group.cost}/>
        <Figure label="ربح الفواتير" value={group.profit}/><div className="companyFigure"><dt>هامش الربح</dt><dd>{group.marginPercent==null||rows.some(r=>r.kind===group.kind&&r.incomplete)?'غير محتسب':<bdi dir="ltr">{money(group.marginPercent)}%</bdi>}</dd></div></dl>
      </article>)}</div>
    </section>
@@ -251,7 +258,7 @@ function CompanyProfitWorkspace({tx,profile,staff=[],onChanged,a4}){
     {transferOpen&&<ProfitTransfer rows={rows.filter(r=>selectedProfit.includes(r.id))} staff={staff} onLocked={setTransferLocked} onClose={clearTransfer} onSaved={transferSaved}/>}
     {balance&&<div className="profitList">{rows.length?rows.slice().reverse().map(t=><article className="profitRow profitCompanyRow" key={t.id}>
      {transferOpen&&<label className="profitTransferCheck"><input type="checkbox" aria-label={'تحويل ربح الفاتورة '+(t.receiptNo||t.id)} disabled={transferLocked||t.incomplete} checked={selectedProfit.includes(t.id)} onChange={ev=>setSelectedProfit(ids=>ev.target.checked?[...ids,t.id]:ids.filter(id=>id!==t.id))}/></label>}
-     <ProfitMovement amountMode="earned" row={{key:t.key,date:t.date,label:(t.kind==='system'?'منظومة':'بيع جملة')+' · '+(t.party||'نقدي'),receiptNo:t.receiptNo,value:t.earned,available:t.available,settled:t.settled}}
+     <ProfitMovement amountMode="earned" margins={t.margins} row={{key:t.key,kind:t.kind,receiptRestricted:t.receiptRestricted,date:t.date,label:(t.kind==='system'?'منظومة':'بيع جملة')+' · '+(t.party||'نقدي'),receiptNo:t.receiptNo,value:t.earned,available:t.available,settled:t.settled}}
       companyBasis={owner==='all'} ownerId={t.profitOwnerId||profitOwners.get(Number(t.id))||cashOwner(t)} a4={a4}
       meta={(userScope?'ربح المستخدم المعتمد ':'ربح الشركة ')+money(t.earned)+' د.ع'+(t.cost==null?'':(userScope?' · الكلفة المعتمدة للمستخدم ':' · كلفة الشركة ')+money(t.cost)+' د.ع')+(profitOwners.has(Number(t.id))?' · صاحب الربح '+(staff.find(u=>u.id===profitOwners.get(Number(t.id)))?.display_name||'مستخدم'):'')}/>
     </article>):<p className="companyProfitEmpty">لا توجد مبيعات ضمن الاختيارات.</p>}</div>}

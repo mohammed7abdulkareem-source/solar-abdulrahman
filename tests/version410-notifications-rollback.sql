@@ -14,10 +14,18 @@ insert into public.profiles(id,display_name,is_admin,user_type,phone,active,perm
 ('00000000-0000-0000-0000-000000411009','Notice Inactive',true,'admin_staff','07700411009',false,'{"sale":true}'),
 ('00000000-0000-0000-0000-000000411010','Notice System',false,'admin_staff','07700411010',true,'{"system":true}'),
 ('00000000-0000-0000-0000-000000411011','Notice Revoke',false,'admin_staff','07700411011',true,'{"sale":true}');
-insert into solar_private.warehouses(id,name,code)overriding system value values(-411001,'Notice Other Warehouse','NR-OTHER');
+-- The main warehouse now requires approval for ordinary receipts. Use a direct
+-- receipt for immediate delivery and a separate warehouse for legacy inserts.
+-- Both paths exercise the same seven recipients and subsequent revocations.
+insert into solar_private.warehouses(id,name,code)overriding system value values(-411001,'Notice Other Warehouse','NR-OTHER'),(-411002,'Notice Legacy Warehouse','NR-LEGACY');
 insert into solar_private.warehouse_access(user_id,warehouse_ids)values
 ('00000000-0000-0000-0000-000000411006','{-411001}'),
-('00000000-0000-0000-0000-000000411005','{1}');
+('00000000-0000-0000-0000-000000411002','{1,-411002}'),
+('00000000-0000-0000-0000-000000411003','{1,-411002}'),
+('00000000-0000-0000-0000-000000411004','{1,-411002}'),
+('00000000-0000-0000-0000-000000411005','{1,-411002}'),
+('00000000-0000-0000-0000-000000411010','{1,-411002}'),
+('00000000-0000-0000-0000-000000411011','{1,-411002}');
 insert into public.brands(id,name)values(-411001,'NOTICE BRAND');
 insert into public.products(id,name,code,brand_id,qty,cost,category)values
 (-411001,'Notice Material A','MODEL-A',-411001,0,0,'ألواح'),(-411002,'Notice Material B','MODEL-B',-411001,0,0,'ألواح'),(-411003,'Notice Zero Stock','MODEL-ZERO',-411001,0,0,'ألواح'),(-411004,'Notice Legacy A','LEGACY-A',-411001,0,0,'ألواح'),(-411005,'Notice Legacy B','LEGACY-B',-411001,0,0,'ألواح');
@@ -31,7 +39,7 @@ create function pg_temp.nr_deliveries()returns bigint language sql security defi
  select count(*)from solar_private.push_deliveries d join public.solar_notifications n on n.id=d.notification_id where n.user_id::text between'00000000-0000-0000-0000-000000411001'and'00000000-0000-0000-0000-000000411011'
 $$;
 create function pg_temp.nr_sources()returns bigint language sql security definer set search_path=''as $$select count(*)from solar_private.purchase_notice_sources$$;
-create function pg_temp.nr_purchase()returns jsonb language sql as $$select '{"kind":"purchase","partyId":-411001,"party":"PRIVATE SUPPLIER MUST NEVER LEAK","notes":"PRIVATE FINANCIAL NOTE","mode":"credit","sourceCurrency":"IQD","warehouseId":1,"expenses":777,"items":[{"id":-411001,"qty":3,"price":98765},{"id":-411002,"qty":2,"price":43210}]}'::jsonb$$;
+create function pg_temp.nr_purchase()returns jsonb language sql as $$select '{"kind":"purchase","directInbound":true,"partyId":-411001,"party":"PRIVATE SUPPLIER MUST NEVER LEAK","notes":"PRIVATE FINANCIAL NOTE","mode":"credit","sourceCurrency":"IQD","warehouseId":1,"expenses":777,"items":[{"id":-411001,"qty":3,"price":98765},{"id":-411002,"qty":2,"price":43210}]}'::jsonb$$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000411003',true);
 do $$declare request uuid:=gen_random_uuid();payload jsonb;r jsonb;begin
@@ -78,7 +86,7 @@ do $$declare request uuid:=gen_random_uuid();r jsonb;begin
  assert pg_temp.nr_count('purchase_received')=7,'Purchase role and warehouse audience';
  assert public.solar_invoice_save(request,pg_temp.nr_purchase())=r,'Purchase exact retry';
  assert pg_temp.nr_count('purchase_received')=7,'Purchase retry duplicated notices';
- r:=public.solar_invoice_save(gen_random_uuid(),pg_temp.nr_purchase()||jsonb_build_object('invoiceId',(r->>'id')::bigint,'expectedRevision',r->'pricingRevision','notes','Changed private note'));
+ r:=public.solar_invoice_save(gen_random_uuid(),(pg_temp.nr_purchase()-'directInbound')||jsonb_build_object('invoiceId',(r->>'id')::bigint,'expectedRevision',r->'pricingRevision','notes','Changed private note'));
  assert pg_temp.nr_count('purchase_received')=7,'Purchase metadata edit resent notice';
  assert(select jsonb_agg(details order by id)::text from public.solar_notifications where event='purchase_received')=current_setting('test.nr.ownerDetails'),'Canonical edit changed original notice';
  begin
@@ -107,7 +115,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000411001',true);
 do $$declare j bigint;begin
  j:=floor(extract(epoch from clock_timestamp())*1000000)::bigint;
- insert into public.transactions(id,kind,created_by,party_name,party_type,total,subtotal,cash)values(j,'purchase',auth.uid(),'PRIVATE LEGACY SUPPLIER','supplier',123456,123456,false);
+ insert into public.transactions(warehouse_id,id,kind,created_by,party_name,party_type,total,subtotal,cash)values(-411002,j,'purchase',auth.uid(),'PRIVATE LEGACY SUPPLIER','supplier',123456,123456,false);
  perform set_config('test.nr.legacy',j::text,true);
 end$$;
 set constraints solar_purchase_notice_header,solar_purchase_notice_items immediate;
@@ -151,7 +159,7 @@ do $$declare nid uuid;begin
  assert not exists(select 1 from public.solar_notifications where user_id<>auth.uid()),'Notification owner RLS bypass';
 end$$;
 reset role;
-insert into solar_private.warehouse_access(user_id,warehouse_ids)values('00000000-0000-0000-0000-000000411004','{-411001}');
+update solar_private.warehouse_access set warehouse_ids='{-411001}'where user_id='00000000-0000-0000-0000-000000411004';
 update solar_private.warehouse_access set warehouse_ids='{-411001}'where user_id='00000000-0000-0000-0000-000000411005';
 update public.profiles set permissions='{}'where id='00000000-0000-0000-0000-000000411011';
 set local role authenticated;
