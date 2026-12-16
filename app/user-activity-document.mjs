@@ -3,6 +3,7 @@ import {activityInvoiceMargin,activityPriceChanges,activityProfitDetails,assignm
 import {escapeHtml} from './document-format.mjs';
 import {formatMoney,currencyName,currencyUnit} from './money-format.mjs';
 import {cashKind} from './cash-utils.mjs';
+import {externalResetCaption,isExternalReset,periodSettlementLines,resetLedgerNote} from './profit-insights.mjs';
 
 const roleNames={warehouse:'المخزن',installer:'التنصيب'};
 const periodTypes={day:'اليومية',month:'الشهرية',year:'السنوية'};
@@ -65,26 +66,25 @@ function chart(series,key,label,color){
 }
 
 function profitSummary({accounting,profit={}}){
- const {period,comparison}=accounting||{};
+ const {period,comparison,lastExternalReset}=accounting||{};
  const {channels,cycle}=activityProfitDetails(accounting);
  const rows=[
   ['صافي نتيجة المستخدم خلال الفترة',number(period?period.earned:profit.earnedIQD)],
   ...(comparison?[['نتيجة الحركات نفسها على كلفة الشركة',number(comparison.companyEarned)]]:[]),
-  ...(period?[
-   ['أثر التسويات الخارجية على الرصيد',number(period.adjustments)],
-   ['المسوّى من أرباح الفترة',number(period.settled)],
-   ['غير المسوّى من أرباح الفترة',number(period.available)]
-  ]:[]),
+  ...(period?periodSettlementLines(period).map(([label,value])=>[label,number(value)]):[]),
   ['رصيد أرباح المستخدم الآن · كل الفترات',number(period?accounting.remaining:profit.remainingIQD)]
  ];
+ const resetCaption=externalResetCaption(lastExternalReset);
+ const reset=resetCaption?'<p class="uaProfitBasis"><strong>'+escapeHtml(resetCaption)+'</strong> · قبل التصفير '+
+  number(lastExternalReset.before,'IQD')+' · بعد التصفير '+number(lastExternalReset.after,'IQD')+'<br>'+resetLedgerNote+'</p>':'';
  const split=channels.length?table('أرباح الفواتير المنسوبة إلى المستخدم · د.ع',
   ['نوع البيع','عدد الفواتير','فرق سعر المواد','ربح المستخدم','ربح الشركة'],
   channels.map(row=>[row.label,number(row.count),number(row.internal),number(row.customer),number(row.company)]))+
   '<p class="uaProfitBasis">'+assignmentNote+' '+pricingBasisNote+'</p>':'';
  const open=cycle&&cycle.kind!=='beginning'?table(escapeHtml(cycle.caption)+' · د.ع',
-  ['ربح الحركات اللاحقة','الرصيد المرحّل','أثر التعديلات والتوزيعات','المتاح للتسوية'],
+  ['ربح الحركات اللاحقة','الرصيد المرحّل','أثر التعديلات والتوزيعات','صافي أثر الحركات'],
   [[number(cycle.earned),number(cycle.carried),number(cycle.adjustments),number(cycle.available)]]):'';
- return table('حساب أرباح المستخدم',['البند','المبلغ (د.ع)'],rows)+split+open;
+ return table('حساب أرباح المستخدم',['البند','المبلغ (د.ع)'],rows)+reset+split+open;
 }
 
 function priceHistory(changes,detailed){
@@ -137,14 +137,20 @@ function detailTables({invoices,accounting,settlements,cashLedgers=[],pendingTra
    return [timestamp(row.date),label(row,system?'منظومة':'جملة',row.party),number(row.totalIQD),
     expense,row.recognized?number(row.companyProfitIQD)+split:system?'بانتظار الإغلاق':'غير محتسب'];
   });
+ const hasReset=!!accounting?.lastExternalReset;
  const profits=detailTable('قيود حساب أرباح المستخدم · د.ع',
-  ['التاريخ','الحركة والوصل','أثر الحركة','المسوّى','غير المسوّى'],accounting?.rows,row=>{
+  ['التاريخ','الحركة والوصل','أثر الحركة','المسوّى داخل البرنامج',hasReset?'المسوّى خارجيًا':'غير المسوّى'],accounting?.rows,row=>{
    const basis=!row.receiptRestricted&&numeric(row.companyReceiptProfit)!==null?
     '<br>ربح الشركة '+number(row.companyReceiptProfit)+
      (row.personalMaterialCost!=null?'<br>قيمة المواد المعتمدة '+number(row.personalMaterialCost):''):'';
    const channel=row.kind==='sale'?'بيع جملة':row.kind==='system'?'بيع منظومة':'';
-   return [timestamp(row.date),label(row,row.label||'حركة أرباح',[channel,row.deleted?'ملغاة':''].filter(Boolean).join(' · '))+basis,
-    number(row.value),number(row.settled),number(row.available)];
+   const adjustment=!row.receiptRestricted&&row.kind==='external_adjustment'&&row.adjustment;
+   const reset=adjustment&&isExternalReset(row);
+   const title=reset?'تسوية خارجية بتصفير الرصيد':adjustment?'تعديل رصيد الأرباح':row.label||'حركة أرباح';
+   const audit=adjustment?'<br>الرصيد قبل الحركة '+number(adjustment.before)+' · بعدها '+number(adjustment.after)+
+    (adjustment.actorName?'<br>سجّلها <bdi>'+escapeHtml(adjustment.actorName)+'</bdi>':''):'';
+   return [timestamp(row.date),label(row,title,[channel,row.deleted?'ملغاة':''].filter(Boolean).join(' · '))+basis+audit,
+    number(row.value),number(row.settled),hasReset?(reset?number(adjustment.before):'—'):number(row.available)];
   });
  const approvals=detailTable('التسويات المعتمدة خلال الفترة · د.ع',
   ['تاريخ الاعتماد','فترة التسوية','الأرباح المشمولة','حصة المستخدم','المقيّد للمورد','المتبقي للشركة'],settlements,row=>[
@@ -182,7 +188,12 @@ export function userActivityDocument(data,{detailed=false}={}){
  const average=count>0&&revenue!==null?number(revenue/count,'IQD'):'غير محتسب';
  const summary='<div class="reportSummary">'+[
   metric('إجمالي المبيعات',number(sales.totalIQD,'IQD')),metric('عدد فواتير البيع',number(sales.count)),metric('متوسط قيمة الفاتورة',average),
-  metric('ربح الشركة من فواتير المستخدم',number(p.companyProfitIQD,'IQD')),metric('هامش ربح الفواتير المؤهلة',percent(p.marginPercent)),metric('حصة المستخدم المعتمدة بالتسويات',number(p.approvedShareIQD,'IQD'))
+  metric('ربح الشركة من فواتير المستخدم',number(p.companyProfitIQD,'IQD')),metric('هامش ربح الفواتير المؤهلة',percent(p.marginPercent)),metric('حصة المستخدم المعتمدة بالتسويات',number(p.approvedShareIQD,'IQD')),
+  ...(data.accounting?.period?[
+   metric('ربح الفترة قبل التسويات',number(data.accounting.period.earned,'IQD')),
+   metric('إجمالي المسوّى خلال الفترة',number(data.accounting.period.settled,'IQD')),
+   metric('رصيد الأرباح الحالي · جميع الفترات',number(data.accounting.remaining,'IQD'))
+  ]:[])
  ].join('')+'</div>';
  const definition='<p class="uaProfitBasis">ربح الشركة هو ربح فواتير الجملة والمنظومات المغلقة التي أصدرها المستخدم، قبل توزيع الأرباح وبحسب تاريخ الفاتورة. '+
   'أساس الهامش هو قيمة بضاعة الجملة وقيمة المنظومات المغلقة، ومجموعهما '+number(p.eligibleSalesIQD,'IQD')+'. حصة المستخدم هي المبلغ المخصّص له في التسويات التي اعتُمِدت خلال الفترة.'+

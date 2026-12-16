@@ -2,12 +2,40 @@
 // each margin in hundredths until grouped, including credits and losses.
 const units=value=>Math.round(value*100);
 const isMoney=value=>Number.isFinite(value)&&Number.isSafeInteger(units(value));
+// Settlement checkpoints may retain fractions of a fils. Compare totals only
+// after adding raw signed entries, allowing for floating point accumulation.
+export const sameProfitAmount=(a,b)=>isMoney(a)&&isMoney(b)&&Math.abs(a-b)<0.005;
 const isSale=row=>row.kind==='system'||row.kind==='sale';
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 
+export const isExternalReset=row=>row?.kind==='external_adjustment'&&row.adjustment?.after===0;
+
+export function externalResetCaption(reset){
+ return reset?.after===0&&Number.isFinite(Date.parse(reset.at))
+  ?'آخر تسوية خارجية · '+clock.format(new Date(reset.at)).replace(',',''):'';
+}
+
+// A reset covers the account as a whole. Historical receipts keep their
+// original ledger amounts, even if the selected period predates the reset.
+export const resetLedgerNote='تُسجّل التسوية الخارجية على رصيد المستخدم كاملًا. تُعرض حركات الفواتير للتوثيق، ويُعتمد الرصيد الحالي للتصفية.';
+export const settlementFilterNote='تُحتسب التسوية الخارجية على حساب المستخدم كاملًا، من دون تقسيمها بين الجملة والمنظومات.';
+export const companySettlementNote='تصفير رصيد المستخدم يسوّي أرباحه خارج البرنامج ويحافظ على ربح الشركة المسجّل. لا يترتّب عليه صرف من القاصة.';
+
+export function periodSettlementLines(period){
+ return [
+  ...(period.externalCount>0?[
+   ['المسوّى داخل البرنامج',period.internalSettled,'internal'],
+   ['المسوّى خارجيًا',period.externalSettled,'external']
+  ]:[]),
+  ['إجمالي المسوّى',period.settled,'settled'],
+  ...(period.adjustments?[['تعديلات الرصيد الأخرى',period.adjustments,'adjustments']]:[]),
+  ['صافي أثر حركات الفترة',period.available,'available']
+ ];
+}
+
 export function cycleCaption(cycle){
  if(!cycle||cycle.kind==='beginning')return 'منذ البداية · لا توجد تصفية سابقة';
- const label=cycle.kind==='reset'?'آخر تصفير للرصيد':'آخر تصفية معتمدة';
+ const label=cycle.kind==='reset'?'تسوية خارجية بتصفير الرصيد':'آخر تصفية معتمدة';
  return label+' · '+clock.format(new Date(cycle.at)).replace(',','');
 }
 
@@ -15,15 +43,15 @@ export function validProfitCycle(cycle,period,rows){
  if(!cycle||!['approved','reset','beginning'].includes(cycle.kind)
   ||(cycle.kind==='beginning'?cycle.at!==null:!Number.isFinite(Date.parse(cycle.at)))
   ||!['earned','carried','adjustments','available'].every(key=>isMoney(cycle[key]))
-  ||!isMoney(period?.available)||units(period.available)!==units(cycle.available)
-  ||units(cycle.earned)+units(cycle.carried)+units(cycle.adjustments)!==units(cycle.available))return false;
+  ||!sameProfitAmount(period?.available,cycle.available)
+  ||!sameProfitAmount(cycle.earned+cycle.carried+cycle.adjustments,cycle.available))return false;
  if(!rows)return true;
  const totals={earned:0,carried:0,adjustments:0};
  for(const row of rows){
   if(!Object.hasOwn(totals,row.cycleBucket)||!isMoney(row.available))return false;
   totals[row.cycleBucket]+=row.available;
  }
- return Object.keys(totals).every(key=>units(totals[key])===units(cycle[key]));
+ return Object.keys(totals).every(key=>sameProfitAmount(totals[key],cycle[key]));
 }
 
 function figures({internal,customer,other,count}){

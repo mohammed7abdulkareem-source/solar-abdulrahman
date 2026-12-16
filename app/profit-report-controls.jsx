@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import {settlementFilterNote} from './profit-insights.mjs';
 import AppIcon from './app-icons';
 
 export const profitScopes=[
@@ -49,6 +50,6 @@ export function ProfitPeriodFilters({today,period,preset,type,onPeriod,onType,di
    <label>إلى تاريخ<input type="date" aria-label="نهاية فترة الأرباح" min={draft.from||undefined} max={today} value={draft.to} onChange={e=>setDraft({...draft,to:e.target.value})}/></label>
    <button className="uiButton primary" disabled={disabled||(!draft.from&&!draft.to)}>تطبيق الفترة</button>
   </form>}
-  {type!=='all'&&<small className="profitFilterNote">نوع البيع يصفّي الفواتير. تبقى مصاريف الفترة وأرباحها الخارجية وفروق الصرف كاملة في الصافي.</small>}
+  {type!=='all'&&<small className="profitFilterNote">نوع البيع يصفّي الفواتير. تبقى مصاريف الفترة وأرباحها الخارجية وفروق الصرف كاملة في الصافي. {settlementFilterNote}</small>}
  </section>;
 }

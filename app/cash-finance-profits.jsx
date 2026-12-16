@@ -1,4 +1,5 @@
 'use client';
+import {subscribeProfitChanges} from './profit-refresh.mjs';
 import dynamic from'next/dynamic';
 import {useEffect,useState}from'react';
 import {supabase}from'./supabase';
@@ -12,7 +13,9 @@ const PendingSystems=dynamic(()=>import('./pending-systems'));
 export default function CashFinanceProfits({profile,staff,a4,revision,onChanged,onEntry,onLedger,onNavigate}){
  const [tab,setTab]=useState('overview'),[loaded,setData]=useState(null),[error,setError]=useState('');
  const capital=canOpenPage(profile,'capital'),profit=canOpenPage(profile,'profit'),adminTools=canUseCash(profile,'cashAdminTools');
- useEffect(()=>{let live=true;setData(null);setError('');const calls=[capital?supabase.rpc('solar_capital_current_snapshot'):Promise.resolve({data:null}),profit?supabase.rpc('solar_profit_workspace',{action:'overview'}):Promise.resolve({data:null}),profit?supabase.rpc('solar_pending_systems',{owner_id:profile.is_admin?null:profile.id}):Promise.resolve({data:null})];Promise.all(calls).then(results=>{if(!live)return;setData({scope:profile.id+':'+profile.is_admin+':'+capital+':'+profit,revision,data:{capital:results[0].data,profit:results[1].data,pending:results[2].data}});if(results.some(r=>r.error))setError('تعذر تأكيد بعض الملخصات؛ افتح القسم لإعادة تحميل بياناته.');}).catch(()=>live&&setError('تعذر تحميل الملخص المالي.'));return()=>{live=false;};},[profile.id,profile.is_admin,capital,profit,revision]);
+ const [epoch,setEpoch]=useState(0);
+ useEffect(()=>profit&&tab==='overview'?subscribeProfitChanges(()=>setEpoch(n=>n+1)):undefined,[profit,tab]);
+ useEffect(()=>{if(tab!=='overview'){setData(null);return;}let live=true;setError('');const calls=[capital?supabase.rpc('solar_capital_current_snapshot'):Promise.resolve({data:null}),profit?supabase.rpc('solar_profit_workspace',{action:'overview'}):Promise.resolve({data:null}),profit?supabase.rpc('solar_pending_systems',{owner_id:profile.is_admin?null:profile.id}):Promise.resolve({data:null})];Promise.all(calls).then(results=>{if(!live)return;setData({scope:profile.id+':'+profile.is_admin+':'+capital+':'+profit,revision,data:{capital:results[0].data,profit:results[1].data,pending:results[2].data}});if(results.some(r=>r.error))setError('تعذر تأكيد بعض الملخصات؛ افتح القسم لإعادة تحميل بياناته.');}).catch(()=>{if(live){setData(null);setError('تعذّر تحميل الملخص المالي.');}});return()=>{live=false;};},[profile.id,profile.is_admin,capital,profit,revision,tab,epoch]);
  const scope=profile.id+':'+profile.is_admin+':'+capital+':'+profit,data=loaded?.scope===scope&&loaded.revision===revision?loaded.data:null;
  const external=data?.profit?.rows?.filter(r=>r.kind==='external_profit').reduce((n,r)=>n+Number(r.value),0),remaining=data?.profit?.retainedProfit;
  return <section className="cfProfit" aria-label="الأرباح ورأس المال"><nav className="cfTabs" role="tablist" aria-label="أقسام الأرباح ورأس المال">{[['overview','الملخص'],...(profit?[['pending','غير المغلقة'],['settlements','التسويات']]:[]),...(capital?[['capital','تفاصيل رأس المال']]:[])].map(([k,v])=><button key={k} role="tab" aria-selected={tab===k} onClick={()=>setTab(k)}>{v}</button>)}</nav>

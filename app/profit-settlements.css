@@ -35,3 +35,10 @@
  .profitMovementTable td[data-caption]::before{content:attr(data-caption);order:1;direction:rtl;font-size:13px;font-weight:500;color:#43616f}
  .profitMovementTable td:last-child{border-bottom:0}
 }
+
+.staffProfit .staffProfitMetrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.staffProfit .staffProfitMetrics article{min-width:0;flex-wrap:wrap}
+.staffProfit .staffProfitMetrics b{white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.staffProfitSettlementLines{margin:0 0 6px;font-size:14px}
+.staffProfitSettlementLines>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding-block:5px;border-bottom:1px solid #d0e6df}
+.staffProfitSettlementLines dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700;color:#10483d;overflow-wrap:anywhere}

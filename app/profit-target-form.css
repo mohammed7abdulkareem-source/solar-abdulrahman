@@ -19,7 +19,6 @@
 .externalProfitHistory summary { cursor: pointer; padding: 10px 0; }
 .externalProfitHistory article { padding: 12px 0; border-top: 1px solid #d7e3e0; }
 .externalProfitHistory article>div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.profitExternalPeriodTotal {display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; background:#f0f5fa; color:#31596a; padding:10px 14px; border-radius:10px; }
 .profitExternalAudit dl {display:flex; flex-wrap:wrap; gap:9px 17px; margin:10px 0; }
 .profitExternalAudit dd {margin:3px 0; font-weight:700; }
 .profitExternalAudit p {overflow-wrap:anywhere; white-space:pre-wrap;}

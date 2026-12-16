@@ -235,3 +235,27 @@ body.premiumSolar .smoothFrame .profitWorkspaceTabs.profitTopNav button.active{c
 .profitCycle .receiptProfitFigures dt{font-size:13px}
 .profitCycle .receiptMargins dl>div{padding:6px 0}
 .profitCycle .receiptMargins dl>div:last-child{border-top:0}
+
+.profitSettlementSummary {
+ display:grid;gap:10px;min-width:0;padding:16px;background:#fff;border:1px solid var(--pl-line);
+ border-radius:16px;color:var(--pl-ink);
+}
+.profitSettlementSummary h2 {margin:0;font-size:17px}
+.profitSettlementSummary dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:8px;margin:0}
+.profitSettlementSummary dl>div {display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;min-width:0;padding:8px 12px;border-radius:10px;background:#f3f7f9}
+.profitSettlementSummary dt {font-size:13px;color:var(--pl-muted)}
+.profitSettlementSummary dd {margin:0;min-width:0}
+.profitSettlementSummary dl>[data-field=external] {background:#e8f6f1}
+.profitSettlementSummary dl>[data-field=external] dt {color:#00685c;font-weight:700}
+.profitSettlementSummary p {margin:0;font-size:13px;line-height:1.75;color:var(--pl-muted)}
+.profitSettlementSummary .profitLastReset,.cycleReconcile .profitLastReset {
+ display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;justify-content:space-between;
+ border-inline-start:3px solid #138878;padding-inline-start:10px;color:#145347;
+}
+.profitLastReset .insightMoney {font-size:14px}
+@media(max-width:620px){
+ .profitSettlementSummary{padding:12px}
+ .profitSettlementSummary dl{grid-template-columns:minmax(0,1fr);gap:4px}
+ .personalProfitSummary{grid-template-columns:minmax(0,1fr)}
+}
+.companyProfit .profitUserName small .insightMoney {font-size:13px}

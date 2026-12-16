@@ -1,4 +1,5 @@
 'use client';
+import {subscribeProfitChanges} from './profit-refresh.mjs';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import AppIcon from './app-icons';
 import UserActivityReview from './user-activity-review';
@@ -13,7 +14,7 @@ import {currencyUnit,formatMoney} from './money-format.mjs';
 import {partyInitials} from './compact-party-utils.mjs';
 import {supabase} from './supabase';
 import {operationFields} from './user-activity-operations.mjs';
-import {activityPriceChanges,activityProfitDetails} from './user-activity-pricing.mjs';
+import {activityPriceChanges,activityProfitDetails,recentActivityWithAdjustments} from './user-activity-pricing.mjs';
 import './user-activity.css';
 
 const roleOf=user=>user.userType==='warehouse'?'warehouse':user.userType==='installer'?'installer':'office';
@@ -32,7 +33,9 @@ function isAmount(value){
 function valueText(value,currency){return !isAmount(value)?'غير متاح':currency?formatMoney(value,currency):counts.format(value);}
 
 function useActivity(ownerId,from,to,enabled,revision){
- const key=JSON.stringify([ownerId,from,to,revision]);
+ const [commit,setCommit]=useState(0),[check,setCheck]=useState(0);
+ useEffect(()=>enabled&&ownerId?subscribeProfitChanges(changed=>(changed?setCommit:setCheck)(n=>n+1)):undefined,[enabled,ownerId]);
+ const key=JSON.stringify([ownerId,from,to,revision,commit]);
  const [response,setResponse]=useState(null);
  useEffect(()=>{
   if(!enabled)return;
@@ -49,7 +52,7 @@ function useActivity(ownerId,from,to,enabled,revision){
   }
   void load();
   return ()=>{live=false;controller.abort();};
- },[ownerId,from,to,enabled,revision,key]);
+ },[ownerId,from,to,enabled,revision,key,check]);
  return enabled&&response?.key===key?response:{};
 }
 function Metric({label,value,currency,metric}){
@@ -94,13 +97,13 @@ function FinancialSummary({data,onSection,priceChanges,profits}){
    </button>}
   </section>
   {showCustomers&&<ActivityCustomers data={data}/>}
-  <section className="activityCard"><Heading icon="chart" title="حساب أرباح المستخدم" caption="الفواتير التي يستفيد المستخدم من أرباحها"/>
+  <section className="activityCard"><Heading icon="chart" title="حساب أرباح المستخدم" caption="نتائج الفترة المختارة حسب المستفيد من الربح"/>
    <dl className="activityPair">
     {!usablePerformance(data.performance)&&<Metric label="صافي ربح المستخدم خلال الفترة" value={data.accounting?.period.earned??profit?.earnedIQD} currency="IQD" metric="profit.earnedIQD"/>}
     {profits.channels.map(row=><Metric key={row.kind} label={row.kind==='sale'?'ربح الجملة':'ربح المنظومات المغلقة'} value={row.customer} currency="IQD" metric={'profit.'+row.kind}/>)}
     {profits.cycle&&profits.cycle.kind!=='beginning'&&<Metric label="الأرباح منذ آخر تصفية أو تصفير" value={profits.cycle.earned} currency="IQD" metric="profit.cycle.earned"/>}
-    {data.accounting&&<Metric label="المتبقي للتسوية من الفترة" value={data.accounting.period.available} currency="IQD" metric="accounting.period.available"/>}
-    <Metric label="رصيد الأرباح الحالي لجميع الفترات" value={data.accounting?.remaining??profit?.remainingIQD} currency="IQD" metric="profit.remainingIQD"/>
+    {data.accounting?<Metric label="صافي أثر حركات الفترة" value={data.accounting.period.available} currency="IQD" metric="accounting.period.available"/>:
+     <Metric label="رصيد الأرباح الحالي لجميع الفترات" value={profit?.remainingIQD} currency="IQD" metric="profit.remainingIQD"/>}
    </dl>
    {data.accounting&&<button type="button" className="activityLink" onClick={()=>onSection('profit')}>تفاصيل الربح والتسويات <AppIcon name="chevron" size={15}/></button>}
   </section>
@@ -146,6 +149,7 @@ function ActivityRows({rows}){
  return <ul className="activityRows">{rows.map((row,i)=><li key={[row.kind,row.id,row.at||row.date,i].join(':')}>
   <div><strong>{row.label||kindNames[row.kind]||'حركة مسجّلة'}</strong>
    {(row.party||row.warehouseName)&&<span dir="auto">{[row.party,row.warehouseName].filter(Boolean).join(' · ')}</span>}
+   {isAmount(row.balanceAfter)&&<span>رصيد الأرباح بعد الحركة <bdi dir="ltr">{formatMoney(row.balanceAfter)}</bdi> د.ع</span>}
    <small>{shownDate(row.at||row.date)}{row.archived?' · وصل مؤرشف':''}{row.receiptNo!=null&&<> · وصل <bdi>#{row.receiptNo}</bdi></>}</small></div>
   {isAmount(row.amount)&&['USD','IQD'].includes(row.currency)&&<b><bdi>{formatMoney(row.amount,row.currency)}</bdi> {currencyUnit(row.currency)}</b>}
  </li>)}</ul>;
@@ -275,7 +279,7 @@ function Detail({user,users,onSelect,onBack,a4}){
      {tab==='prices'&&<ActivityPrices rows={priceChanges}/>}
      {tab==='review'&&<UserActivityReview review={data.review}/>}
      {tab==='operations'&&<Operations data={data} role={role}/>}
-     {tab==='recent'&&<section className="activityCard"><Heading title="آخر الحركات المالية" icon="receipt" caption="أحدث 50 حركة ضمن الفترة"/><ActivityRows rows={data.recent}/></section>}
+     {tab==='recent'&&<section className="activityCard"><Heading title="آخر الحركات المالية" icon="receipt" caption="أحدث 50 حركة ضمن الفترة"/><ActivityRows rows={recentActivityWithAdjustments(data.recent,data.accounting?.rows)}/></section>}
     </div>
     <div ref={report} className="activityExport"><UserActivityReport data={data} a4={a4}/></div>
    </>}

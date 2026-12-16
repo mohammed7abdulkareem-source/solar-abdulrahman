@@ -1,9 +1,17 @@
-import {validProfitCycle,invoiceMargins} from './profit-insights.mjs';
+import {validProfitCycle,invoiceMargins,sameProfitAmount} from './profit-insights.mjs';
 import {invoiceCharges} from './company-profit-figures.mjs';
 
 const scopeError=()=>new Error('تعذّر التحقق من حساب الأرباح أو فترة التقرير. أعد التحديث.');
 const amount=value=>typeof value==='number' && Number.isFinite(value);
-const validPeriod=period=>period && ['earned','settled','available','adjustments'].every(key=>amount(period[key]));
+const validExternal=data=>Number.isSafeInteger(data.externalCount)&&data.externalCount>=0&&amount(data.externalSettled)
+ &&(data.externalCount>0||data.externalSettled===0);
+const validReset=reset=>reset==null||reset.after===0&&amount(reset.before)&&Number.isFinite(Date.parse(reset.at));
+function validPeriod(period){
+ if(!period||!['earned','settled','available','adjustments'].every(key=>amount(period[key])))return false;
+ if(!['internalSettled','externalCount','externalSettled'].some(key=>Object.hasOwn(period,key)))return true;
+ return validExternal(period)&&amount(period.internalSettled)
+  &&sameProfitAmount(period.settled,period.internalSettled+period.externalSettled);
+}
 
 function matchesPeriod(data,from,to,type){
  return data && (data.from??'')===from && (!to || data.to===to) && data.type===type;
@@ -12,6 +20,8 @@ function matchesPeriod(data,from,to,type){
 export function verifyProfitBalance(data,{owner,from,to,type,admin}){
  if(!matchesPeriod(data,from,to,type) || data.ownerId!==owner || data.currency!=='IQD'
    || !amount(data.remaining) || !validPeriod(data.period) || !Array.isArray(data.rows)
+   || !validReset(data.lastExternalReset) || (owner==='all'&&data.lastExternalReset!=null)
+   || (data.userSettlements!=null&&(!admin||owner!=='all'||type!=='all'||!validExternal(data.userSettlements)||!amount(data.userSettlements.remaining)))
    || data.rows.some(row=>!row?.ownerId || (owner!=='all' && row.ownerId!==owner))
    || (owner!=='all'&&!from&&!to&&type==='all'&&!validProfitCycle(data.cycle,data.period,data.rows))
    || (!admin && (owner==='all' || data.comparison || data.rows.some(row=>row.companyReceiptProfit!=null||row.beneficiaryProfit!=null||row.personalMaterialCost!=null))))throw scopeError();
@@ -24,7 +34,7 @@ export function verifyProfitUsers(data,{from,to,type}){
  for(const user of data.users){
   if(!user?.id || ids.has(user.id) || typeof user.name!=='string' || typeof user.active!=='boolean'
     || (!from&&!to&&type==='all'&&!validProfitCycle(user.cycle,user.period))
-    || !validPeriod(user.period) || !amount(user.comparison?.personalEarned) || !amount(user.comparison?.companyEarned)
+    || !validPeriod(user.period) || !validReset(user.lastExternalReset) || !amount(user.comparison?.personalEarned) || !amount(user.comparison?.companyEarned)
     || !['remaining','invoiceCount','employeeShare','supplierShare','legacyRetained','approvedAmount','approvedCount'].every(key=>amount(user[key])))throw scopeError();
   ids.add(user.id);
  }

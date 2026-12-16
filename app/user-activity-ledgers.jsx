@@ -7,7 +7,8 @@ import {currencyUnit,formatMoney} from './money-format.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 import {dateKey} from './supplier-utils.mjs';
 import ProfitMovement from './profit-movement';
-import {invoiceMargins} from './profit-insights.mjs';
+import {invoiceMargins,isExternalReset,resetLedgerNote} from './profit-insights.mjs';
+import {LatestExternalReset} from './user-activity-performance';
 import {activityInvoiceMargin,pricingBasisNote,pricingTypes,assignmentNote} from './user-activity-pricing.mjs';
 import './profit-settlements.css';
 
@@ -31,7 +32,7 @@ function Figures({items,currency}){
 
 function identity(row){
  if(row.receiptRestricted)return ['أثر حسابي',dateKey(row.date)];
- return [row.label,row.party,row.name,row.code,row.category,row.brand,row.beneficiaryName,row.receiptNo,row.date&&dateKey(row.date),sourceNames[row.kind]||cashKind(row.kind)];
+ return [row.label,row.party,row.name,row.code,row.category,row.brand,row.beneficiaryName,row.receiptNo,row.date&&dateKey(row.date),sourceNames[row.kind]||cashKind(row.kind),isExternalReset(row)?'تصفير الرصيد':''];
 }
 
 function Ledger({title,rows,filters=[],initialFilter='',hint,placeholder="الاسم، الوصل أو التاريخ",empty="لا توجد حركات خلال الفترة المختارة.",children}){
@@ -161,8 +162,8 @@ function ProfitBreakdown({profits}){
   {cycle&&cycle.kind!=='beginning'&&<section className="activityCard">
    <h3>{cycle.caption}</h3>
    <Figures items={[['ربح الحركات اللاحقة',cycle.earned],['الرصيد المرحّل',cycle.carried],
-    ['أثر التعديلات والتوزيعات',cycle.adjustments],['المتاح للتسوية',cycle.available]]}/>
-   <p>يُحسب الرصيد المتاح من المبالغ غير المسوّاة، ويشمل أي تصحيحات لقيود سابقة.</p>
+    ['أثر التعديلات والتوزيعات',cycle.adjustments],['صافي أثر الحركات',cycle.available]]}/>
+   <p>يشمل صافي الحركات أي تصحيحات لقيود سابقة. يُعتمد رصيد الأرباح الحالي لجميع الفترات عند التسوية.</p>
   </section>}
  </>;
 }
@@ -170,17 +171,27 @@ function ProfitBreakdown({profits}){
 export function ActivityProfit({data,a4,profits}){
  const account=data.accounting;
  if(!account)return <p className="activityFeedback">تفاصيل حساب الأرباح غير متاحة.</p>;
+ const {period,lastExternalReset}=account;
  const filters=[['invoices','أرباح الفواتير',r=>['sale','system'].includes(r.kind)],
   ['sale','أرباح الجملة',r=>r.kind==='sale'],['system','أرباح المنظومات',r=>r.kind==='system'],
+  ['resets','التسويات الخارجية',isExternalReset],
+  ['adjustments','تعديلات الرصيد الأخرى',r=>r.kind==='external_adjustment'&&!isExternalReset(r)],
   ['other','حركات أخرى',r=>!['sale','system'].includes(r.kind)],
-  ['negative','أثر سالب',r=>r.value<0],['unsettled','غير مسوّى',r=>r.available!==0]];
+  ['negative','أثر سالب',r=>r.value<0]];
+ if(!lastExternalReset)filters.push(['unsettled','غير مسوّى',r=>r.available!==0]);
  return <div className="activityBreakdown">
   <section className="activityCard">
    <h3>أرباح المستخدم خلال الفترة</h3>
-   <Figures items={[['نتيجة الحركات بالكلفة الفعلية',account.comparison?.companyEarned],['صافي ربح المستخدم',account.period.earned],
-    ['المبلغ المسوّى',account.period.settled],['المتبقي للتسوية',account.period.available],
-    ['أثر التسويات الخارجية',account.period.adjustments],['الرصيد الحالي لجميع الفترات',account.remaining]]}/>
-   <p>يشمل الصافي أرباح الفواتير المنسوبة إلى المستخدم والأرباح الخارجية وفروق الصرف، بعد خصم المصاريف. تُعرض التسويات الخارجية منفصلة.</p>
+   <Figures items={[['نتيجة الحركات بالكلفة الفعلية',account.comparison?.companyEarned],['ربح المستخدم قبل التسويات',period.earned],
+    ['إجمالي المسوّى',period.settled],['صافي أثر حركات الفترة',period.available],
+    ['تعديلات الرصيد الأخرى',period.adjustments],['رصيد الأرباح الحالي لجميع الفترات',account.remaining]]}/>
+   {period.externalCount>0&&<div className="activitySettlementSplit">
+    <h4>تفصيل التسويات خلال الفترة</h4>
+    <Figures items={[['المسوّى داخل البرنامج',period.internalSettled],['المسوّى خارجيًا',period.externalSettled]]}/>
+    <p>عدد التسويات الخارجية خلال الفترة <bdi>{formatMoney(period.externalCount)}</bdi></p>
+   </div>}
+   <LatestExternalReset reset={lastExternalReset}/>
+   <p>يشمل الربح أرباح الفواتير المنسوبة إلى المستخدم والأرباح الخارجية وفروق الصرف بعد خصم المصاريف. يشمل الرصيد الحالي جميع الفترات حتى آخر تحديث.</p>
   </section>
   <ProfitBreakdown profits={profits}/>
   <details className="activityCard activitySettlements"><summary>التسويات المعتمدة خلال الفترة <span>({data.settlements?.length??0})</span></summary>
@@ -190,9 +201,9 @@ export function ActivityProfit({data,a4,profits}){
     <Figures items={[['أرباح التسوية',row.profit],['حصة المستخدم',row.share],['حصة المورد',row.supplierShare],['المتبقي للشركة',row.legacyRetained]]}/>
    </section>):<p>لا توجد تسويات معتمدة في الفترة.</p>}
   </details>
-  <Ledger rows={account.rows} title="حركات الربح" hint="المبلغ البارز هو المتبقي من الحركة. افتح الحركة لمراجعة طريقة احتسابها." filters={filters}>{row=>
-   <ProfitMovement row={row} ownerId={data.user.id} a4={a4} amountMode="open" margins={account.comparison?invoiceMargins(account,row):null}
-    meta={(saleTypes[row.kind]?saleTypes[row.kind]+' · ':'')+'أثر الحركة '+formatMoney(row.value)+' د.ع · المسوّى '+formatMoney(row.settled)+' د.ع'}/>
+  <Ledger rows={account.rows} title="حركات الربح" hint={lastExternalReset?resetLedgerNote:'المبلغ البارز هو المتبقي من الحركة. افتح الحركة لمراجعة طريقة احتسابها.'} filters={filters}>{row=>
+   <ProfitMovement row={row} ownerId={data.user.id} a4={a4} amountMode={lastExternalReset?'earned':'open'} lastExternalReset={lastExternalReset} margins={account.comparison?invoiceMargins(account,row):null}
+    meta={(saleTypes[row.kind]?saleTypes[row.kind]+' · ':'')+(lastExternalReset?'':'أثر الحركة '+formatMoney(row.value)+' د.ع · ')+'المسوّى داخل البرنامج '+formatMoney(row.settled)+' د.ع'}/>
   }</Ledger>
  </div>;
 }

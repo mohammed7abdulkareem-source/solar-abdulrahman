@@ -114,7 +114,8 @@ begin
  perform pg_temp.reject_call('external_adjust',gen_random_uuid(),body||'{"targetBalance":null}');
  perform pg_temp.reject_call('external_adjust',gen_random_uuid(),body||jsonb_build_object('note',repeat('ع',2001)));
  assert pg_temp.financial_records()=before_records,'A personal adjustment wrote into financial records, cash, or ordinary settlements';
- assert public.solar_profit_workspace('balance',null,'{"ownerId":"all"}')=before_company,'Personal adjustment affected company reporting';
+ -- The separate userSettlements summary changes, company earnings and cash stay intact.
+ assert public.solar_profit_workspace('balance',null,'{"ownerId":"all"}')-'userSettlements'=before_company-'userSettlements','Personal adjustment affected company reporting';
  assert public.solar_profit_workspace('balance',null,jsonb_build_object('ownerId',other_id))=other_before,'Other account changed';
  assert public.solar_capital_snapshot()=before_capital,'Personal adjustment affected company capital';
  assert not has_table_privilege('authenticated','solar_private.profit_balance_adjustments','INSERT, UPDATE, DELETE');

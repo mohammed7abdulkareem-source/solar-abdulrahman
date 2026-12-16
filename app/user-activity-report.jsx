@@ -4,7 +4,9 @@ import ReportActions from './report-actions';
 import {userActivityDocument} from './user-activity-document.mjs';
 
 export default function UserActivityReport({data,a4}){
- const scope=JSON.stringify([data?.user?.id,data?.user?.userType,data?.from,data?.to,data?.asOf]);
+ // Keep the chosen export mode on background refresh. New data regenerates
+ // the HTML below, and ReportActions only uses a PDF matching that HTML.
+ const scope=JSON.stringify([data?.user?.id,data?.user?.userType,data?.from,data?.to]);
  return <ActivityExport key={scope} data={data} a4={a4}/>;
 }
 

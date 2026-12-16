@@ -53,8 +53,12 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003431',true);
 do $$declare c jsonb;begin c:=public.solar_profit_workspace('overview');if(c->>'available')::numeric<>-50000 then raise exception 'post-settlement correction lost';end if;end $$;
 reset role;
+-- RESET ROLE keeps the seller's JWT. Clear it for fixture maintenance, then
+-- resume the seller's session to read the effect of the missing source.
+select set_config('request.jwt.claim.sub','',true);
 delete from transactions where id=-343001;
 set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003431',true);
 do $$declare c jsonb;begin c:=public.solar_profit_workspace('overview');if(c->>'available')::numeric<>-300000 then raise exception 'deleted settled profit lost';end if;end $$;
 reset role;
 -- Pending request cannot be paid after its source changes.

@@ -4,7 +4,7 @@ import {ChannelMargins} from './profit-split';
 import AppIcon from './app-icons';
 import {useProfitReportBalance} from './profit-report-data';
 import {ProfitPeriodFilters,profitDateRange} from './profit-report-controls';
-import ProfitCycle,{CycleMode} from './profit-cycle';
+import ProfitCycle,{CycleMode,PeriodSettlements} from './profit-cycle';
 import ProfitTrend from './profit-trend';
 import ProfitMovement from './profit-movement';
 import ReportActions from './report-actions';
@@ -21,16 +21,16 @@ function PersonalReportDetails({balance,ownerName,type,a4,onTransferInvoice}) {
  const [expanded,setExpanded]=useState(false);
  const [limit,setLimit]=useState(25);
  const [exportOpen,setExportOpen]=useState(false);
- const {rows,period,remaining,from,to,ownerId}=balance;
+ const {rows,period,remaining,from,to,ownerId,lastExternalReset}=balance;
  const exportHtml=exportOpen?a4('كشف أرباح '+ownerName,profitStatementDocument({
-  ownerName,rows,period,retainedProfit:remaining,available:period.available,saleType:type
- },from,to),money(period.earned)+' د.ع · ربح الفترة'):'';
+  ownerName,rows,period,retainedProfit:remaining,available:period.available,saleType:type,lastExternalReset
+ },from,to),money(remaining)+' د.ع · الرصيد الحالي'):'';
  return <>
   <details className="personalProfitLedger" open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)}>
    <summary><span>حركات أرباح الفترة</span><small>{rows.length} حركة</small></summary>
    {expanded&&<div className="personalProfitEntries">
     {rows.length?rows.slice(-limit).reverse().map(row=><div key={row.key}>
-     <ProfitMovement amountMode="earned" row={row} ownerId={ownerId} a4={a4} meta={'أثر الحركة '+money(row.value)+' د.ع · غير المسوّى '+money(row.available)+' د.ع'}/>
+     <ProfitMovement amountMode="earned" row={row} ownerId={ownerId} a4={a4} lastExternalReset={lastExternalReset}/>
      {row.kind==='system'&&!row.receiptRestricted&&!row.deleted&&Number(row.settled)===0&&onTransferInvoice&&<button type="button" className="personalHandoffLink" onClick={()=>onTransferInvoice(row.key.startsWith('tx:')?row.key.slice(3):row.key)}><AppIcon name="exchange" size={15}/>تحويل ربح هذه المنظومة</button>}
     </div>)
      :<p>لا توجد حركات أرباح ضمن الفترة.</p>}
@@ -70,15 +70,10 @@ export default function PersonalProfitReport({profile,tx,a4,onTransferInvoice}) 
    :loading?<p className="personalProfitStatus" role="status">جاري تحميل أرباحك…</p>
    :balance&&cycle?<ProfitCycle balance={balance} ownerName={ownerName} a4={a4} onTransferInvoice={onTransferInvoice}/>:balance&&<>
     <div className="personalProfitSummary">
-     <article><h2>ربحي المعتمد للفترة</h2><Amount value={balance.period.earned} id="personal-period-earned"/><p>ربح حركات الفترة قبل التسوية</p></article>
      <article><h2>رصيدي الحالي</h2><Amount value={balance.remaining} id="personal-current-balance"/><p>جميع الفترات بعد التوزيعات والتسويات</p></article>
+     <article><h2>ربحي المعتمد للفترة</h2><Amount value={balance.period.earned} id="personal-period-earned"/><p>ربح حركات الفترة قبل التسوية</p></article>
     </div>
-    <section className="personalProfitSettlement" aria-label="تسوية حركات الفترة"><h2>تسوية حركات الفترة</h2>
-     <dl><div><dt>المسوّى من الحركات</dt><dd><Amount value={balance.period.settled} id="personal-period-settled"/></dd></div>
-      <div><dt>المتبقي للتسوية</dt><dd><Amount value={balance.period.available} id="personal-period-available"/></dd></div>
-      {balance.period.adjustments!==0&&<div><dt>أثر التسويات الخارجية على الرصيد</dt><dd><Amount value={balance.period.adjustments}/></dd></div>}
-     </dl>
-    </section>
+    <PeriodSettlements balance={balance}/>
     <ChannelMargins balance={balance}/>
     <ProfitTrend rows={balance.rows} from={balance.from} to={balance.to}/>
     <PersonalReportDetails key={[profile.id,balance.from,balance.to,type].join('/')} balance={balance} ownerName={ownerName} type={type} a4={a4} onTransferInvoice={onTransferInvoice}/>

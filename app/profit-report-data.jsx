@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
+import {subscribeProfitChanges} from './profit-refresh.mjs';
 import {supabase} from './supabase';
 import {canOpenPage,isAdministrator} from './access-utils.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
@@ -11,7 +12,9 @@ function useProfitRead(scope,{profile,owner='all',from='',to='',type='all',tx,re
  const admin=isAdministrator(profile);
  const allowed=!!profile?.id && canOpenPage(profile,'profit') && (admin || (scope==='balance' && owner===profile.id));
  const active=enabled && allowed;
- const key=JSON.stringify([salesAuthorizationKey(profile),scope,owner,from,to,type]);
+ const [commit,setCommit]=useState(0),[check,setCheck]=useState(0);
+ useEffect(()=>active?subscribeProfitChanges(changed=>(changed?setCommit:setCheck)(n=>n+1)):undefined,[active]);
+ const key=JSON.stringify([salesAuthorizationKey(profile),scope,owner,from,to,type,commit]);
  useEffect(()=>{
   if(!active){
    setResult(null);
@@ -33,7 +36,7 @@ function useProfitRead(scope,{profile,owner='all',from='',to='',type='all',tx,re
   }
   void read();
   return ()=>controller.abort();
- },[active,key,scope,admin,owner,from,to,type,tx,refresh]);
+ },[active,key,scope,admin,owner,from,to,type,tx,refresh,check]);
  const current=active && result?.key===key && result.tx===tx && result.refresh===refresh?result:null;
  return {data:current?.data,loading:active&&!current,error:current?.error||(enabled&&!allowed?'لا تملك صلاحية عرض هذا التقرير.':'')};
 }

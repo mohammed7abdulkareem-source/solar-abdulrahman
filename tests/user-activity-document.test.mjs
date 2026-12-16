@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {userActivityDocument} from '../app/user-activity-document.mjs';
+import {recentActivityWithAdjustments} from '../app/user-activity-pricing.mjs';
 import {a4} from '../app/document-template.mjs';
 
 const sample={
@@ -173,4 +174,58 @@ test('only a reconciled full ledger shows the latest settlement cycle in the act
  const data={...office,accounting:account};
  assert.match(userActivityDocument(data).body,/آخر تصفية معتمدة.*>310<.*>-90<.*>-8<.*>212</);
  assert.doesNotMatch(userActivityDocument({...data,accounting:{...account,cycle:{...account.cycle,earned:311}}}).body,/آخر تصفية معتمدة/);
+});
+
+const resetAt='2026-10-31T22:20:17Z';
+const resetRow={key:'adjustment:2',kind:'external_adjustment',date:resetAt,value:-212,available:-212,settled:0,
+ adjustment:{before:212,after:0,delta:-212,actorName:'مدير <الحساب>'}};
+const adjusted={key:'adjustment:1',kind:'external_adjustment',date:at,value:-8,available:-8,settled:0,
+ adjustment:{before:220,after:212,delta:-8}};
+const resetAccount={
+ ...office.accounting,remaining:0,lastExternalReset:{at:resetAt,before:212,after:0},
+ period:{earned:1220,internalSettled:1000,externalSettled:212,externalCount:1,settled:1212,adjustments:-8,available:0},
+ rows:[office.accounting.rows[0],office.accounting.rows[2],adjusted,resetRow]
+};
+
+test('activity reports keep earnings and approved shares while showing a zero balance after a reset',()=>{
+ for(const detailed of [false,true]){
+  const {body}=userActivityDocument({...office,accounting:resetAccount},{detailed});
+  assert.match(body,/ربح الفترة قبل التسويات.*>1,220<.*إجمالي المسوّى خلال الفترة.*>1,212<.*رصيد الأرباح الحالي · جميع الفترات.*>0</);
+  assert.match(body,/حصة المستخدم المعتمدة بالتسويات.*>103</);
+  assert.match(body,/المسوّى داخل البرنامج.*>1,000<.*المسوّى خارجيًا.*>212<.*إجمالي المسوّى.*>1,212<.*تعديلات الرصيد الأخرى.*>-8</);
+  assert.match(body,/آخر تسوية خارجية · 01\/11\/2026 01:20.*قبل التصفير.*>212<.*بعد التصفير.*>0</);
+  assert.doesNotMatch(body,/غير المسوّى|592\.2|>310<|<الحساب>/);
+  if(detailed){
+   assert.match(body,/تعديل رصيد الأرباح.*>220<.*>212<.*>-8</);
+   assert.match(body,/تسوية خارجية بتصفير الرصيد.*>212<.*>0<.*مدير &lt;الحساب&gt;.*>-212<.*>212</);
+  }else assert.doesNotMatch(body,/مدير &lt;الحساب&gt;/);
+ }
+});
+
+test('a period before the latest reset retains its historic net, independently of the current balance',()=>{
+ const account={...office.accounting,remaining:17.2,lastExternalReset:{at:'2026-12-04T09:10:00Z',before:2117,after:0},
+  period:{...office.accounting.period,internalSettled:1000,externalSettled:0,externalCount:0}};
+ const {body}=userActivityDocument({...office,accounting:account},{detailed:true});
+ assert.match(body,/صافي أثر حركات الفترة.*>212<.*رصيد أرباح المستخدم الآن.*>17\.2<.*آخر تسوية خارجية · 04\/12\/2026 12:10/);
+ assert.doesNotMatch(body,/غير المسوّى|>310<|تسوية خارجية بتصفير الرصيد/);
+});
+
+test('negative balances retain their sign when settled externally',()=>{
+ const account={...resetAccount,period:{...resetAccount.period,earned:-15,internalSettled:0,externalSettled:-15,settled:-15,adjustments:0},
+  lastExternalReset:{...resetAccount.lastExternalReset,before:-15},
+  rows:[{...resetRow,value:15,adjustment:{before:-15,after:0,delta:15}}]};
+ const {body}=userActivityDocument({...office,accounting:account},{detailed:true});
+ assert.match(body,/المسوّى خارجيًا.*>-15<.*إجمالي المسوّى.*>-15<.*رصيد أرباح المستخدم الآن.*>0</);
+ assert.match(body,/تسوية خارجية بتصفير الرصيد.*>15<.*>-15</);
+});
+
+test('recent activity merges only visible period adjustments and keeps the newest fifty entries',()=>{
+ const history=Array.from({length:50},(_,id)=>({id,date:'2026-10-30T09:00:00Z',kind:'sale'}));
+ const rows=[...resetAccount.rows,{...resetRow,key:'hidden',receiptRestricted:true}];
+ const result=recentActivityWithAdjustments(history,rows);
+ assert.equal(result.length,50);
+ assert.deepEqual(result.slice(0,3).map(row=>row.id),['adjustment:2','adjustment:1',0]);
+ assert.deepEqual(result.slice(0,2).map(row=>[row.amount,row.balanceAfter]),[[212,0],[-8,212]]);
+ assert.equal(history[0].id,0);
+ assert.equal(recentActivityWithAdjustments(history,[]),history);
 });

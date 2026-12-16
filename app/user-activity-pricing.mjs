@@ -1,4 +1,4 @@
-import {cycleCaption,profitChannels,validProfitCycle} from './profit-insights.mjs';
+import {cycleCaption,isExternalReset,profitChannels,validProfitCycle} from './profit-insights.mjs';
 
 export const pricingTypes={wholesale:'سعر الجملة',system:'سعر المفرد للمنظومات'};
 export {priceBasisNote as pricingBasisNote} from './profit-insights.mjs';
@@ -42,4 +42,19 @@ export function activityProfitDetails(account){
  const cycle=account.cycle&&validProfitCycle(account.cycle,account.period,account.rows)
   ?{...account.cycle,caption:cycleCaption(account.cycle)}:null;
  return {channels,cycle};
+}
+
+// The cash/activity feed does not include profit-only ledger entries.
+// Use the period-filtered rows, never the all-time reset for this list.
+export function recentActivityWithAdjustments(recent,rows){
+ if(!Array.isArray(recent)||!Array.isArray(rows))return recent;
+ const adjustments=rows.filter(row=>row.kind==='external_adjustment'&&!row.receiptRestricted&&row.adjustment);
+ if(!adjustments.length)return recent;
+ const entries=adjustments.map(row=>({
+  id:row.key,date:row.date,kind:row.kind,currency:'IQD',
+  label:isExternalReset(row)?'تسوية خارجية بتصفير الرصيد':'تعديل رصيد الأرباح',
+  amount:isExternalReset(row)?row.adjustment.before:row.adjustment.delta,
+  balanceAfter:row.adjustment.after
+ }));
+ return entries.concat(recent).sort((a,b)=>Date.parse(b.date||b.at)-Date.parse(a.date||a.at)).slice(0,50);
 }

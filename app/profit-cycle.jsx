@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import AppIcon from './app-icons';
 import ProfitMovement from './profit-movement';
-import {cycleCaption,priceBasisNote,profitCycleLines,invoiceMargins} from './profit-insights.mjs';
+import {cycleCaption,priceBasisNote,profitCycleLines,invoiceMargins,externalResetCaption,periodSettlementLines,companySettlementNote,resetLedgerNote} from './profit-insights.mjs';
 import {profitCycleDocument} from './profit-cycle-document.mjs';
 import {money} from './supplier-utils.mjs';
 import {previewPdf} from './pdf-preview.mjs';
@@ -29,13 +29,33 @@ export function InsightMoney({value,id}){
  return <strong className={'insightMoney'+(value<0?' insightLoss':'')} data-testid={id}><bdi dir="ltr">{money(value)}</bdi> <small>د.ع</small></strong>;
 }
 
+export function PeriodSettlements({balance}){
+ const {period,lastExternalReset:reset,userSettlements:users}=balance;
+ const company=balance.ownerId==='all';
+ if(company&&(!users||balance.type!=='all'))return null;
+ const lines=company?[
+  ['المسوّى خارجيًا خلال الفترة',users.externalSettled,'external'],
+  ['مجموع أرصدة المستخدمين الحالية',users.remaining,'current']
+ ]:periodSettlementLines(period);
+ const heading=company?'تسويات المستخدمين وأرصدتهم':'تسوية حركات الفترة';
+ return <section aria-label={heading} className="profitSettlementSummary">
+  <h2>{heading}</h2>
+  <dl>{lines.map(([label,value,key])=><div key={key} data-field={key}>
+   <dt>{label}</dt><dd><InsightMoney value={value} id={(company?'users':'personal')+'-period-'+key}/></dd>
+  </div>)}</dl>
+  {!company&&reset&&<p className="profitLastReset"><b>{externalResetCaption(reset)} بتوقيت بغداد</b>
+   <span>تصفير الرصيد من <InsightMoney value={reset.before}/> إلى صفر</span></p>}
+  <p>{company?<>عدد التسويات الخارجية خلال الفترة <bdi>{users.externalCount}</bdi>. {companySettlementNote}</>:reset?resetLedgerNote:'يشمل الرصيد الحالي جميع الفترات وأنواع المبيعات.'}</p>
+ </section>;
+}
+
 function MovementGroup({title,rows,balance,a4,onTransferInvoice,expanded=false}){
  const [open,setOpen]=useState(expanded),[limit,setLimit]=useState(20);
  return <details className="cycleMovements" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
   <summary>{title}<small>{rows.length} حركة</small><AppIcon name="chevron" size={18}/></summary>
   {open&&<div className="cycleRows">{rows.length?rows.slice(-limit).reverse().map(row=>
    <div key={row.key}>
-    <ProfitMovement amountMode="open" row={row} ownerId={balance.ownerId} margins={balance.comparison?invoiceMargins(balance,row):null} a4={a4} meta={row.kind==='system'?'منظومة مغلقة':row.kind==='sale'?'جملة':undefined}/>
+    <ProfitMovement amountMode="open" row={row} ownerId={balance.ownerId} lastExternalReset={balance.lastExternalReset} margins={balance.comparison?invoiceMargins(balance,row):null} a4={a4} meta={row.kind==='system'?'منظومة مغلقة':row.kind==='sale'?'جملة':undefined}/>
     {onTransferInvoice&&row.kind==='system'&&!row.receiptRestricted&&!row.deleted&&row.settled===0&&
      <button type="button" className="personalHandoffLink" onClick={()=>onTransferInvoice(row.key.replace(/^tx:/,''))}><AppIcon name="exchange" size={15}/>تحويل ربح هذه المنظومة</button>}
    </div>):<p>لا توجد حركات ربح جديدة.</p>}
@@ -45,7 +65,7 @@ function MovementGroup({title,rows,balance,a4,onTransferInvoice,expanded=false})
 }
 
 export default function ProfitCycle({balance,ownerName,a4,onTransferInvoice}){
- const {cycle,rows}=balance;
+ const {cycle,rows,lastExternalReset:reset}=balance;
  const previous=rows.filter(row=>row.cycleBucket==='carried'&&row.available!==0);
  const current=rows.filter(row=>row.cycleBucket!=='carried');
  const lines=profitCycleLines(current);
@@ -62,7 +82,8 @@ export default function ProfitCycle({balance,ownerName,a4,onTransferInvoice}){
    <div className="cycleReconcile">
     {changed&&<dl>{[['المرحّل من الحركات السابقة',cycle.carried],['التعديلات والتوزيعات',cycle.adjustments]].filter(([,value])=>value!==0).map(([label,value])=>
      <div key={label}><dt>{label}</dt><dd><InsightMoney value={value}/></dd></div>)}</dl>}
-    <div className="cycleFinal"><span>المتبقي للتصفية</span><InsightMoney id="cycle-available" value={cycle.available}/></div>
+    <div className="cycleFinal"><span>الرصيد الحالي بعد التسويات</span><InsightMoney id="cycle-available" value={balance.remaining}/></div>
+    {reset&&<p className="profitLastReset"><b>{externalResetCaption(reset)}</b><span>الرصيد المسوّى <InsightMoney value={reset.before}/> · الرصيد بعد التسوية صفر</span></p>}
     <p>{changed?'يشمل أي فروقات على وصولات سابقة وتعديلات الرصيد.':'لا توجد فروقات مرحّلة أو تعديلات على الربح.'}</p>
    </div>
    <PrintStatement title={heading} makeHtml={()=>a4(heading,profitCycleDocument({balance,ownerName}), '')}/>
@@ -72,6 +93,6 @@ export default function ProfitCycle({balance,ownerName,a4,onTransferInvoice}){
    <dl>{lines.map(([label,value])=><div key={label}><dt>{label}</dt><dd><InsightMoney value={value}/></dd></div>)}</dl>
   </section>
   <MovementGroup title="حركات الكشف" rows={current} balance={balance} a4={a4} onTransferInvoice={onTransferInvoice} expanded/>
-  {previous.length>0&&<MovementGroup title="تفاصيل المرحّل" rows={previous} balance={balance} a4={a4} onTransferInvoice={onTransferInvoice}/>}
+  {previous.length>0&&(!reset||cycle.carried!==0)&&<MovementGroup title="تفاصيل المرحّل" rows={previous} balance={balance} a4={a4} onTransferInvoice={onTransferInvoice}/>}
  </section>;
 }

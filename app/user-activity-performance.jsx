@@ -1,6 +1,7 @@
 'use client';
 import {useId,useState} from 'react';
 import {formatMoney} from './money-format.mjs';
+import {externalResetCaption,periodSettlementLines} from './profit-insights.mjs';
 
 const seriesChoices=[['salesIQD','المبيعات'],['companyProfitIQD','ربح الشركة']];
 const grouping={day:'يومي',month:'شهري',year:'سنوي'};
@@ -24,6 +25,30 @@ function DataValue({value,metric,unit='',unavailable='غير متاح',activityM
  return <span data-performance-metric={metric} data-activity-metric={activityMetric} className={isNumber(value)&&Number(value)<0?'performanceNegative':undefined}>
   {isNumber(value)?<><bdi dir="ltr">{formatMoney(value)}</bdi>{unit&&<small> {unit}</small>}</>:unavailable}
  </span>;
+}
+export function LatestExternalReset({reset}){
+ const caption=externalResetCaption(reset);
+ if(!caption)return null;
+ return <div className="activityLastSettlement">
+  <time dateTime={reset.at}>{caption}</time>
+  <span>قبل التصفير <DataValue value={reset.before} metric="resetBeforeIQD" unit="د.ع"/></span>
+  <span>بعد التصفير <DataValue value={reset.after} metric="resetAfterIQD" unit="د.ع"/></span>
+ </div>;
+}
+const balanceMetrics={internal:'internalSettledIQD',external:'externalSettledIQD',settled:'settledIQD',adjustments:'adjustmentsIQD'};
+function CurrentProfit({account}){
+ const lines=periodSettlementLines(account.period).filter(([,,key])=>key!=='available');
+ return <section className="activityProfitBalance" aria-label="رصيد الأرباح والتسويات">
+  <div className="activityCurrentProfit">
+   <h3>رصيد الأرباح الحالي <small>· جميع الفترات</small></h3>
+   <strong><DataValue value={account.remaining} metric="remainingIQD" activityMetric="profit.remainingIQD" unit="د.ع"/></strong>
+  </div>
+  <LatestExternalReset reset={account.lastExternalReset}/>
+  <dl>{lines.map(([label,value,key])=><div key={key}>
+   <dt>{label}{key==='settled'?' خلال الفترة':''}</dt>
+   <dd><DataValue value={value} metric={balanceMetrics[key]} unit="د.ع"/></dd>
+  </div>)}</dl>
+ </section>;
 }
 function PeriodTable({rows}){
  return <details className="activitySeriesTable"><summary>جدول الفترات</summary>
@@ -78,18 +103,20 @@ function Chart({performance}){
 export {usablePerformance};
 export default function ActivityPerformance({data}){
  const p=data.performance;
- if(!usablePerformance(p))return <p className="activityFeedback" role="status">تفاصيل أداء المبيعات غير متاحة لهذه الفترة.</p>;
+ const balance=data.accounting&&<CurrentProfit account={data.accounting}/>;
+ if(!usablePerformance(p))return <>{balance}<p className="activityFeedback" role="status">تفاصيل أداء المبيعات غير متاحة لهذه الفترة.</p></>;
  const average=isNumber(data.sales?.totalIQD)&&isNumber(data.sales?.count)&&Number(data.sales.count)>0?Number(data.sales.totalIQD)/Number(data.sales.count):null;
  return <section className="activityPerformance" aria-label="أداء المبيعات والأرباح">
+  {balance}
   <dl className="activityPerformanceCards">
    <div className="performanceSales"><dt>إجمالي مبيعات المستخدم</dt><dd><DataValue value={data.sales?.totalIQD} metric="salesIQD" activityMetric="sales.totalIQD" unit="د.ع"/></dd>
     <dd className="activityKpiFoot">عدد الفواتير <DataValue value={data.sales?.count} metric="invoiceCount" activityMetric="sales.count"/></dd>
     <dd className="activityKpiFoot">متوسط الفاتورة <DataValue value={average} metric="averageInvoiceIQD" unit="د.ع" unavailable="غير محتسب"/></dd></div>
    <div className="performanceCompany"><dt>ربح الشركة من فواتير المستخدم</dt><dd><DataValue value={p.companyProfitIQD} metric="companyProfitIQD" unit="د.ع"/></dd>
     <dd className="activityKpiFoot">هامش ربح الفواتير المؤهلة <DataValue value={p.marginPercent} metric="marginPercent" unit="%" unavailable="غير محتسب"/></dd></div>
-   <div className="performanceMean"><dt>صافي ربح المستخدم للفترة</dt>
+   <div className="performanceMean"><dt>ربح المستخدم قبل التسويات</dt>
     <dd><DataValue value={data.accounting?.period.earned??data.profit?.earnedIQD} metric="personalEarnedIQD" activityMetric="profit.earnedIQD" unit="د.ع"/></dd>
-    {data.accounting&&<dd className="activityKpiFoot">المسوّى <DataValue value={data.accounting.period.settled} metric="settledIQD" unit="د.ع"/></dd>}
+    <dd className="activityKpiFoot">صافي الأرباح خلال الفترة المختارة</dd>
    </div>
    <div className="performanceShare"><dt>حصة المستخدم المعتمدة بالتسويات</dt><dd><DataValue value={p.approvedShareIQD} metric="approvedShareIQD" unit="د.ع"/></dd>
     <dd className="activityKpiFoot">نسبته من أرباح التسويات <DataValue value={p.approvedSharePercent} metric="approvedSharePercent" unit="%" unavailable="غير محتسبة"/></dd></div>
@@ -100,6 +127,7 @@ export default function ActivityPerformance({data}){
    <p>يُحسب هامش الشركة بقسمة ربح مبيعات المستخدم على قيمة المبيعات التي يُحتسب ربحها، وهي <DataValue value={p.eligibleSalesIQD} metric="eligibleSalesIQD" unit="د.ع"/>. يشمل الأساس قيمة مواد الجملة بعد استبعاد المصاريف المحمّلة على الزبون، وقيمة فواتير المنظومات المغلقة.</p>
    <p>يُحسب ربح الشركة وفق الكلفة الفعلية للفواتير التي أصدرها المستخدم. ويشمل صافي ربح المستخدم الفواتير المنسوبة إلى حساب أرباحه، والأرباح الخارجية وفروق الصرف، بعد خصم المصاريف.</p>
    <p>تظهر المبيعات وأرباحها حسب تاريخ الفاتورة. يُعتمد ربح المنظومة بعد إغلاق ملفها. حصة المستخدم هي مجموع المبالغ المعتمدة له حسب تاريخ اعتماد التسوية.</p>
+   {data.accounting&&<p>يُحتسب تصفير الرصيد تسويةً خارجية في تاريخ تسجيله. يتغيّر الرصيد الحالي وتبقى أرباح الفترة والحصص المعتمدة محفوظة.</p>}
    <p>تُحسب نسبة حصة المستخدم من أرباح التسويات المعتمدة بقسمة حصته على مجموع أرباح تلك التسويات، وهو <DataValue value={p.approvedShareBaseIQD} metric="approvedShareBaseIQD" unit="د.ع"/>. عدد التسويات المعتمدة في الفترة <DataValue value={p.approvedShareCount} metric="approvedShareCount"/>.</p>
   </details>
  </section>;

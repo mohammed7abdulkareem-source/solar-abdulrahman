@@ -15,12 +15,7 @@
 .personalProfitSummary article:first-child p{color:#d2eae6}
 .personalProfitReport .personalLoss{color:#9d3b2e}
 .personalProfitSummary article:first-child .personalLoss{color:#ffd0bd}
-.personalProfitSettlement,.personalProfitLedger,.personalProfitExport{min-width:0;background:#fff;border:1px solid #d3e0de;border-radius:14px;padding:15px 18px}
-.personalProfitSettlement h2{margin:0 0 12px}
-.personalProfitSettlement dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:8px;margin:0}
-.personalProfitSettlement dl>div{min-width:0;padding-inline-start:11px;border-inline-start:2px solid #c8deda}
-.personalProfitSettlement dt{font-size:13px;color:#475f67}
-.personalProfitSettlement dd{margin:4px 0 0;font-size:18px}
+.personalProfitLedger,.personalProfitExport{min-width:0;background:#fff;border:1px solid #d3e0de;border-radius:14px;padding:15px 18px}
 .personalProfitLedger{padding:0}
 .personalProfitLedger>summary{list-style:none;cursor:pointer;padding:13px 16px;font-weight:650;font-size:15px}
 .personalProfitLedger>summary::-webkit-details-marker{display:none}
@@ -36,5 +31,5 @@
  .personalProfitSummary article{padding:12px 10px}
  .personalProfitSummary{gap:7px}
  .personalProfitSummary p{font-size:11px}
- .personalProfitSettlement,.personalProfitExport{padding:12px}
+ .personalProfitExport{padding:12px}
 }

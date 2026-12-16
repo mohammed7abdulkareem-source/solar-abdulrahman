@@ -1,3 +1,4 @@
+import {resetLedgerNote} from './profit-insights.mjs';
 import {formatMaterialUnitPrice} from './system-pricing-utils.mjs';
 import {money,dateKey,escapeHtml as e} from './supplier-utils.mjs';
 
@@ -67,6 +68,10 @@ export function profitMaterialDocument(breakdown,movement,options){
  const margins=receiptMargins(breakdown,movement,options);
  const comparison=margins.length?'<h3 class="reportSectionTitle">تفصيل ربح الفاتورة</h3><div class="reportSummary">'+
   margins.map(([label,value])=>'<div class="reportMetric"><span>'+label+'</span><strong>'+amount(value)+' د.ع</strong></div>').join('')+'</div>':'';
- const summary='<div class="notes">'+receiptProfitFigures(breakdown).map(([,label,value])=>e(label)+': '+money(value)+' د.ع').join('<br>')+'<br>المسوّى سابقًا: '+money(movement.settled)+' د.ع · غير المسوّى: '+money(movement.available)+' د.ع</div>';
+ const settlement=options?.companyBasis||options?.lastExternalReset?
+  (options.companyBasis?'تسوية الحركة ':'المسوّى داخليًا ')+amount(movement.settled)+' د.ع · صافي أثر الحركة '+amount(movement.available)+' د.ع'+
+  (options.companyBasis?'':'<br>'+resetLedgerNote):
+  'المسوّى سابقًا: '+money(movement.settled)+' د.ع · غير المسوّى: '+money(movement.available)+' د.ع';
+ const summary='<div class="notes">'+receiptProfitFigures(breakdown).map(([,label,value])=>e(label)+': '+money(value)+' د.ع').join('<br>')+'<br>'+settlement+'</div>';
  return {title:'تفاصيل أرباح '+(system?'منظومة':'جملة'),body:head+'<p class="notes">'+labels.note+'</p>'+'<h3 class="reportSectionTitle">تفاصيل المواد · '+items.length+' فقرة</h3>'+table+'<h3 class="reportSectionTitle">مطابقة ربح الحركة والتسويات</h3>'+summary+comparison,total:money(breakdown.netProfit)+' د.ع',subtitle:'وصل #'+breakdown.receiptNo};
 }
