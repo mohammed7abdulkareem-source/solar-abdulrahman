@@ -25,7 +25,7 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
  const [saving,setSaving]=useState(false),[warranty,setWarranty]=useState(blankWarranty),[saved,setSaved]=useState(null);
  const [draftItems,setItems]=useState([]),[q,setQ]=useState(''),[party,setParty]=useState(initialParty),[salePrice,setSalePrice]=useState(''),[notes,setNotes]=useState(''),[installerId,setInstallerId]=useState(''),[booking,setBooking]=useState(null),[scheduleEnabled,setScheduleEnabled]=useState(false),[installDate,setInstallDate]=useState(''),[installTime,setInstallTime]=useState(''),[address,setAddress]=useState('');
  const catalogVersion=useMemo(()=>JSON.stringify(catalogProducts||[]),[catalogProducts]);
- const inventory=useWarehouseInventory({versionKey:catalogVersion}),products=inventory.products;
+ const inventory=useWarehouseInventory({invoiceKind:'system',versionKey:catalogVersion}),products=inventory.products;
  const valuedItems=currentSaleItems(draftItems,products,[],usesPersonalSalePrices(contact));
  const materialPrices=useSystemMaterialPrices(valuedItems,null,salesAuthorizationKey(contact));
  const items=materialPrices.items.map(item=>newSaleItemWithApprovedPrice(item,item.materialPrice));

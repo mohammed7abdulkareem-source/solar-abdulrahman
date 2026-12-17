@@ -23,7 +23,7 @@ export default function SystemInvoiceEditor({profile,original,customers,staff,pr
  const [installationAmount,setInstallationAmount]=useState(String(original.installationExpenses||0)),[scheduleEnabled,setScheduleEnabled]=useState(!!original.installDate&&!!original.installTime);
  const [draftItems,setItems]=useState(original.items),[query,setQuery]=useState(''),[party,setParty]=useState(original.currentCustomerName||customers.find(c=>String(c.id)===String(original.partyId))?.name||original.party),[partyId,setPartyId]=useState(original.partyId??null),[installerId,setInstallerId]=useState(original.installerId||''),[address,setAddress]=useState(original.customerAddress),[date,setDate]=useState(original.installDate||''),[time,setTime]=useState((original.installTime||'').slice(0,5)),[total,setTotal]=useState(String(original.total)),[notes,setNotes]=useState(original.notes||''),[warranty,setWarranty]=useState(original.warranty),[booking,setBooking]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const catalogVersion=useMemo(()=>JSON.stringify(catalogProducts||[]),[catalogProducts]);
- const inventory=useWarehouseInventory({versionKey:catalogVersion,initialWarehouseId:original.warehouseId});
+ const inventory=useWarehouseInventory({invoiceKind:'system',versionKey:catalogVersion,initialWarehouseId:original.warehouseId});
  const personalPrices=usesPersonalSalePrices(profile);
  const valuedItems=currentSaleItems(draftItems,inventory.products,original.items,personalPrices,true);
  const sourceInvoice=systemEconomicsChanged(original,valuedItems,total)?null:original.id;

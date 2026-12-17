@@ -7,7 +7,7 @@ const stamp=Date.now();
 const brand='QAModel'+stamp;
 const pageTerm='QAShelf'+stamp;
 const items=[
- {id:stamp,name:'16 KW / HYBRID',code:'QH-'+stamp,cost:876543.21,sale:1135789,a:12,b:31},
+ {id:stamp,name:'16 KW / HYBRID',code:'QH-'+stamp,cost:876543.21,sale:1135789,retail:1289000,a:12,b:31},
  {id:stamp+1,name:'16KW PRO',code:'QP-'+stamp,cost:312123.75,sale:312123.75,a:4,b:7},
  {id:stamp+2,name:'160 KW / HYBRID',code:'QD-'+stamp,cost:11500,sale:11500,a:1,b:2},
  {id:stamp+3,name:'بطارية نافدة',code:'EMPTY-'+stamp,cost:100,sale:100,a:0,b:0},
@@ -17,11 +17,11 @@ const items=[
 const first=items[0],automatic=items[1];
 const empty=items[3],fullyReserved=items[4],otherWarehouse=items[5];
 const warehouseA={id:stamp+10,name:'مخزن البحث الشرقي '+stamp},warehouseB={id:stamp+11,name:'مخزن البحث الغربي '+stamp};
-const accounts={approved:randomUUID(),standard:randomUUID(),seller:randomUUID(),warehouse:randomUUID(),definitions:randomUUID()};
+const accounts={wholesaleRep:randomUUID(),retailRep:randomUUID(),approved:randomUUID(),standard:randomUUID(),seller:randomUUID(),warehouse:randomUUID(),definitions:randomUUID()};
 const stock=(who,payload)=>rpc(who,'solar_inventory',{action:'stock',payload});
 const search=(who,term,category='products')=>rpc(who,'solar_quick_search',{term,category});
 const byId=(rows,id)=>rows.find(r=>String(r.id)===String(id));
-const financial=['cost','bookCost','cost_basis','lastSale','salePrice','salePriceSource','materialPrice','priceSource'];
+const financial=['cost','wholesalePrice','wholesalePriceSource','retailPrice','retailPriceSource','bookCost','cost_basis','lastSale','salePrice','salePriceSource','materialPrice','priceSource'];
 
 async function seed() {
  sql(`begin;
@@ -33,14 +33,18 @@ async function seed() {
  ('${accounts.standard}','قارئ الكلفة التجريبي',true,false,'admin_staff','07700000402','{"stock":true,"sale":true}'),
  ('${accounts.seller}','بائع جملة تجريبي',true,false,'admin_staff','07700000405','{"sale":true}'),
  ('${accounts.warehouse}','أمين مخزن تجريبي',true,false,'warehouse','07700000403','{}'),
+ ('${accounts.wholesaleRep}','مندوب جملة تجريبي',true,false,'admin_staff','07700000406','{"wholesaleRep":true}'),
+ ('${accounts.retailRep}','مندوب مفرد تجريبي',true,false,'admin_staff','07700000407','{"retailRep":true}'),
  ('${accounts.definitions}','مسؤول تعريف المواد التجريبي',true,false,'admin_staff','07700000404','{"products":true}');
  insert into solar_private.warehouse_access(user_id,warehouse_ids) values
+ ('${accounts.wholesaleRep}',array[${warehouseA.id}]::bigint[]),('${accounts.retailRep}',array[${warehouseA.id}]::bigint[]),
  ('${accounts.approved}',array[${warehouseA.id}]::bigint[]),('${accounts.standard}',array[${warehouseA.id}]::bigint[]),('${accounts.seller}',array[${warehouseA.id}]::bigint[]),('${accounts.warehouse}',array[${warehouseA.id}]::bigint[]);
  ${items.map(p=>`insert into products(id,code,name,brand_id,category,qty,cost) values(${p.id},'${p.code}','${p.name}',${stamp},'${p===first?pageTerm:'انفيرتر'}',${p.a+p.b},${p.cost});
  update solar_private.warehouse_stocks set qty=0 where product_id=${p.id};
  insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values(${warehouseA.id},${p.id},${p.a}),(${warehouseB.id},${p.id},${p.b});`).join('\n')}
  insert into products(id,code,name,category,qty,cost)
  select ${stamp}+100+n,'PAGE-${stamp}-'||n,'000 نافد '||n,'${pageTerm}',0,100 from generate_series(1,21) n;
+ insert into solar_private.system_product_prices(product_id,minimum_price,enabled) values (${first.id},${first.retail},true);
  commit;`);
  const prices=await rpc('admin','solar_wholesale_pricing',{action:'state'});
  await rpc('admin','solar_wholesale_pricing',{action:'configure',request_id:randomUUID(),payload:{enabled:true,mode:'selected',userIds:[accounts.standard,accounts.seller,accounts.approved],expectedRevision:prices.revision}});
@@ -66,18 +70,26 @@ async function checkApi(){
   const r=await search('admin',term+' '+brand);
   assert.deepEqual(r.products.map(x=>x.id).sort(),[first.id,automatic.id].sort(),term);
  }
- for(const [role,flags] of [['admin',{adminSalePrices:true}],['approved',{inventoryMaterialPrices:true}],['standard',{}],['warehouse',{}]]){
+ for(const role of ['admin','approved','standard','warehouse','wholesaleRep','retailRep']){
   const user=accounts[role]||role;
-  const [result,catalog]=await Promise.all([search(user,brand),stock(user,flags)]);
+  const [result,catalog]=await Promise.all([search(user,brand),stock(user,{balancePrices:true})]);
   for(const fixture of [first,automatic]){
    const row=byId(result.products,fixture.id),item=byId(catalog.products,fixture.id);
    assert.ok(row&&item);
    assert.deepEqual([row.qty,row.reserved,row.bookQty],[item.qty,item.reservedQty,item.bookQty],role+' quantities');
    assert.equal(row.qty,fixture.a+(role==='admin'?fixture.b:0)-(fixture===first?2:0));
    if(role!=='admin')assert.ok(!row.warehouses.some(w=>String(w.id)===String(warehouseB.id)));
-   if(role==='admin'){assert.equal(row.cost,item.cost);assert.equal(row.salePrice,item.salePrice);}
+   for(const key of ['cost','wholesalePrice','wholesalePriceSource','retailPrice','retailPriceSource']){
+    assert.equal(row[key],item[key],role+' '+key);
+   }
+   if(role==='admin'){assert.equal(row.cost,fixture.cost);assert.equal(row.wholesalePrice,fixture.sale);assert.equal(row.retailPrice,fixture.retail??fixture.cost);}
+   if(role.endsWith('Rep')){
+    const channel=role==='retailRep'?'retailPrice':'wholesalePrice';
+    assert.deepEqual(financial.filter(key=>Object.hasOwn(row,key)),[channel,channel+'Source']);
+    assert.equal(row[channel],role==='retailRep'?fixture.retail??fixture.cost:fixture.sale);
+   }
    if(role==='standard'){assert.equal(row.cost,item.cost);assert.ok(!Object.hasOwn(row,'salePrice'));assert.ok(!Object.hasOwn(row,'materialPrice'));}
-   if(role==='approved'){assert.equal(row.materialPrice,item.cost);assert.ok(!Object.hasOwn(row,'bookCost'));assert.ok(!JSON.stringify(row).includes(String(first.cost)));}
+   if(role==='approved'){assert.equal(row.wholesalePrice,item.wholesalePrice);assert.ok(!Object.hasOwn(row,'bookCost'));assert.ok(!JSON.stringify(row).includes(String(first.cost)));}
    if(role==='warehouse')assert.deepEqual(financial.filter(key=>Object.hasOwn(row,key)),[]);
   }
  }
@@ -116,8 +128,9 @@ try{
  const card=await find(admin,brand+' ١٦ KW',first);await card.locator('summary').click();
  await card.getByText(warehouseA.name,{exact:true}).waitFor();await card.getByText(warehouseB.name,{exact:true}).waitFor();
  assert.equal(await numberOn(card.locator('.quickSearchStock strong')),first.a+first.b-2);
- assert.equal(await numberOn(priceOn(card,'كلفة الوحدة')),first.cost);
- assert.equal(await numberOn(priceOn(card,'سعر البيع')),first.sale);
+ assert.equal(await numberOn(priceOn(card,'سعر الكلفة')),first.cost);
+ assert.equal(await numberOn(priceOn(card,'سعر بيع الجملة')),first.sale);
+ assert.equal(await numberOn(priceOn(card,'سعر بيع المفرد')),first.retail);
  const partial=await find(admin,otherWarehouse.code,otherWarehouse);await partial.locator('summary').click();
  await partial.getByText(warehouseB.name,{exact:true}).waitFor();
  assert.equal(await partial.getByText(warehouseA.name,{exact:true}).count(),0,'warehouse with fully reserved stock');
@@ -136,21 +149,22 @@ try{
  assert.equal(await dialog.locator('details.quickSearchProduct').count(),0);
  await enterSearch(admin,globalBox,otherWarehouse.code,'all');await materialCard(dialog,otherWarehouse).waitFor();
  await admin.keyboard.press('Escape');
- for(const role of ['approved','standard','seller','warehouse']){
+ for(const role of ['approved','standard','seller','warehouse','wholesaleRep','retailRep']){
   const {page}=await h.open(accounts[role]);await page.getByRole('group',{name:'نوع البحث في الرئيسية'}).getByRole('button',{name:'المواد',exact:true}).click();
   const row=await find(page,first.code,first);await row.locator('summary').click();
   assert.ok(!(await row.innerText()).includes(warehouseB.name));await row.getByText(warehouseA.name,{exact:true}).waitFor();
   assert.equal(await numberOn(row.locator('.quickSearchStock strong')),first.a-2);
   assert.equal(await numberOn(row.locator('.materialSearchBooked bdi').last()),2);
-  assert.equal(await row.getByText('كلفة الوحدة',{exact:true}).count(),role==='standard'?1:0);assert.equal(await row.getByText('سعر البيع',{exact:true}).count(),0);
-  assert.equal(await row.getByText('سعر المادة المعتمد',{exact:true}).count(),['approved','seller'].includes(role)?1:0);
-  if(role==='standard')assert.equal(await numberOn(priceOn(row,'كلفة الوحدة')),first.cost);
-  if(role==='seller')assert.equal(await numberOn(priceOn(row,'سعر المادة المعتمد')),first.sale);
+  assert.equal(await row.getByText('سعر الكلفة',{exact:true}).count(),role==='standard'?1:0);assert.equal(await row.getByText('سعر بيع المفرد',{exact:true}).count(),role==='retailRep'?1:0);
+  assert.equal(await row.getByText('سعر بيع الجملة',{exact:true}).count(),['approved','seller','wholesaleRep'].includes(role)?1:0);
+  if(role==='standard')assert.equal(await numberOn(priceOn(row,'سعر الكلفة')),first.cost);
+  if(role==='retailRep')assert.equal(await numberOn(priceOn(row,'سعر بيع المفرد')),first.retail);
+  if(role==='seller'||role==='wholesaleRep')assert.equal(await numberOn(priceOn(row,'سعر بيع الجملة')),first.sale);
   if(role==='approved'){
-   assert.equal(await numberOn(priceOn(row,'سعر المادة المعتمد')),first.sale);
+   assert.equal(await numberOn(priceOn(row,'سعر بيع الجملة')),first.sale);
    await find(page,automatic.code,automatic);
    const automaticRow=materialCard(region(page),automatic);await automaticRow.locator('summary').click();
-   assert.equal(await numberOn(priceOn(automaticRow,'سعر المادة المعتمد')),automatic.cost);
+   assert.equal(await numberOn(priceOn(automaticRow,'سعر بيع الجملة')),automatic.cost);
   }
   await h.layout(page,role+'-catalog');
   if(role==='approved')await expectEmptyHome(page,otherWarehouse);
@@ -159,7 +173,7 @@ try{
  await definitions.getByRole('textbox',{name:'البحث في الأقسام'}).fill('16kw');
  assert.equal(await definitions.getByRole('group',{name:'نوع البحث في الرئيسية'}).count(),0);
  assert.equal(await definitions.getByRole('button',{name:'بحث في المواد',exact:true}).count(),0);
- h.checks.stockParity={adminBoth:true,approvedFallback:true,warehouseQuantityOnly:true,definitionOnlyExcluded:true,reservation:2};
+ h.checks.stockParity={adminAllPrices:true,approvedFallback:true,warehouseQuantityOnly:true,definitionOnlyExcluded:true,reservation:2};
  h.checks.positiveStock={zeroExcluded:true,fullyReservedExcluded:true,warehouseScoped:true,fractional:0.375,unavailableBeforeLimit:21};
  await h.finish();console.log('Material lookup, model matching, permitted warehouse balances and role-specific prices passed.');
 }catch(e){await h.fail(e);throw e;}finally{await h.close();}

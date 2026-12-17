@@ -66,3 +66,16 @@
 .uaProfitBasis legend{padding-inline:.4rem;color:#21584f;font-size:.91rem;font-weight:700}
 .uaProfitBasis .uaCheck{padding:.25rem 0;font-weight:600}
 .uaProfitBasis p{line-height:1.65;font-size:.82rem;color:#4f6e6c;margin:.15rem 0}
+.uaPriceNote{padding:.75rem .9rem 0;margin:0;line-height:1.65}
+.uaPermissionGroup .uaCheck:has(input:disabled){color:var(--ua-muted);cursor:default;background:#f4f7f9;border-radius:.65rem}
+.ua-wholesaleRep{--ua-role-color:#065e54;--ua-role-pale:#def4ed}
+.ua-retailRep{--ua-role-color:#21588e;--ua-role-pale:#e3effd}
+.uaRepCard{border:1px solid var(--ua-line);border-radius:1rem;overflow:hidden;margin-block:.85rem}
+.uaRepCard header{display:flex;gap:.75rem;align-items:center;padding:.9rem 1rem;background:var(--ua-role-pale);font-size:.9rem;color:var(--ua-role-color)}
+.uaRepCard h3{color:inherit;font-size:1.1rem}
+.uaRepCard .uaRoleIcon{background:var(--ua-role-color);color:white}
+.uaAvatar:is(.ua-wholesaleRep,.ua-retailRep){background:var(--ua-role-pale);color:var(--ua-role-color)}
+.uaRepCard ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.65rem 1rem;padding:1rem;margin:0}
+.uaRepCard li{display:flex;gap:.45rem;align-items:center;line-height:1.6}
+.uaRepCard li svg{flex:none;color:var(--ua-role-color)}
+.uaRepCard p{margin:0;padding:.85rem 1rem;border-top:1px solid var(--ua-line);color:var(--ua-muted);font-size:.87rem;line-height:1.7}

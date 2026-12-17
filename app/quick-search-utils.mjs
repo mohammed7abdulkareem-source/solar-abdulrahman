@@ -1,6 +1,7 @@
 import {canAccessSupplier,canOpenPage,isAdministrator,isEngineer,isWarehouse} from './access-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
-import {usesPersonalSalePrices} from './inventory-valuation.mjs';
+import {stockPricePermissions} from './stock-price-permissions.mjs';
+import {balancePriceOptions} from './inventory-balance-prices.mjs';
 
 export function searchCategories(profile){
  if(!profile?.active)return ['all'];
@@ -44,21 +45,24 @@ function projectSearchProduct(row,profile){
    reserved:searchQuantity(w.reserved),bookQty:searchQuantity(w.bookQty)
   })):[]
  };
- if(isWarehouse(profile)||isEngineer(profile))return material;
- const admin=isAdministrator(profile),stock=canOpenPage(profile,'stock'),purchase=canOpenPage(profile,'purchase');
- const personal=usesPersonalSalePrices(profile);
- const canUseCost=!personal&&(admin||stock||purchase);
- if(canUseCost&&row.personalPriceBasis!==true&&Object.hasOwn(row,'cost')){
-  material.cost=searchBalanceAmount(row.cost);
+ const rights=stockPricePermissions(profile);
+ for(const {key,field,source} of balancePriceOptions){
+  if(!rights[key]||!Object.hasOwn(row,field))continue;
+  // A cached single-price payload may have stored a wholesale quote as cost.
+  if(key==='cost'&&row.personalPriceBasis===true)continue;
+  material[field]=searchBalanceAmount(row[field]);
+  if(source&&['cost','configured'].includes(row[source]))material[source]=row[source];
  }
- if(!canUseCost&&(canOpenPage(profile,'sale')||canOpenPage(profile,'system')||(personal&&stock))&&Object.hasOwn(row,'materialPrice')){
-  material.materialPrice=searchBalanceAmount(row.materialPrice);
-  material.personalPriceBasis=personal;
-  if(['cost','configured'].includes(row.priceSource))material.priceSource=row.priceSource;
- }
- if(admin&&Object.hasOwn(row,'salePrice')){
-  material.salePrice=searchBalanceAmount(row.salePrice);
-  if(['cost','configured'].includes(row.salePriceSource))material.salePriceSource=row.salePriceSource;
+ // Older materialPrice/salePrice values were wholesale quotes. They cannot
+ // identify a retail price, even for a viewer with only the system permission.
+ if(rights.wholesale&&!Object.hasOwn(row,'wholesalePrice')&&!Object.hasOwn(row,'retailPrice')){
+  if(isAdministrator(profile)&&Object.hasOwn(row,'salePrice')){
+   material.salePrice=material.wholesalePrice=searchBalanceAmount(row.salePrice);
+   if(['cost','configured'].includes(row.salePriceSource))material.salePriceSource=material.wholesalePriceSource=row.salePriceSource;
+  }else if(!rights.cost&&!rights.retail&&Object.hasOwn(row,'materialPrice')){
+   material.materialPrice=material.wholesalePrice=searchBalanceAmount(row.materialPrice);
+   if(['cost','configured'].includes(row.priceSource))material.priceSource=material.wholesalePriceSource=row.priceSource;
+  }
  }
  return material;
 }

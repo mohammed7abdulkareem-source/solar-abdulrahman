@@ -89,8 +89,18 @@ body.premiumSolar .smoothFrame .appContent :is(.homeMaterialStatus button,.dashb
 .homeMaterialList .materialSearchResult { margin: 0; }
 .materialSearchResult .quickSearchProductName small { display: flex; flex-wrap: wrap; gap: 0 7px; }
 .materialSearchResult .quickSearchProductName small span { overflow-wrap: anywhere; }
-.materialSearchResult .quickSearchPrices { grid-template-columns: repeat(auto-fit,minmax(min(100%,105px),1fr)); }
-.materialSearchResult .quickSearchPrices > span:last-child { border: none; padding: 0; }
+.materialSearchResult .quickSearchPrices {
+ display: flex; flex-wrap: wrap; gap: 6px; padding: 0; background: transparent;
+}
+.materialSearchResult .quickSearchPrices > [data-search-price] {
+ flex: 1 1 122px; align-content: start; padding: 8px 10px; border: 0; border-radius: 9px;
+ background: #eef5fb; color: #205884;
+}
+.materialSearchResult .quickSearchPrices > [data-search-price=wholesale] { background: #ebf8f3; color: #00645a; }
+.materialSearchResult .quickSearchPrices > [data-search-price=retail] { background: #f6f2fc; color: #624095; }
+.materialSearchResult .quickSearchPrices [data-search-price] :is(b,small) { color: inherit; }
+.materialSearchResult .quickSearchPrices [data-search-price] small { font-size: 12px; }
+.materialSearchResult .quickSearchPrices bdi { font-variant-numeric: tabular-nums; }
 .materialSearchResult .quickSearchPrices b, .materialSearchResult .quickSearchProductDetail b { overflow-wrap: anywhere; }
 .materialSearchResult .quickSearchProductDetail .materialSearchBooked { margin-block: 9px 0; color: #395e64; }
 .materialSearchResult .quickSearchProductDetail > div { flex-wrap: wrap; gap: 1px 10px; }

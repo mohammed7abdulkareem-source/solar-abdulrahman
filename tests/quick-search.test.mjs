@@ -88,7 +88,8 @@ test('all and materials share the permitted quantities and price columns',()=>{
   const personal=result(staff({stock:true,profitUsesWholesalePrice:true}),{...row,personalPriceBasis:true,materialPrice:null});
   assert.equal(personal.materialPrice,null);assert.equal(Object.hasOwn(personal,'cost'),false);
   assert.equal(Object.hasOwn(result(staff({sale:true}),{id:1,qty:1,cost:200,lastSale:{amount:180}}),'materialPrice'),false);
-  assert.equal(result(staff({system:true}),{...row,materialPrice:0}).materialPrice,0);
+  assert.equal(result(staff({sale:true}),{...row,materialPrice:0}).materialPrice,0);
+  assert.equal(Object.hasOwn(result(staff({system:true}),row),'materialPrice'),false);
   const admin=result({...office,is_admin:true});
   assert.equal(admin.salePrice,225);assert.equal(admin.cost,150);assert.equal(Object.hasOwn(admin,'lastSale'),false);
  }
@@ -138,5 +139,28 @@ test('product results include only strictly positive available quantities within
   assert.equal(none.more.products,false);
   const page=scopedSearchResults(viewer,category,{products:[product],more:{products:true}});
   assert.equal(page.more.products,true);
+ }
+});
+
+test('active inventory permissions independently restrict quick search in both locations',()=>{
+ const row={id:7,qty:2,cost:45.25,wholesalePrice:48,wholesalePriceSource:'configured',
+  retailPrice:0,retailPriceSource:'cost',materialPrice:51,salePrice:48,bookCost:45,lastSale:{amount:50}};
+ const keys=['cost','wholesalePrice','wholesalePriceSource','retailPrice','retailPriceSource','materialPrice','salePrice','bookCost','lastSale'];
+ for(const category of ['products','all']){
+  const select=(permissions,params={})=>{
+   const viewer={id:'viewer',active:true,user_type:'admin_staff',permissions:{stock:true,...permissions},...params};
+   const [material]=scopedSearchResults(viewer,category,{products:[row]}).products;
+   return Object.fromEntries(keys.filter(key=>Object.hasOwn(material,key)).map(key=>[key,material[key]]));
+  };
+  const cost={cost:45.25},wholesale={wholesalePrice:48,wholesalePriceSource:'configured'},retail={retailPrice:0,retailPriceSource:'cost'};
+  const grants={sale:true,system:true,stockCost:true,stockWholesalePrice:true,stockRetailPrice:true};
+  assert.deepEqual(select({}, {is_admin:true}),{...cost,...wholesale,...retail});
+  assert.deepEqual(select(grants),{...cost,...wholesale,...retail});
+  assert.deepEqual(select({...grants,wholesaleRep:true}),wholesale);
+  assert.deepEqual(select({...grants,retailRep:true}),retail);
+  assert.deepEqual(select({...grants,profitUsesWholesalePrice:true}),{...wholesale,...retail});
+  assert.deepEqual(select({...grants,stockWholesalePrice:false}),{...cost,...retail});
+  assert.deepEqual(select({sale:true,system:true,stockCost:false,stockWholesalePrice:false,stockRetailPrice:false}),{});
+  assert.deepEqual(select(grants,{is_admin:true,user_type:'warehouse'}),{});
  }
 });

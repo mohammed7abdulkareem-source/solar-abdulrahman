@@ -8,14 +8,14 @@ import AppIcon from './app-icons';
 import CustomerAccountView from './customer-account-view';
 import CustomerOwnerTransfer from './customer-owner-transfer';
 import {customerAccount,partyInitials} from './compact-party-utils.mjs';
-import {canOpenPage} from './access-utils.mjs';
+import {canOpenPage,representativeCustomerType} from './access-utils.mjs';
 import {CustomerAccountMatch} from './reconciliation-workspace';
 import {checkCustomer,customerDirectory,customerRecord,saveCustomer} from './customer-store.mjs';
 import {customerMatches,customerNameKey,customerPhoneKey,filteredCustomers,validOpening} from './customer-utils.mjs';
 import {accountLabel,accountEffect,money} from './reconciliation-utils.mjs';
 import {warehouseDate} from './warehouse-utils.mjs';
 
-const emptyForm=profile=>({name:'',phone:'',customerType:'system',ownerId:profile.id,opening:false,amount:'',direction:'1'});
+const emptyForm=profile=>({name:'',phone:'',customerType:representativeCustomerType(profile)||'system',ownerId:profile.id,opening:false,amount:'',direction:'1'});
 function editForm(record,profile){
  return {name:record.name,phone:record.phone,customerType:record.customerType,ownerId:record.ownerId||profile.id,
   opening:Number(record.openingBalance)!==0,amount:record.openingBalance?String(Math.abs(record.openingBalance)):'',
@@ -26,7 +26,8 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
  const [records,setRecords]=useState([]),[form,setForm]=useState(()=>emptyForm(profile)),[editing,setEditing]=useState(null),[detail,setDetail]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[editingId,setEditingId]=useState(null),[query,setQuery]=useState(''),[type,setType]=useState('all'),[balance,setBalance]=useState('due'),[page,setPage]=useState(1),[error,setError]=useState(''),[notice,setNotice]=useState(''),[lookup,setLookup]=useState(null),[directoryError,setDirectoryError]=useState(''),[uncertain,setUncertain]=useState(false);
  const attempt=useRef(null),generation=useRef(0),panel=useRef(null),detailGeneration=useRef(0);
  const [editorOpen,setEditorOpen]=useState(()=>initialCreate&&!initialAccountId&&canOpenPage(profile,'customerCreate')),[filtersOpen,setFiltersOpen]=useState(false);
- const isAdmin=!!profile.is_admin,canManage=isAdmin||profile.permissions?.customers===true;
+ const repType=representativeCustomerType(profile);
+ const isAdmin=!!profile.is_admin,canManage=isAdmin||(!repType&&profile.permissions?.customers===true);
  const edited=editing&&Object.entries(editForm(editing,profile)).some(([key,value])=>form[key]!==value);
  async function load(){
   const n=++generation.current;setLoading(true);setDirectoryError('');
@@ -86,7 +87,7 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
   event.preventDefault();if(busy||(!uncertain&&duplicates.length))return;setError('');setNotice('');
   if(customerNameKey(form.name).length<2){setError('اكتب اسم الزبون كاملاً');return;}
   if(form.opening&&(form.amount===''||!validOpening(signed))){setError('أدخل مبلغاً افتتاحياً صحيحاً');return;}
-  const payload={id:editing?.id||attempt.current?.id||Date.now(),name:form.name.trim(),phone:form.phone.trim(),customerType:form.customerType,...(editing?{}:{ownerId:form.ownerId||profile.id}),...(editing||form.opening?{openingBalance:signed}:{}),...(editing?{token:editing.token}:{})};
+  const payload={id:editing?.id||attempt.current?.id||Date.now(),name:form.name.trim(),phone:form.phone.trim(),customerType:repType||form.customerType,...(editing?{}:{ownerId:form.ownerId||profile.id}),...(!repType&&(editing||form.opening)?{openingBalance:signed}:{}),...(editing?{token:editing.token}:{})};
   if(attempt.current)attempt.current.id=payload.id;
   setBusy(true);setUncertain(false);
   try{
@@ -144,9 +145,12 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
     <label>رقم الهاتف<input aria-label="رقم هاتف الزبون" value={form.phone} onChange={e=>change('phone',e.target.value)} maxLength={40} inputMode="tel" dir="ltr" placeholder="07xx xxx xxxx"/></label>
     {form.name.trim()||form.phone.trim()?<div className={'customerDuplicate '+(duplicates.length?'exists':'')} aria-live="polite">{uncertain?'أعد تأكيد نفس طلب الحفظ لمعرفة نتيجته.':checking?'جاري التحقق من التسجيل…':duplicates.length?<><strong>هذا الزبون مسجّل مسبقاً</strong><span>{duplicates.some(d=>d.reason==='phone')?'رقم الهاتف مرتبط بزبون مسجّل.':'يوجد زبون بنفس الاسم؛ استخدم الحساب المسجّل.'}</span>{canManage&&duplicates.filter(d=>d.id!=null).slice(0,2).map(d=><button type="button" key={d.id} onClick={()=>edit(d.id)}>فتح الزبون المسجّل: {d.name}</button>)}{duplicates.some(d=>d.id==null)&&<span>الحساب لدى مستخدم آخر؛ راجع الإدارة.</span>}</>:checkError?'تعذر التحقق المباشر؛ سيُفحص التكرار عند الحفظ.':form.name.trim()?'✓ لا يوجد تسجيل مطابق ضمن نتائج الفحص.':'ابحث بالاسم أو الهاتف قبل الإضافة.'}</div>:null}
     {canManage&&!duplicates.length&&similar.length>0&&<div className="customerSimilar"><b>أسماء مشابهة — تأكد قبل الإضافة</b>{similar.map(c=><button type="button" key={c.id} onClick={()=>edit(c.id)}>{c.name}<span>فتح الحساب ←</span></button>)}</div>}
-    <label>نوع الزبون<select aria-label="نوع الزبون" value={form.customerType} onChange={e=>change('customerType',e.target.value)}><option value="system">مفرد · منظومات</option><option value="wholesale">جملة · بيع جملة</option></select></label>
+    <label>نوع الزبون<select aria-label="نوع الزبون" value={repType||form.customerType} disabled={!!repType} onChange={e=>change('customerType',e.target.value)}>
+     {repType!=='wholesale'&&<option value="system">مفرد · منظومات</option>}
+     {repType!=='system'&&<option value="wholesale">جملة · بيع جملة</option>}
+    </select></label>
     {!isAdmin&&<div className="customerOwnershipNote"><strong>يتبع حسابك تلقائياً</strong><span>{userDisplayName(profile)}</span></div>}{isAdmin&&!editing&&<label>المستخدم المسؤول<select aria-label="المستخدم المسؤول عن الزبون" value={form.ownerId} onChange={e=>change('ownerId',e.target.value)}>{[...new Map([{id:profile.id,display_name:userDisplayName(profile,'حسابي')},...staff.filter(u=>u.active!==false&&!['installer','warehouse'].includes(u.user_type))].map(u=>[u.id,u])).values()].map(u=><option key={u.id} value={u.id}>{userDisplayName(u,'مستخدم')}</option>)}</select></label>}
-    <section className={'customerOpening '+(form.opening?'enabled':'')}><label className="customerCheck"><input aria-label="رصيد افتتاحي إن وجد" type="checkbox" checked={form.opening} onChange={e=>change('opening',e.target.checked)}/><span><strong>رصيد افتتاحي</strong><small>حساب سابق على بداية التعامل</small></span></label>{form.opening&&<div className="customerOpeningFields"><label>مبلغ الرصيد الافتتاحي · د.ع<MoneyInput aria-label="مبلغ الرصيد الافتتاحي" value={form.amount} onChange={v=>change('amount',v)} placeholder="مثال: 2,000,000" required/></label><label>اتجاه الرصيد<select aria-label="اتجاه الرصيد الافتتاحي" value={form.direction} onChange={e=>change('direction',e.target.value)}><option value="1">لنا على العميل</option><option value="-1">للعميل عندنا</option></select></label></div>}{editing&&<div className="openingEditSummary"><span>الافتتاحي المسجل <b>{money(Math.abs(editing.openingBalance))} د.ع {editing.openingBalance<0?'للعميل':'لنا'}</b></span><span>الرصيد الكلي بعد الحفظ <b>{money(Math.abs(proposedBalance))} د.ع {proposedBalance<0?'للعميل':'لنا'}</b></span><small>تعديل الافتتاحي يصحح الحساب ويحفظ سجل التغيير.</small></div>}</section>
+    {!repType&&<section className={'customerOpening '+(form.opening?'enabled':'')}><label className="customerCheck"><input aria-label="رصيد افتتاحي إن وجد" type="checkbox" checked={form.opening} onChange={e=>change('opening',e.target.checked)}/><span><strong>رصيد افتتاحي</strong><small>حساب سابق على بداية التعامل</small></span></label>{form.opening&&<div className="customerOpeningFields"><label>مبلغ الرصيد الافتتاحي · د.ع<MoneyInput aria-label="مبلغ الرصيد الافتتاحي" value={form.amount} onChange={v=>change('amount',v)} placeholder="مثال: 2,000,000" required/></label><label>اتجاه الرصيد<select aria-label="اتجاه الرصيد الافتتاحي" value={form.direction} onChange={e=>change('direction',e.target.value)}><option value="1">لنا على العميل</option><option value="-1">للعميل عندنا</option></select></label></div>}{editing&&<div className="openingEditSummary"><span>الافتتاحي المسجل <b>{money(Math.abs(editing.openingBalance))} د.ع {editing.openingBalance<0?'للعميل':'لنا'}</b></span><span>الرصيد الكلي بعد الحفظ <b>{money(Math.abs(proposedBalance))} د.ع {proposedBalance<0?'للعميل':'لنا'}</b></span><small>تعديل الافتتاحي يصحح الحساب ويحفظ سجل التغيير.</small></div>}</section>}
    </fieldset><div className="customerEditorActions"><button className="customerPrimary" disabled={busy||(!uncertain&&duplicates.length>0)} type="submit">{busy?'جاري الحفظ…':uncertain?'إعادة تأكيد الحفظ':editing?'حفظ التعديل والرصيد':'إضافة الزبون'}</button>{editing&&<button type="button" disabled={busy||uncertain} onClick={cancel}>إلغاء التعديل</button>}</div></form>
    {isAdmin&&editing&&<div className="customerEditorTransfer">
     <span>المسؤول الحالي <b>{editing.ownerName||'غير مسند'}</b></span>

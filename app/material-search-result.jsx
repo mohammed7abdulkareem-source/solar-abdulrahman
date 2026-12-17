@@ -1,22 +1,15 @@
 import AppIcon from './app-icons';
-import {isAdministrator,isWarehouse} from './access-utils.mjs';
-import {usesPersonalSalePrices} from './inventory-valuation.mjs';
+import {stockPricePermissions} from './stock-price-permissions.mjs';
+import {balancePriceOptions} from './inventory-balance-prices.mjs';
 import {materialQuantity} from './material-quantity.mjs';
 import {stockUnitPrice} from './inventory-balance-report.mjs';
 
 export const noAvailableMaterials='لا توجد مواد متاحة تطابق بحثك في المخازن المسموحة لك. جرّب اسماً أو كوداً آخر.';
 
-function Price({label,value,precise=true}) {
-  return <span><small>{label}</small><b><bdi>{stockUnitPrice(value,precise)}</bdi> د.ع</b></span>;
-}
-
 export default function MaterialSearchResult({row,profile}) {
   const warehouses = Array.isArray(row.warehouses) ? row.warehouses : [];
-  const personal = usesPersonalSalePrices(profile) || row.personalPriceBasis === true;
-  const cost = !personal && Object.hasOwn(row,'cost') && row.cost != null;
-  const salePrice = isAdministrator(profile) && Object.hasOwn(row,'salePrice') && row.salePrice != null;
-  const materialPrice = Object.hasOwn(row,'materialPrice') && row.materialPrice != null;
-  const showPrices = !isWarehouse(profile) && (cost || materialPrice || salePrice);
+  const rights = stockPricePermissions(profile);
+  const prices = balancePriceOptions.filter(({key,field})=>rights[key] && Number.isFinite(row[field]));
   const attributes = [row.model && row.model !== row.name && row.model, row.brand, row.category].filter(Boolean);
   return <details className="quickSearchProduct materialSearchResult">
     <summary>
@@ -26,10 +19,11 @@ export default function MaterialSearchResult({row,profile}) {
       </span>
       <span className="quickSearchStock"><small>المتوفر</small><strong><bdi>{materialQuantity(row.qty)}</bdi></strong></span>
       <AppIcon name="chevron" size={16}/>
-      {showPrices && <span className="quickSearchPrices">
-        {cost && <Price label="كلفة الوحدة" value={row.cost} precise={salePrice}/>}
-        {salePrice && <Price label="سعر البيع" value={row.salePrice}/>}
-        {materialPrice && <Price label="سعر المادة المعتمد" value={row.materialPrice}/>}
+      {prices.length>0 && <span className="quickSearchPrices">
+        {prices.map(({key,field,unit})=><span key={key} data-search-price={key}>
+          <small>{unit}</small>
+          <b><bdi dir="ltr">{stockUnitPrice(row[field],true)}</bdi> د.ع</b>
+        </span>)}
       </span>}
     </summary>
     <div className="quickSearchProductDetail">

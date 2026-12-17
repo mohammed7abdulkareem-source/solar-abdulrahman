@@ -120,7 +120,7 @@ export default function CurrencyInvoice({contact,onChanged,kind,products:catalog
  const correction=usePurchaseCorrection({enabled:purchaseEditing,scope:contact?.id?correctionScope:'',invoiceId:editing?.id,originalProductIds:correctionOriginalIds});
  const correctionRef=useRef(null),correctionFailureRef=useRef(null),errorRef=useRef(null),liveCorrection=useRef(null);
  const catalogVersion=useMemo(()=>JSON.stringify(catalogProducts||[]),[catalogProducts]);
- const inventory=useWarehouseInventory({versionKey:catalogVersion}),products=inventory.products;
+ const inventory=useWarehouseInventory({invoiceKind:kind,versionKey:catalogVersion}),products=inventory.products;
  const primaryPurchase=kind==='purchase'&&isPrimaryReceiptWarehouse(inventory);
  const directInbound=primaryPurchase&&!editing&&meta.directInbound===true;
  const purchaseStatus=usePurchaseInbound(purchaseEditing?[editing.id]:[],correctionScope);

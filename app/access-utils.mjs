@@ -3,6 +3,11 @@ export const cashOwner = row => row.cashboxUserId || row.createdBy || null;
 export const isWarehouse = profile => profile?.user_type === 'warehouse';
 export const isEngineer = profile => profile?.user_type === 'installer';
 export const isAdministrator = profile => !!profile?.active && !!profile?.is_admin && !isEngineer(profile) && !isWarehouse(profile);
+export function representativeCustomerType(profile){
+  if(!profile?.active || profile.is_admin || isWarehouse(profile) || isEngineer(profile))return null;
+  if(profile.permissions?.wholesaleRep===true)return 'wholesale';
+  return profile.permissions?.retailRep===true?'system':null;
+}
 export function cashRowsFor(rows, userId, all = false) {
   return rows.filter(row => row.cash && row.cashCurrency!=='USD' && (all || (!!userId && cashOwner(row) === userId)));
 }
@@ -18,6 +23,14 @@ export function canOpenPage(profile, page) {
   if (isAdministrator(profile)) return true;
   const permissions=profile.permissions||{};
   const has=key=>permissions[key]===true;
+  // A system sale normally enables other workflows implicitly. The two
+  // representative presets only include sales, own customers and stock.
+  const repType=representativeCustomerType(profile);
+  if(repType){
+    if(has('wholesaleRep')&&has('retailRep'))return false;
+    if(page==='customerCreate'||page==='customers')return has('customerCreate');
+    return ['stock','salesHistory',repType==='wholesale'?'sale':'system'].includes(page)&&has(page);
+  }
   const quoteAccess=permissions.tahseel===undefined?has('system'):has('tahseel');
   if (['users','userActivity','updates','operationControl'].includes(page)) return false;
   if (page==='exchangeRate') return has('exchangeRate')||has('exchangeRateEdit');
@@ -43,7 +56,7 @@ export function canAccessSupplier(profile,record) {
 export const canRequestReceiptDeletion = (profile,kind,record={}) => canOpenPage(profile,'deletionRequests') &&
   (kind!=='supplier_payment' || (canOpenPage(profile,'supplierPayment') && canAccessSupplier(profile,record)));
 export const canDeleteSale = (profile,ownerId,kind) => isAdministrator(profile) ||
-  !!(ownerId&&profile?.id===ownerId&&(kind?['sale','system'].includes(kind)&&canOpenPage(profile,kind):canOpenPage(profile,'sale')||canOpenPage(profile,'system')));
+  !!(!representativeCustomerType(profile)&&ownerId&&profile?.id===ownerId&&(kind?['sale','system'].includes(kind)&&canOpenPage(profile,kind):canOpenPage(profile,'sale')||canOpenPage(profile,'system')));
 export function canDeletePurchase(profile,receipt) {
   return canOpenPage(profile,'purchase') && receipt?.kind==='purchase' && canAccessSupplier(profile,receipt);
 }

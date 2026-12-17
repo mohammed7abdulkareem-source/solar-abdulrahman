@@ -28,7 +28,7 @@ select public.solar_exchange_rate_set(1660,(public.solar_exchange_rate_get()->>'
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003611',true);
 select public.solar_invoice_save(gen_random_uuid(),'{"kind":"sale","party":"أَحمد البحث","partyId":-361001,"mode":"credit","warehouseId":1,"items":[{"id":-361001,"qty":2,"price":1200}]}');
-select public.solar_invoice_save(gen_random_uuid(),'{"kind":"purchase","party":"مورد البحث","partyId":-361001,"mode":"credit","warehouseId":1,"sourceCurrency":"IQD","exchangeRate":1,"marketRate":1660,"accountRevision":0,"items":[{"id":-361001,"qty":1,"price":1000}]}');
+select public.solar_invoice_save(gen_random_uuid(),'{"kind":"purchase","directInbound":true,"party":"مورد البحث","partyId":-361001,"mode":"credit","warehouseId":1,"sourceCurrency":"IQD","exchangeRate":1,"marketRate":1660,"accountRevision":0,"items":[{"id":-361001,"qty":1,"price":1000}]}');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003612',true);
 select public.solar_invoice_save(gen_random_uuid(),'{"kind":"sale","party":"أحمد البحث الآخر","partyId":-361002,"mode":"credit","warehouseId":2,"items":[{"id":-361001,"qty":1,"price":9900}]}');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003610',true);
@@ -106,7 +106,7 @@ insert into solar_private.warehouse_access(user_id,warehouse_ids)
 insert into solar_private.wholesale_product_prices(product_id,minimum_price,enabled) values(-361001,1777,true);
 set local role authenticated;
 do $$
-declare r jsonb; material jsonb; inventory jsonb; row_id uuid; price_fields text[]:=array['cost','materialPrice','priceSource','salePrice','salePriceSource','lastSale','cost_basis','bookCost','companyQty'];
+declare r jsonb; material jsonb; inventory jsonb; row_id uuid; price_fields text[]:=array['cost','wholesalePrice','wholesalePriceSource','retailPrice','retailPriceSource','materialPrice','priceSource','salePrice','salePriceSource','lastSale','cost_basis','bookCost','companyQty'];
 begin
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003610',true);
  material:=public.solar_quick_search('QS-001','products')->'products'->0;
@@ -127,11 +127,14 @@ begin
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414003',true);
  material:=public.solar_quick_search('QS-003','products')->'products'->0;
  select v into strict inventory from jsonb_array_elements(public.solar_inventory('stock',null,'{"inventoryMaterialPrices":true}')->'products')v where (v->>'id')::bigint=-361003;
- assert material->'materialPrice'=inventory->'cost' and material->>'priceSource'='cost' and material->'cost'='null'::jsonb;
+ assert material->'materialPrice'=inventory->'cost' and material->>'priceSource'='cost' and not (material ? 'cost');
  assert not (material ?| array['cost_basis','bookCost','companyQty','lastSale','salePrice']);
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414007',true);
  material:=public.solar_quick_search('QS-001','products')->'products'->0;
- assert (material->>'materialPrice')::numeric=1777 and material->>'personalPriceBasis'='true';
+ -- The wholesale quote is 1777. An unset system quote follows current cost.
+ assert (material->>'retailPrice')::numeric=1000 and material->>'retailPriceSource'='cost';
+ assert (material->>'materialPrice')::numeric=1000 and material->>'personalPriceBasis'='true';
+ assert not (material ?| array['cost','wholesalePrice','wholesalePriceSource','salePrice']);
  foreach row_id in array array['00000000-0000-0000-0000-000000003613'::uuid,'00000000-0000-0000-0000-000000414004'::uuid,'00000000-0000-0000-0000-000000414005'::uuid] loop
   perform set_config('request.jwt.claim.sub',row_id::text,true);
   material:=public.solar_quick_search('QS-001','products')->'products'->0;
