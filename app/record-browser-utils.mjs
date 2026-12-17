@@ -1,3 +1,4 @@
+import {salesRole} from './sales-roles.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 
 const codes=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
@@ -11,7 +12,7 @@ export function canReadPaymentKind(profile,kind){
  if(!profile?.active||['installer','warehouse'].includes(profile.user_type))return false;
  if(profile.is_admin)return true;
  const p=profile.permissions||{};
- if(p.wholesaleRep===true||p.retailRep===true)return false;
+ if(salesRole(profile))return false;
  return (kind==='supplier_payment'?['supplierPayment','supplierStatement']:kind==='system_payment'?['systemPayment','customerStatement','customers','customerCreate']:kind==='customer_payment'?['customerPayment','customerStatement','customers','customerCreate']:[]).some(key=>p[key]===true);
 }
 export const paymentKinds=[['customer_payment','تسديد جملة'],['system_payment','تسديد منظومات'],['supplier_payment','تسديد مورد']];

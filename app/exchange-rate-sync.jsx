@@ -1,11 +1,12 @@
 'use client';
+import {isPriceViewer} from './sales-roles.mjs';
 import {canOpenPage,isEngineer,isWarehouse} from './access-utils.mjs';
 import {useEffect} from 'react';
 import {loadExchangeRate} from './currency-store.mjs';
 import {publishValuation} from './valuation-events.mjs';
 
 export default function ExchangeRateSync({profile}){
- const permitted=!isEngineer(profile)&&!isWarehouse(profile)&&['exchangeRate','purchase','stock','cash','supplierPayment'].some(page=>canOpenPage(profile,page));
+ const permitted=!isPriceViewer(profile)&&!isEngineer(profile)&&!isWarehouse(profile)&&['exchangeRate','purchase','stock','cash','supplierPayment'].some(page=>canOpenPage(profile,page));
  useEffect(()=>{
   if(!permitted)return;
   let live=true,busy=false;

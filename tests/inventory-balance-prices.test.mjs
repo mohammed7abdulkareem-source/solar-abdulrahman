@@ -101,3 +101,19 @@ test('stock price observers listen to the shared sales-price save and exchange e
  window.dispatchEvent(new Event('solar-wholesale-pricing'));
  assert.equal(checks,4);
 });
+
+test('a price viewer requires the matching single unit price without cost-source metadata',()=>{
+ for(const {key,field,source} of balancePriceOptions.filter(col=>col.source)){
+  const pricePermissions={...none,[key]:true};
+  const result={pricePermissions,products:[{id:1,[field]:0},{id:2,[field]:141000.25}]};
+  assert.doesNotThrow(()=>verifyBalancePrices(result,key));
+  assert.throws(()=>verifyBalancePrices(result));
+  assert.throws(()=>verifyBalancePrices(result,key==='retail'?'wholesale':'retail'));
+  assert.throws(()=>verifyBalancePrices({...result,pricePermissions:all},key));
+  assert.throws(()=>verifyBalancePrices({...result,pricePermissions:none},key));
+  assert.throws(()=>verifyBalancePrices({...result,products:[{[field]:123,[source]:'cost'}]},key));
+  for(const invalid of [null,undefined,'0',NaN,Infinity]){
+   assert.throws(()=>verifyBalancePrices({...result,products:[{[field]:invalid}]},key));
+  }
+ }
+});

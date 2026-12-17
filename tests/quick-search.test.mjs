@@ -164,3 +164,36 @@ test('active inventory permissions independently restrict quick search in both l
   assert.deepEqual(select(grants,{is_admin:true,user_type:'warehouse'}),{});
  }
 });
+
+test('switching from a sales office to a price viewer drops the old response, links, parties and legacy price aliases',()=>{
+ const former={id:'office',active:true,user_type:'admin_staff',permissions:{stock:true,salesOffice:true,customerCreate:true,sale:true,system:true}};
+ const grants={stock:true,stockCost:true,stockWholesalePrice:true,stockRetailPrice:true,customerCreate:true,customers:true,suppliers:true,sale:true,system:true};
+ const product={id:10,qty:12,reserved:5,bookQty:17,warehouses:[{id:1,name:'الرئيسي',qty:12,reserved:5,bookQty:17}],cost:155,wholesalePrice:200,retailPrice:225,lastSale:{amount:390},salePrice:212,materialPrice:201,bookCost:158};
+ const stale={viewerId:'office',available:['customers','products'],products:[product],customers:[{id:2}],suppliers:[{id:3}],more:{customers:true,products:true,suppliers:true}};
+ const office=scopedSearchResults(former,'all',stale);
+ assert.deepEqual(office.customers,[{id:2}]);
+ assert.deepEqual(office.suppliers,[]);
+ assert.equal(office.products[0].wholesalePrice,200);
+ assert.equal(office.products[0].retailPrice,225);
+ assert.equal(Object.hasOwn(office.products[0],'cost'),false);
+ for(const role of ['wholesaleViewer','retailViewer']){
+  const viewer={...former,permissions:{...grants,[role]:true}};
+  assert.deepEqual(searchCategories(viewer),['all','products']);
+  assert.deepEqual(searchSections([['sections',[['sale','بيع جملة'],['system','بيع منظومات'],['customers','بيع الزبائن'],['suppliers','بيع الموردين']]]],viewer,'بيع'),[]);
+  assert.deepEqual(scopedSearchResults(viewer,'all',stale),{customers:[],products:[],suppliers:[],more:{}});
+  const permitted={...stale,available:['products']};
+  for(const category of ['all','products']){
+   const item=scopedSearchResults(viewer,category,permitted);
+   assert.deepEqual(item.customers,[]);
+   assert.deepEqual(item.suppliers,[]);
+   assert.deepEqual(item.more,{products:true});
+   assert.equal(item.products[0].qty,12);
+   assert.equal(item.products[0].warehouses[0].qty,12);
+   for(const el of [item.products[0],item.products[0].warehouses[0]])assert.ok(!Object.hasOwn(el,'reserved')&&!Object.hasOwn(el,'bookQty'));
+   const fields=['cost','wholesalePrice','retailPrice','lastSale','salePrice','materialPrice','bookCost'];
+   assert.deepEqual(fields.filter(key=>Object.hasOwn(item.products[0],key)),[role==='retailViewer'?'retailPrice':'wholesalePrice']);
+   const previous=scopedSearchResults(viewer,category,{...permitted,products:[{id:1,qty:12,salePrice:301,materialPrice:302}]});
+   assert.ok(fields.every(key=>!Object.hasOwn(previous.products[0],key)));
+  }
+ }
+});

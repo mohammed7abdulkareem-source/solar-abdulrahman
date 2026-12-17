@@ -1,16 +1,25 @@
 import {canOpenPage} from './access-utils.mjs';
 import {cashPermissionOptions} from './cash-permissions.mjs';
+import {fixedSalesRoleLabels,fixedSalesRoles,isPriceViewer,salesRole} from './sales-roles.mjs';
 import {stockPricePermissions} from './stock-price-permissions.mjs';
 import {ownUserPermissions} from './user-scope.mjs';
 
-export const roleLabels={user:'إداري بصلاحيات محددة',wholesaleRep:'مندوب جملة',retailRep:'مندوب مفرد',warehouse:'مسؤول مخزن',installer:'مهندس تنصيب',admin:'مدير البرنامج'};
-export const isSalesRep=role=>role==='wholesaleRep'||role==='retailRep';
+export const roleLabels={user:'صلاحيات مخصّصة',...fixedSalesRoleLabels,warehouse:'مسؤول مخزن',installer:'مهندس تنصيب',admin:'مدير البرنامج'};
 export function accountRole(user){
  if(user?.user_type==='warehouse'||user?.user_type==='installer')return user.user_type;
  if(user?.is_admin)return 'admin';
- if(user?.permissions?.wholesaleRep===true)return 'wholesaleRep';
- if(user?.permissions?.retailRep===true)return 'retailRep';
- return 'user';
+ return salesRole(user)||'user';
+}
+const roleFlags=selected=>Object.fromEntries(fixedSalesRoles.map(key=>[key,key===selected]));
+// Drive the role summary, review and final grants from the same channel choices.
+export function salesPreset(role){
+ if(!fixedSalesRoles.includes(role))return null;
+ const profile={active:true,user_type:'admin_staff',permissions:{[role]:true}};
+ const viewOnly=isPriceViewer(profile);
+ const {wholesale,retail}=stockPricePermissions(profile);
+ const price=wholesale&&retail?'سعر الجملة وسعر المفرد':wholesale?'سعر بيع الجملة':'سعر بيع المفرد';
+ const sales=viewOnly?'مشاهدة فقط':wholesale&&retail?'بيع الجملة والمنظومات':wholesale?'بيع الجملة فقط':'بيع المفرد عبر فواتير المنظومات فقط';
+ return {viewOnly,wholesale,retail,price,sales};
 }
 const stockPrices=[['stockCost','سعر الكلفة'],['stockWholesalePrice','سعر بيع الجملة'],['stockRetailPrice','سعر بيع المفرد']];
 export const permissionGroups=[
@@ -33,23 +42,26 @@ export const permissionGroups=[
   ['exchangeRate','مشاهدة سعر الصرف'],['exchangeRateEdit','تعديل سعر الصرف'],['layoutCustomize','تخصيص ترتيب وحجم أقسامه']]}
 ];
 export const warehouseDirections=[['fromPrimary','من المخزن الرئيسي إلى المخازن الأخرى'],['toPrimary','من المخازن الأخرى إلى المخزن الرئيسي'],['other','بين المخازن الأخرى']];
-const repActions=['إضافة زبائنه ومراجعة مبيعاته السابقة','عرض الكميات المتاحة في المخازن المسموحة له'];
 export const fieldRoleActions={
- wholesaleRep:['بيع الجملة فقط','عرض سعر بيع الجملة في الأرصدة والبحث',...repActions],
- retailRep:['بيع المفرد عبر فواتير المنظومات فقط','عرض سعر بيع المفرد في الأرصدة والبحث',...repActions],
+ ...Object.fromEntries(fixedSalesRoles.map(role=>{
+  const {viewOnly,price,sales}=salesPreset(role);
+  return [role,[
+   ...(viewOnly?['البحث عن المواد بالاسم أو الرمز']: [sales,'إضافة زبائنه ومراجعة فواتيره السابقة']),
+   price+' في الأرصدة والبحث','عرض الكميات المتاحة في المخازن المسموحة له'
+  ]];
+ })),
  installer:['التنصيبات المسندة إليه'],warehouse:['تجهيز الفواتير','أرصدة المخازن المخصصة له','حركة المواد ضمن مخازنه'],admin:['جميع أقسام البرنامج','إدارة المستخدمين والصلاحيات']
 };
 const keys=permissionGroups.flatMap(group=>group.options.map(([key])=>key));
 const cashKeys=cashPermissionOptions.map(([key])=>key);
 
-// Switching a representative to a custom account starts without business
+// Switching a fixed role to a custom account starts without business
 // grants. Keep the previous receipt pricing basis until the admin changes it.
 export function accountPermissions(values={},userType='admin_staff'){
- const converting=values?.wholesaleRep===true||values?.retailRep===true;
+ const converting=fixedSalesRoles.some(key=>values?.[key]===true);
  const next=ownUserPermissions(converting?{profitUsesWholesalePrice:true}:values||{});
  const profile={active:true,user_type:userType,permissions:next};
- next.wholesaleRep=false;
- next.retailRep=false;
+ Object.assign(next,roleFlags(null));
  const prices=stockPricePermissions(profile);
  next.stockCost=prices.cost;
  next.stockWholesalePrice=prices.wholesale;
@@ -62,17 +74,19 @@ export function accountPermissions(values={},userType='admin_staff'){
  return next;
 }
 
-// The edge wizard accepts the existing office role. Build each representative
+// The edge wizard accepts the existing office role. Build each preset
 // from a fixed allowlist so a former role's grants and transfers cannot persist.
 export function accountAccess(role,permissions,warehouse){
- if(!isSalesRep(role))return {role,permissions,warehouse};
- const wholesale=role==='wholesaleRep';
+ const preset=salesPreset(role);
+ const flags=roleFlags(role);
+ if(!preset)return {role,permissions:{...permissions,...flags},warehouse};
+ const {viewOnly,wholesale,retail}=preset;
  return {
   role:'user',
   permissions:{
-   wholesaleRep:wholesale,retailRep:!wholesale,sale:wholesale,system:!wholesale,
-   stock:true,stockCost:false,stockWholesalePrice:wholesale,stockRetailPrice:!wholesale,
-   salesHistory:true,customerCreate:true,profitUsesWholesalePrice:true,
+   ...flags,sale:!viewOnly&&wholesale,system:!viewOnly&&retail,
+   stock:true,stockCost:false,stockWholesalePrice:wholesale,stockRetailPrice:retail,
+   salesHistory:!viewOnly,customerCreate:!viewOnly,profitUsesWholesalePrice:true,
    ownSales:true,ownPayments:true,ownCustomers:true,ownProfit:true,
    salesDeleteOwn:false,salesDeleteAll:false,installations:false,installationsAll:false,
    tahseel:false,warranty:false,layoutCustomize:false

@@ -1,3 +1,4 @@
+import {salesRole,isPriceViewer,hasConflictingSalesRoles} from './sales-roles.mjs';
 import {canReadPaymentKind,paymentKinds} from './record-browser-utils.mjs';
 export const cashOwner = row => row.cashboxUserId || row.createdBy || null;
 export const isWarehouse = profile => profile?.user_type === 'warehouse';
@@ -23,13 +24,17 @@ export function canOpenPage(profile, page) {
   if (isAdministrator(profile)) return true;
   const permissions=profile.permissions||{};
   const has=key=>permissions[key]===true;
-  // A system sale normally enables other workflows implicitly. The two
-  // representative presets only include sales, own customers and stock.
-  const repType=representativeCustomerType(profile);
-  if(repType){
-    if(has('wholesaleRep')&&has('retailRep'))return false;
+  // A system sale normally enables additional workflows implicitly.
+  // Fixed roles opt in to their pages explicitly, even with a stale grant.
+  const role=salesRole(profile);
+  if(role){
+    if(hasConflictingSalesRoles(profile))return false;
+    if(page==='stock')return has('stock');
+    if(isPriceViewer(profile))return false;
     if(page==='customerCreate'||page==='customers')return has('customerCreate');
-    return ['stock','salesHistory',repType==='wholesale'?'sale':'system'].includes(page)&&has(page);
+    if(page==='sale')return role!=='retailRep'&&has('sale');
+    if(page==='system')return role!=='wholesaleRep'&&has('system');
+    return page==='salesHistory'&&has(page);
   }
   const quoteAccess=permissions.tahseel===undefined?has('system'):has('tahseel');
   if (['users','userActivity','updates','operationControl'].includes(page)) return false;
@@ -50,13 +55,13 @@ export function canOpenPage(profile, page) {
 }
 // Visibility follows the supplier record through renames and across user accounts.
 export function canAccessSupplier(profile,record) {
-  return !!profile?.active && !isWarehouse(profile) && !isEngineer(profile) && !!record &&
+  return !!profile?.active && !isWarehouse(profile) && !isEngineer(profile) && !salesRole(profile) && !!record &&
     (isAdministrator(profile) || !(record.admin_only === true || record.adminOnly === true));
 }
 export const canRequestReceiptDeletion = (profile,kind,record={}) => canOpenPage(profile,'deletionRequests') &&
   (kind!=='supplier_payment' || (canOpenPage(profile,'supplierPayment') && canAccessSupplier(profile,record)));
 export const canDeleteSale = (profile,ownerId,kind) => isAdministrator(profile) ||
-  !!(!representativeCustomerType(profile)&&ownerId&&profile?.id===ownerId&&(kind?['sale','system'].includes(kind)&&canOpenPage(profile,kind):canOpenPage(profile,'sale')||canOpenPage(profile,'system')));
+  !!(!salesRole(profile)&&ownerId&&profile?.id===ownerId&&(kind?['sale','system'].includes(kind)&&canOpenPage(profile,kind):canOpenPage(profile,'sale')||canOpenPage(profile,'system')));
 export function canDeletePurchase(profile,receipt) {
   return canOpenPage(profile,'purchase') && receipt?.kind==='purchase' && canAccessSupplier(profile,receipt);
 }

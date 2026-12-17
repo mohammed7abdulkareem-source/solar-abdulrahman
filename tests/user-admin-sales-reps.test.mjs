@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {canOpenPage} from '../app/access-utils.mjs';
 import {stockPricePermissions} from '../app/stock-price-permissions.mjs';
+import {fixedSalesRoles} from '../app/sales-roles.mjs';
 import {
  accountAccess,accountPermissions,accountRole,changeAccountPermission,resetAccountPermissions,
- roleLabels,selectedPermissionLabels
+ roleLabels,salesPreset,selectedPermissionLabels
 } from '../app/user-admin-permissions.mjs';
 
 const office=permissions=>({active:true,user_type:'admin_staff',is_admin:false,permissions});
@@ -47,6 +48,64 @@ for(const [role,label,sale,price] of [
   assert.equal(converted.permissions.system,false);
  });
 }
+
+for(const [role,title,wholesale,retail,canSell] of [
+ ['salesOffice','إداري مبيعات · جملة ومنظومات',true,true,true],
+ ['wholesaleViewer','مشاهدة المواد وأسعار الجملة',true,false,false],
+ ['retailViewer','مشاهدة المواد وأسعار المفرد',false,true,false]
+]){
+ test(title+' retains its price and transaction limits on save and re-open',()=>{
+  const old=accountPermissions({sale:true,system:true,profit:true,cash:true,stockCost:true,stockAdjust:true,stock:true,purchase:true});
+  const request=accountAccess(role,old,scope);
+  const profile=office(request.permissions);
+  assert.equal(request.role,'user');
+  assert.equal(roleLabels[role],title);
+  assert.equal(accountRole(profile),role);
+  assert.equal(accountRole({...profile,active:false}),role);
+  assert.deepEqual(stockPricePermissions(profile),{cost:false,wholesale,retail});
+  assert.equal(request.permissions.profitUsesWholesalePrice,true);
+  assert.equal(request.permissions.stock,true);
+  assert.equal(request.permissions.stockCost,false);
+  assert.equal(request.permissions.stockWholesalePrice,wholesale);
+  assert.equal(request.permissions.stockRetailPrice,retail);
+  assert.equal(salesPreset(role).viewOnly,!canSell);
+  assert.equal(canOpenPage(profile,'stock'),true);
+  for(const key of ['sale','system','salesHistory','customerCreate']){
+   assert.equal(request.permissions[key],canSell,key);
+   assert.equal(canOpenPage(profile,key),canSell,key);
+  }
+  for(const key of ['cash','profit','purchase','installations','tahseel','wholesalePricing','warehouse','users','stockAdjust','stockMovement','customerPayment','systemPayment','deletionRequests']){
+   assert.notEqual(request.permissions[key],true,key);
+   assert.equal(canOpenPage(profile,key),false,key);
+  }
+  assert.deepEqual(request.warehouse,{...scope,transferDirections:{fromPrimary:false,toPrimary:false,other:false}});
+  const labels=selectedPermissionLabels(role,old).join(' ');
+  if(wholesale)assert.match(labels,/الجملة/);
+  if(retail)assert.match(labels,/المفرد/);
+  if(!canSell)assert.doesNotMatch(labels,/زبائنه|فواتير/);
+  const saved=accountPermissions(request.permissions);
+  assert.deepEqual(accountAccess(accountRole(profile),saved,request.warehouse),request);
+ });
+}
+
+test('all fixed role conversions explicitly remove old flags, including a change to custom, warehouse, installer or admin',()=>{
+ assert.equal(roleLabels.user,'صلاحيات مخصّصة');
+ for(const previous of fixedSalesRoles){
+  const prior=accountAccess(previous,{},scope);
+  const draft=accountPermissions(prior.permissions);
+  for(const role of [...fixedSalesRoles,'user','warehouse','installer','admin']){
+   const request=accountAccess(role,draft,prior.warehouse);
+   for(const key of fixedSalesRoles)assert.equal(request.permissions[key],key===role,previous+' to '+role+' · '+key);
+   if(role==='user'){
+    assert.equal(accountRole(office(request.permissions)),'user');
+    assert.equal(request.permissions.profitUsesWholesalePrice,true);
+    for(const key of ['stock','sale','system','salesHistory','customerCreate','stockWholesalePrice','stockRetailPrice','stockCost']){
+     assert.equal(request.permissions[key],false,key);
+    }
+   }
+  }
+ }
+});
 
 test('editing a legacy account snapshots its effective inventory prices without granting extra prices',()=>{
  for(const original of [

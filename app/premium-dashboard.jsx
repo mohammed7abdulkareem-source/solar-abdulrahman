@@ -19,7 +19,8 @@ import {canOpenPage,canSeeCash,isAdministrator} from './access-utils.mjs';
 import {capitalAccounts} from './capital-reports.mjs';
 import {formatMoney as money} from './money-format.mjs';
 import {dateKey} from './supplier-utils.mjs';
-import {usesPersonalSalePrices} from './inventory-valuation.mjs';
+import {stockPricePermissions} from './stock-price-permissions.mjs';
+import {isPriceViewer} from './sales-roles.mjs';
 function DashboardHeading({profile,query,onQuery,onRefresh,refreshing,canFindMaterials,materials,onMode}) {
   const input = useRef(null);
   function clear() {
@@ -59,7 +60,7 @@ function ColumnSummary({profile,ready,tx,products,customers,cash,onNavigate}) {
     metrics.push({id:'salesHistory',title:'إجمالي مبيعات اليوم',value,detail:daily.length + ' فاتورة',icon:'receipt',color:'teal'});
   }
   if (!field && can('stock')) {
-    const catalogOnly = usesPersonalSalePrices(profile) || products.some(product => Number(product.qty) > 0 && product.cost == null);
+    const catalogOnly = !stockPricePermissions(profile).cost || products.some(product => Number(product.qty) > 0 && product.cost == null);
     if (catalogOnly) {
       metrics.push({id:'stock',title:'مواد الكتالوج',value:products.length,unit:'مادة',detail:'عرض أرصدة المخازن',icon:'package',color:'blue'});
     } else {
@@ -74,8 +75,8 @@ function ColumnSummary({profile,ready,tx,products,customers,cash,onNavigate}) {
   </>;
 }
 export default function PremiumDashboard({onModeChange,profile,ready,tx,products,customers,cash,onNavigate,onRefresh,refreshing=false}){
- const admin=isAdministrator(profile),can=id=>canOpenPage(profile,id);
- const [searchMode,setSearchMode]=useState('sections');
+ const can=id=>canOpenPage(profile,id);
+ const [searchMode,setSearchMode]=useState(()=>isPriceViewer(profile)?'products':'sections');
  const canFindMaterials=searchCategories(profile).includes('products'),materials=canFindMaterials && searchMode==='products';
  const [sectionQuery,setSectionQuery]=useState(''),[editingLayout,setEditingLayout]=useState(false),[layoutMessage,setLayoutMessage]=useState('');
  const {layout,setLayout,error:layoutError,loading:layoutLoading,refresh:reloadLayout}=useSectionLayout(profile.id);
@@ -87,7 +88,7 @@ export default function PremiumDashboard({onModeChange,profile,ready,tx,products
   window.dispatchEvent(new Event('solar-profile-changed'));
   if(layout.mode==='columns')void onRefresh();
  }
- const editable=admin||profile.permissions?.layoutCustomize===true,allowed=sections.flatMap(([,rows])=>rows).filter(([id])=>id!=='home'&&can(id));
+ const editable=can('layoutCustomize'),allowed=sections.flatMap(([,rows])=>rows).filter(([id])=>id!=='home'&&can(id));
  const colors={sale:'blue',system:'teal',purchase:'purple',stock:'teal',customerPayment:'green',systemPayment:'green',supplierPayment:'red',customers:'pink',suppliers:'purple',products:'orange',customerDebts:'orange',profit:'blue',cash:'green'};
  const labelById=new Map(allowed),matches=([id,label])=>matchesSectionQuery(id,label,sectionQuery);
  const grouped=sectionGroups.map(group=>[group.title,group.ids.filter(id=>labelById.has(id)).map(id=>[id,labelById.get(id)]).filter(matches)]).filter(([,rows])=>rows.length);

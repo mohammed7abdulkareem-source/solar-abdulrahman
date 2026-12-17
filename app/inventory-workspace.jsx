@@ -7,7 +7,7 @@ import {StockReconciliation} from './reconciliation-workspace';
 import {inventoryCall,useInventoryRequest,useWarehouseInventory,WarehouseField} from './warehouse-data';
 import {filteredStock,quantity,escapeHtml as e,warehouseDate} from './warehouse-utils.mjs';
 import {formatMoney} from './money-format.mjs';
-import {representativeCustomerType} from './access-utils.mjs';
+import {salesRole,isPriceViewer,fixedSalesRoleLabels} from './sales-roles.mjs';
 import {stockPricePermissions} from './stock-price-permissions.mjs';
 import {visibleBalancePrices} from './inventory-balance-prices.mjs';
 import {usesPersonalSalePrices} from './inventory-valuation.mjs';
@@ -25,18 +25,18 @@ export function transferDocument(t,priced=false){
  const table='<table data-pdf-paginate><thead><tr><th>ت</th><th>المادة / البراند</th><th>الكمية</th>'+(priced?'<th>كلفة الوحدة د.ع</th><th>الكلفة د.ع</th>':'')+'</tr></thead><tbody>'+t.items.map((i,n)=>'<tr><td>'+(n+1)+'</td><td>'+e(i.name)+'<br><small>'+e([i.code,i.brand,i.category].filter(Boolean).join(' • '))+'</small></td><td>'+quantity(i.qty)+'</td>'+(priced?'<td>'+formatMoney(i.unitCost)+'</td><td>'+formatMoney(i.unitCost*i.qty)+'</td>':'')+'</tr>').join('')+'</tbody></table>';
  return '<section class="inventoryTransferReport">'+meta+'<div class="documentCounts"><span>عدد المواد: '+quantity(t.items.length)+'</span><span>الكمية الإجمالية: '+quantity(t.items.reduce((sum,i)=>sum+Number(i.qty||0),0))+'</span><span>'+ (priced?'الكلف المثبتة · دينار عراقي IQD':'كشف كميات بدون أسعار')+'</span></div>'+(t.preparedBy?'<div class="meta"><div>جهّزها: '+e(t.preparedBy)+'</div><div>تاريخ التجهيز: '+e(warehouseDate(t.preparedAt))+'</div></div>':'')+table+'<p>نقل داخلي بالكلفة المثبّتة عند النقل. لا يغيّر الأرباح أو القاصات.</p>'+(t.note?'<div class="notes"><b>ملاحظات النقل</b><br>'+e(t.note)+'</div>':'')+'</section>';
 }
-function StockRows({rows,columns}){
+function StockRows({rows,columns,unitOnly=false}){
  return <div className="inventoryRows">{rows.length?rows.map(p=><article key={p.id} data-stock-product={p.id}>
   <div className="inventoryMaterial"><b dir="auto">{p.name}</b>
    <small><bdi>{p.code}</bdi>{[p.brand,p.category].filter(Boolean).map((mark,i)=><span key={i}> · {mark}</span>)}</small></div>
   <div className="inventoryQty"><small>متاح</small><strong><bdi dir="ltr">{materialQuantity(p.qty)}</bdi></strong>
-   {Number(p.reservedQty)!==0&&p.reservedQty!=null&&<small className="inventoryReserved">محجوز للنقل <bdi>{materialQuantity(p.reservedQty)}</bdi></small>}</div>
+   {!unitOnly&&Number(p.reservedQty)!==0&&p.reservedQty!=null&&<small className="inventoryReserved">محجوز للنقل <bdi>{materialQuantity(p.reservedQty)}</bdi></small>}</div>
   {columns.length>0&&<div className="inventoryRowPrices">{columns.map(col=>{
-   const source=balancePriceSource(p,col);
+   const source=!unitOnly&&balancePriceSource(p,col);
    return <div key={col.key} className={'stockPricePair '+col.key}>
     <div data-stock-unit={col.key}><span>{col.unit}{source&&<small> · {source}</small>}</span>
      <strong><bdi dir="ltr">{stockUnitPrice(p[col.field],true)}</bdi> د.ع</strong></div>
-    <div data-stock-value={col.key}><span>القيمة</span><bdi>{stockMoney(stockValue(p,col.field))}</bdi></div>
+    {!unitOnly&&<div data-stock-value={col.key}><span>القيمة</span><bdi>{stockMoney(stockValue(p,col.field))}</bdi></div>}
    </div>;
   })}</div>}
  </article>):<p className="inventoryEmpty">لا توجد مواد ضمن البحث في المخزن المحدد.</p>}</div>;
@@ -58,26 +58,33 @@ function StockScope({scope}){
 export default function InventoryWorkspace({profile,a4=documentA4,onChanged,initialTransferId=''}){
  const [selectedTab,setTab]=useState(initialTransferId?'transfers':'balances'),[mode,setMode]=useState('total');
  const [query,setQuery]=useState(''),[hideZero,setHideZero]=useState(true);
- const [selection,setSelection]=useState({});
- const balancesOnly=!!representativeCustomerType(profile);
+ const role=salesRole(profile),viewer=isPriceViewer(profile),balancesOnly=!!role;
+ const [selection,setSelection]=useState(()=>viewer?{wholesale:role==='wholesaleViewer',retail:role==='retailViewer'}:{});
  const tab=balancesOnly?'balances':selectedTab;
  const radioName=useId(),split=mode==='warehouses',balances=tab==='balances';
  const permissions=stockPricePermissions(profile);
- const versionKey=JSON.stringify([profile.id,profile.user_type,permissions]);
- const inventory=useWarehouseInventory({aggregate:true,byWarehouse:balances&&split,balancePrices:balances,versionKey});
+ const versionKey=JSON.stringify([profile.id,profile.user_type,role,permissions]);
+ const viewerChannel=viewer?(role==='wholesaleViewer'?'wholesale':'retail'):null;
+ const inventory=useWarehouseInventory({aggregate:true,byWarehouse:balances&&split,balancePrices:balances,viewerChannel,versionKey});
  const scope=stockWarehouseScope(inventory.warehouses,inventory.warehouseId),warehouseName=scope.label;
  const options=stockPriceColumns({prices:permissions}).filter(col=>inventory.pricePermissions?.[col.key]===true);
  const prices=visibleBalancePrices(permissions,inventory.pricePermissions,selection);
  const columns=stockPriceColumns({prices});
- const view=useMemo(()=>inventory.ready&&tab==='balances'?inventoryBalanceView({
-  products:inventory.products,warehouses:inventory.warehouses,warehouseBalances:inventory.warehouseBalances,
-  warehouseId:inventory.warehouseId,byWarehouse:split,query,hideZero
- }):null,[inventory.ready,inventory.products,inventory.warehouses,inventory.warehouseBalances,inventory.warehouseId,split,tab,query,hideZero]);
- const doc=view?inventoryBalanceDocument(view,{warehouseName,warehouseNames:scope.names,byWarehouse:split,prices,hideZero,query}):null;
+ const view=useMemo(()=>{
+  if(!inventory.ready||!balances)return null;
+  // Only available quantities are visible to price viewers. A fully
+  // reserved product is zero in that view, even in the warehouse detail.
+  const visible=rows=>viewer&&hideZero?rows.filter(row=>Number(row.qty)>0):rows;
+  return inventoryBalanceView({
+   products:visible(inventory.products),warehouses:inventory.warehouses,warehouseBalances:visible(inventory.warehouseBalances),
+   warehouseId:inventory.warehouseId,byWarehouse:split,query,hideZero
+  });
+ },[inventory.ready,inventory.products,inventory.warehouses,inventory.warehouseBalances,inventory.warehouseId,split,balances,viewer,query,hideZero]);
+ const doc=view&&!viewer?inventoryBalanceDocument(view,{warehouseName,warehouseNames:scope.names,byWarehouse:split,prices,hideZero,query}):null;
  function changed(){inventory.refresh();onChanged?.();}
- return <section className="inventoryWorkspace inventoryDashboard" dir="rtl">
+ return <section className="inventoryWorkspace inventoryDashboard" dir="rtl" data-price-viewer={viewer||undefined}>
   <header className="inventoryHeading"><span className="inventoryHeadingIcon"><AppIcon name="warehouse" size={25}/></span>
-   <div><h2>المخزون والمخازن</h2><StockScope scope={scope}/></div><button type="button" className="inventoryRefresh" aria-label="تحديث أرصدة المخازن" onClick={inventory.refresh}><AppIcon name="refresh" size={17}/>تحديث</button></header>
+   <div><h2>{viewer?(role==='wholesaleViewer'?'المواد وأسعار الجملة':'المواد وأسعار المفرد'):'المخزون والمخازن'}</h2><StockScope scope={scope}/></div><button type="button" className="inventoryRefresh" aria-label="تحديث أرصدة المخازن" onClick={inventory.refresh}><AppIcon name="refresh" size={17}/>تحديث</button></header>
   {!balancesOnly&&<nav className="inventoryTabs" aria-label="إدارة المخزون">{[['balances','الأرصدة','stock'],...(inventory.canTransfer?[['new','نقل مواد','exchange']]:[]),['transfers','وصولات النقل','receipt'],...(inventory.canManage?[['manage','إدارة المخازن','warehouse']]:[])].map(([key,label,icon])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}><AppIcon name={icon} size={17}/>{label}</button>)}</nav>}
   {tab==='balances'&&<section className="inventoryBalancePanel" aria-label="أرصدة المواد">
    <div className="inventoryCard inventoryBalanceTools">
@@ -89,7 +96,7 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,init
       <label key={key}><input type="radio" name={radioName} value={key} checked={mode===key} onChange={()=>setMode(key)}/><span><AppIcon name={icon} size={16}/>{label}</span></label>)}</div></fieldset>
      <label className="stockHideZero"><input type="checkbox" checked={hideZero} onChange={ev=>setHideZero(ev.target.checked)}/>إخفاء الأرصدة الصفرية</label>
      {options.length>0&&<fieldset className="stockToggles">
-      <legend>الأسعار المعروضة في الأرصدة والكشف</legend>
+      <legend>{viewer?'سعر الوحدة المعروض':'الأسعار المعروضة في الأرصدة والكشف'}</legend>
       <div>{options.map(({key,unit})=><label key={key} className={'stockPriceToggle '+key} data-checked={prices[key]}>
        <input type="checkbox" checked={prices[key]} onChange={ev=>{
         const checked=ev.target.checked;
@@ -99,14 +106,21 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,init
      </fieldset>}
     </div>
    </div>
-   {view&&<><StockMetrics totals={view.totals} columns={columns}/>
+   {view&&<>{!viewer&&<StockMetrics totals={view.totals} columns={columns}/>}
     <section className="inventoryStockList" aria-label={split?'تفصيل الأرصدة حسب المخزن':'مجموع أرصدة المواد'}>
      <div className="inventoryBalanceListHead"><h3>{split?'الأرصدة حسب المخزن':'أرصدة المواد'}</h3><span>{warehouseName}</span></div>
-     {split?view.groups.length?view.groups.map(w=><section key={w.id} data-stock-warehouse={w.id} aria-label={w.name} className="inventoryStockGroup"><header><div><AppIcon name="warehouse" size={18}/><h4>{w.name}</h4>{w.active===false&&<small>موقوف</small>}</div>
-      <small>{materialQuantity(w.rows.length)} مادة · <bdi>{materialQuantity(w.available)}</bdi> متاح{columns.map(col=><span key={col.key} className="stockGroupValue">{col.value} <bdi>{stockMoney(w[col.total])}</bdi></span>)}</small></header><StockRows rows={w.rows} columns={columns}/></section>):<p className="inventoryEmpty">لا توجد مخازن مسموحة لعرض أرصدتها.</p>:<StockRows rows={view.rows} columns={columns}/>}
+     {split?view.groups.length?view.groups.map(w=><section key={w.id} data-stock-warehouse={w.id} aria-label={w.name} className="inventoryStockGroup">
+      <header>
+       <div><AppIcon name="warehouse" size={18}/><h4>{w.name}</h4>{w.active===false&&<small>موقوف</small>}</div>
+       <small>{materialQuantity(w.rows.length)} مادة
+        {!viewer&&<> · <bdi>{materialQuantity(w.available)}</bdi> متاح{columns.map(col=><span key={col.key} className="stockGroupValue">{col.value} <bdi>{stockMoney(w[col.total])}</bdi></span>)}</>}
+       </small>
+      </header>
+      <StockRows rows={w.rows} columns={columns} unitOnly={viewer}/>
+     </section>):<p className="inventoryEmpty">لا توجد مخازن مسموحة لعرض أرصدتها.</p>:<StockRows rows={view.rows} columns={columns} unitOnly={viewer}/>}
     </section></>}
    {inventory.loading&&<p role="status" className="inventoryEmpty">جاري تحميل أرصدة المواد…</p>}
-   <section className="inventoryBalanceExport" aria-label="تصدير أرصدة المخزون"><h3>كشف أرصدة المخزون</h3><ReportActions showPrint enabled={!!view} html={doc?a4(doc.title,doc.body,doc.total,doc.subtitle):''} filename={(split?'أرصدة-حسب-المخزن-':'مجموع-الأرصدة-')+warehouseName}/></section>
+   {!viewer&&<section className="inventoryBalanceExport" aria-label="تصدير أرصدة المخزون"><h3>كشف أرصدة المخزون</h3><ReportActions showPrint enabled={!!view} html={doc?a4(doc.title,doc.body,doc.total,doc.subtitle):''} filename={(split?'أرصدة-حسب-المخزن-':'مجموع-الأرصدة-')+warehouseName}/></section>}
    {!balancesOnly&&inventory.canAdjust&&inventory.warehouseId&&inventory.ready&&<StockReconciliation key={inventory.warehouseId} warehouseId={inventory.warehouseId} products={inventory.products} onChanged={changed}/>}
    {!balancesOnly&&inventory.canAdjust&&!inventory.warehouseId&&<p className="inventoryHint">اختر مخزناً محدداً لإجراء تسوية الجرد عليه.</p>}
   </section>}
@@ -206,10 +220,16 @@ function WarehouseManagement({onChanged}){
  async function save(ev){ev.preventDefault();if(busy)return;setBusy(true);setError('');try{await send('warehouse_save',{name,...(edit?{id:edit.id,revision:edit.revision,active:edit.active}:{})});setName('');setEdit(null);await load();onChanged?.();}catch(e){setError(e.message);}finally{setBusy(false);}}
  return <><div className="inventoryCard"><h3>المخازن</h3><form className="inventoryNewWarehouse" onSubmit={save}><label>{edit?'تعديل اسم المخزن':'إضافة مخزن جديد'}<input aria-label="اسم المخزن" required maxLength={100} value={name} disabled={busy} onChange={ev=>setName(ev.target.value)}/></label><button className="inventoryPrimary" disabled={busy}>{busy?'جاري الحفظ…':edit?'حفظ الاسم':'إضافة المخزن'}</button>{edit&&<button type="button" onClick={()=>{setEdit(null);setName('');}}>إلغاء</button>}</form>{error&&<p role="alert" className="workflowError">{error}</p>}{data?.warehouses.map(w=><div className="inventoryWarehouseRow" key={w.id}><span><b>{w.name}</b><small>{w.is_primary?'المخزن الأساسي':w.active?'فعال':'موقوف'}</small></span><button type="button" onClick={()=>{setEdit(w);setName(w.name);}}>تعديل</button>{!w.is_primary&&<button type="button" disabled={busy} onClick={async()=>{if(!confirm((w.active?'إيقاف':'تفعيل')+' '+w.name+'؟'))return;setBusy(true);setError('');try{await send('warehouse_save',{id:w.id,revision:w.revision,name:w.name,active:!w.active});await load();onChanged?.();}catch(e){setError(e.message);}finally{setBusy(false);}}}>{w.active?'إيقاف':'تفعيل'}</button>}</div>)}</div><WarehouseAccessManager onChanged={onChanged}/></>;
 }
+function warehouseUserRole(user){
+ if(!user.representative)return user.role==='warehouse'?'مسؤول تجهيز':'مستخدم';
+ const role=['wholesale','retail'].includes(user.representative)?user.representative+'Rep':user.representative;
+ return fixedSalesRoleLabels[role]||'عرض الأرصدة';
+}
+
 export function WarehouseAccessManager({onChanged}){
  const [data,setData]=useState(null),[selected,setSelected]=useState(''),[draft,setDraft]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');const send=useInventoryRequest();
  useEffect(()=>{let live=true;inventoryCall('manage').then(r=>live&&setData(r)).catch(e=>live&&setError(e.message));return()=>{live=false;};},[]);
  function choose(id){setSelected(id);const user=data?.users.find(u=>u.id===id);setDraft(user?{...user,ids:[...user.ids]}:null);setMessage('');setError('');}
- async function save(ev){ev.preventDefault();if(busy||!draft)return;setBusy(true);setError('');setMessage('');try{await send('access_save',{userId:draft.id,all:draft.all,ids:draft.ids,transferDirections:draft.transferDirections,revision:draft.revision});const fresh=await inventoryCall('manage');setData(fresh);setDraft(fresh.users.find(u=>u.id===selected));setMessage('تم حفظ مخازن المستخدم وصلاحية النقل.');onChanged?.();}catch(e){setError(e.message||'تعذر حفظ الصلاحيات');}finally{setBusy(false);}}
- return <section className="inventoryCard inventoryAccess"><div className="inventorySectionTitle"><AppIcon name="shield" size={21}/><h3>صلاحيات المخازن</h3></div><p className="inventoryHint">الإدارة ترى كل المخازن. حدّد للمستخدم مخزناً أو أكثر، أو كل المخازن الحالية والجديدة.</p><form onSubmit={save}><label>المستخدم<select aria-label="مستخدم صلاحيات المخازن" value={selected} disabled={busy||!data} onChange={ev=>choose(ev.target.value)}><option value="">اختر المستخدم</option>{data?.users.map(u=><option key={u.id} value={u.id}>{u.name} · {u.representative==='retail'?'مندوب مفرد':u.representative==='wholesale'?'مندوب جملة':u.role==='warehouse'?'مسؤول تجهيز':'مستخدم'}</option>)}</select></label>{draft&&<><div className="inventoryAccessScope"><label><input type="radio" name="warehouse-access" checked={draft.all} disabled={busy} onChange={()=>setDraft(d=>({...d,all:true}))}/>جميع المخازن الحالية والمستقبلية</label><label><input type="radio" name="warehouse-access" checked={!draft.all} disabled={busy} onChange={()=>setDraft(d=>({...d,all:false}))}/>مخازن محددة</label></div>{!draft.all&&<div className="inventoryWarehouseChecks">{data.warehouses.filter(w=>w.active).map(w=><label key={w.id}><input type="checkbox" checked={draft.ids.includes(w.id)} disabled={busy} onChange={ev=>setDraft(d=>({...d,ids:ev.target.checked?[...d.ids,w.id]:d.ids.filter(id=>id!==w.id)}))}/>{w.name}</label>)}</div>}{draft.representative?<p className="inventoryHint">يستطيع المندوب الاطلاع على أرصدة المخازن المحددة دون نقل المواد بينها.</p>:<><fieldset className="transferDirectionPermissions"><legend>اتجاهات النقل المسموحة</legend>{[["fromPrimary","من المخزن الرئيسي إلى المخازن الأخرى"],["toPrimary","من المخازن الأخرى إلى المخزن الرئيسي"],["other","بين المخازن الأخرى"]].map(([key,label])=><label className="inventoryTransferPermission" key={key}><input type="checkbox" checked={!!draft.transferDirections?.[key]} disabled={busy} onChange={ev=>setDraft(d=>({...d,transferDirections:{...d.transferDirections,[key]:ev.target.checked}}))}/>{label}</label>)}</fieldset><p className="inventoryHint">اختر مخزن المصدر والوجهة ضمن مخازن المستخدم. صلاحية النقل تفعّل قسم المخزون له. مسؤول التجهيز يشاهد الطلبات الخارجة من مخزنه فقط، دون أسعار. المستخدم الإداري يبقى يشاهد وصولاته فقط.</p></>}<button className="inventoryPrimary" disabled={busy}>{busy?'جاري الحفظ…':'حفظ صلاحيات المخازن'}</button></>}{error&&<p role="alert" className="workflowError">{error}</p>}{message&&<p role="status" className="workflowSuccess">{message}</p>}</form></section>;
+ async function save(ev){ev.preventDefault();if(busy||!draft)return;setBusy(true);setError('');setMessage('');try{await send('access_save',{userId:draft.id,all:draft.all,ids:draft.ids,transferDirections:draft.representative?{fromPrimary:false,toPrimary:false,other:false}:draft.transferDirections,revision:draft.revision});const fresh=await inventoryCall('manage');setData(fresh);setDraft(fresh.users.find(u=>u.id===selected));setMessage(draft.representative?'تم حفظ المخازن المسموح بعرضها.':'تم حفظ مخازن المستخدم وصلاحية النقل.');onChanged?.();}catch(e){setError(e.message||'تعذر حفظ الصلاحيات');}finally{setBusy(false);}}
+ return <section className="inventoryCard inventoryAccess"><div className="inventorySectionTitle"><AppIcon name="shield" size={21}/><h3>صلاحيات المخازن</h3></div><p className="inventoryHint">الإدارة ترى كل المخازن. حدّد للمستخدم مخزناً أو أكثر، أو كل المخازن الحالية والجديدة.</p><form onSubmit={save}><label>المستخدم<select aria-label="مستخدم صلاحيات المخازن" value={selected} disabled={busy||!data} onChange={ev=>choose(ev.target.value)}><option value="">اختر المستخدم</option>{data?.users.map(u=><option key={u.id} value={u.id}>{u.name} · {warehouseUserRole(u)}</option>)}</select></label>{draft&&<><div className="inventoryAccessScope"><label><input type="radio" name="warehouse-access" checked={draft.all} disabled={busy} onChange={()=>setDraft(d=>({...d,all:true}))}/>جميع المخازن الحالية والمستقبلية</label><label><input type="radio" name="warehouse-access" checked={!draft.all} disabled={busy} onChange={()=>setDraft(d=>({...d,all:false}))}/>مخازن محددة</label></div>{!draft.all&&<div className="inventoryWarehouseChecks">{data.warehouses.filter(w=>w.active).map(w=><label key={w.id}><input type="checkbox" checked={draft.ids.includes(w.id)} disabled={busy} onChange={ev=>setDraft(d=>({...d,ids:ev.target.checked?[...d.ids,w.id]:d.ids.filter(id=>id!==w.id)}))}/>{w.name}</label>)}</div>}{draft.representative?<p className="inventoryHint">تقتصر صلاحية هذا الحساب في المخزون على عرض المواد والأسعار المسموح بها في المخازن المحددة.</p>:<><fieldset className="transferDirectionPermissions"><legend>اتجاهات النقل المسموحة</legend>{[["fromPrimary","من المخزن الرئيسي إلى المخازن الأخرى"],["toPrimary","من المخازن الأخرى إلى المخزن الرئيسي"],["other","بين المخازن الأخرى"]].map(([key,label])=><label className="inventoryTransferPermission" key={key}><input type="checkbox" checked={!!draft.transferDirections?.[key]} disabled={busy} onChange={ev=>setDraft(d=>({...d,transferDirections:{...d.transferDirections,[key]:ev.target.checked}}))}/>{label}</label>)}</fieldset><p className="inventoryHint">اختر مخزن المصدر والوجهة ضمن مخازن المستخدم. صلاحية النقل تفعّل قسم المخزون له. مسؤول التجهيز يشاهد الطلبات الخارجة من مخزنه فقط، دون أسعار. المستخدم الإداري يبقى يشاهد وصولاته فقط.</p></>}<button className="inventoryPrimary" disabled={busy}>{busy?'جاري الحفظ…':'حفظ صلاحيات المخازن'}</button></>}{error&&<p role="alert" className="workflowError">{error}</p>}{message&&<p role="status" className="workflowSuccess">{message}</p>}</form></section>;
 }

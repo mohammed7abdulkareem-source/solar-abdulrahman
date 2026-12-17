@@ -1,6 +1,7 @@
 import {canAccessSupplier,canOpenPage,isAdministrator,isEngineer,isWarehouse} from './access-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 import {stockPricePermissions} from './stock-price-permissions.mjs';
+import {isPriceViewer} from './sales-roles.mjs';
 import {balancePriceOptions} from './inventory-balance-prices.mjs';
 
 export function searchCategories(profile){
@@ -15,6 +16,9 @@ export function scopedSearchResults(profile,category,response){
  const allowed=searchCategories(profile);
  const visible={customers:[],products:[],suppliers:[],more:{}};
  if(response?.viewerId!=null&&String(response.viewerId)!==String(profile?.id))return visible;
+ // A role change can retain the same user ID. A read-only viewer must
+ // never reuse warehouse totals from a previous sales or office session.
+ if(isPriceViewer(profile)&&Array.isArray(response?.available)&&response.available.some(key=>key!=='products'))return visible;
  for(const key of allowed){
   if(key==='all'||(category!=='all'&&key!==category)||!Array.isArray(response?.[key]))continue;
   if(Array.isArray(response.available)&&!response.available.includes(key))continue;
@@ -37,12 +41,16 @@ function searchQuantity(value){
  return searchBalanceAmount(value)===null?null:value;
 }
 function projectSearchProduct(row,profile){
+ const viewer=isPriceViewer(profile);
+ const quantities=item=>({
+  qty:searchQuantity(item.qty),
+  ...(!viewer?{reserved:searchQuantity(item.reserved),bookQty:searchQuantity(item.bookQty)}:{})
+ });
  const material={
   id:row.id,name:row.name,code:row.code,brand:row.brand,category:row.category,
-  qty:searchQuantity(row.qty),reserved:searchQuantity(row.reserved),bookQty:searchQuantity(row.bookQty),
+  ...quantities(row),
   warehouses:Array.isArray(row.warehouses)?row.warehouses.filter(hasAvailableStock).map(w=>({
-   id:w.id,name:w.name,active:w.active,qty:searchQuantity(w.qty),
-   reserved:searchQuantity(w.reserved),bookQty:searchQuantity(w.bookQty)
+   id:w.id,name:w.name,active:w.active,...quantities(w)
   })):[]
  };
  const rights=stockPricePermissions(profile);
@@ -55,7 +63,7 @@ function projectSearchProduct(row,profile){
  }
  // Older materialPrice/salePrice values were wholesale quotes. They cannot
  // identify a retail price, even for a viewer with only the system permission.
- if(rights.wholesale&&!Object.hasOwn(row,'wholesalePrice')&&!Object.hasOwn(row,'retailPrice')){
+ if(rights.wholesale&&!viewer&&!Object.hasOwn(row,'wholesalePrice')&&!Object.hasOwn(row,'retailPrice')){
   if(isAdministrator(profile)&&Object.hasOwn(row,'salePrice')){
    material.salePrice=material.wholesalePrice=searchBalanceAmount(row.salePrice);
    if(['cost','configured'].includes(row.salePriceSource))material.salePriceSource=material.wholesalePriceSource=row.salePriceSource;

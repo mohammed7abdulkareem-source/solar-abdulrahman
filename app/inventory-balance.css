@@ -112,3 +112,13 @@ details.stockScope ul{margin:5px 0 0;padding-inline-start:18px}
 .inventoryTransfer .transferInboundChoice{display:flex;align-items:flex-start;gap:.65rem;padding:.8rem;border:1px solid var(--line,#d1e0e1);border-radius:.7rem}
 .inventoryTransfer .transferInboundChoice input{width:1.2rem;height:1.2rem;min-height:0;flex:none}
 .transferInboundChoice span{display:grid;gap:.2rem}.transferInboundChoice small{font-weight:400}
+
+/* A price viewer reads one unit price per material, with no valuation row. */
+.inventoryDashboard[data-price-viewer] .stockPricePair {padding:10px 12px}
+.inventoryDashboard[data-price-viewer] .stockPricePair strong {font-size:17px}
+.inventoryDashboard[data-price-viewer] .inventoryHeading>div {min-width:0;overflow-wrap:anywhere}
+@media(min-width:821px){
+ .inventoryDashboard[data-price-viewer] .inventoryStockList .inventoryRows article {grid-template-columns:minmax(0,1fr) minmax(80px,auto) minmax(260px,32%);column-gap:22px}
+ .inventoryDashboard[data-price-viewer] .inventoryRowPrices {grid-column:3;margin:0}
+ .inventoryDashboard[data-price-viewer] .inventoryStockList .inventoryQty {text-align:center}
+}

@@ -1,3 +1,5 @@
+import {salesRole,hasConflictingSalesRoles} from './sales-roles.mjs';
+
 // Mirror solar_private.stock_price_permissions. The server also projects
 // each price separately. A checkbox can narrow that projection, never widen it.
 export function stockPricePermissions(profile){
@@ -5,8 +7,13 @@ export function stockPricePermissions(profile){
  if(profile?.active!==true||['installer','warehouse'].includes(profile.user_type))return none;
  if(profile.is_admin===true)return {cost:true,wholesale:true,retail:true};
  const p=profile.permissions||{};
- const wholesale=p.wholesaleRep===true,retail=p.retailRep===true;
- if(wholesale||retail)return wholesale&&retail?none:{cost:false,wholesale,retail};
+ const role=salesRole(profile);
+ if(role){
+  if(hasConflictingSalesRoles(profile))return none;
+  return {cost:false,
+   wholesale:role==='wholesaleRep'||role==='wholesaleViewer'||role==='salesOffice',
+   retail:role==='retailRep'||role==='retailViewer'||role==='salesOffice'};
+ }
  const personal=p.profitUsesWholesalePrice===true;
  if(['stockCost','stockWholesalePrice','stockRetailPrice'].some(key=>Object.hasOwn(p,key))){
   return {cost:!personal&&p.stockCost===true,wholesale:p.stockWholesalePrice===true,retail:p.stockRetailPrice===true};

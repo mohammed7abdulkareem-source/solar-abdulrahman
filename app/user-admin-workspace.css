@@ -60,7 +60,8 @@
  .uaDetailsGrid,.uaPermissionGroup>div,.uaWarehouseList{grid-template-columns:minmax(0,1fr)}.uaReview{grid-template-columns:1fr}
  .uaCheck{padding:.4rem .2rem}.uaActions>button{flex:1}.uaPermissionBar{font-size:.83rem}
 }
-.uaRoleSelect{max-width:26rem;margin:.8rem 0}.uaRoleSelect label{display:grid;gap:.35rem;font-weight:650}
+.uaRoleSelect{max-width:26rem;min-width:0;margin:.8rem 0}.uaRoleSelect label{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;font-weight:650}
+.uaRoleSelect select{min-width:0;text-overflow:ellipsis}.uaRoleSelect optgroup{font-weight:700}.uaRoleSelect option{font-weight:400}
 
 .uaProfitBasis{min-width:0;border:1px solid #cae1dc;border-radius:.8rem;background:#f5faf8;padding:.4rem .85rem .7rem;margin:.6rem 0 1rem}
 .uaProfitBasis legend{padding-inline:.4rem;color:#21584f;font-size:.91rem;font-weight:700}
@@ -70,11 +71,14 @@
 .uaPermissionGroup .uaCheck:has(input:disabled){color:var(--ua-muted);cursor:default;background:#f4f7f9;border-radius:.65rem}
 .ua-wholesaleRep{--ua-role-color:#065e54;--ua-role-pale:#def4ed}
 .ua-retailRep{--ua-role-color:#21588e;--ua-role-pale:#e3effd}
+.ua-salesOffice{--ua-role-color:#12485f;--ua-role-pale:#def0f4}
+.ua-wholesaleViewer{--ua-role-color:#645024;--ua-role-pale:#fff4d8}
+.ua-retailViewer{--ua-role-color:#62468b;--ua-role-pale:#efe8fb}
 .uaRepCard{border:1px solid var(--ua-line);border-radius:1rem;overflow:hidden;margin-block:.85rem}
 .uaRepCard header{display:flex;gap:.75rem;align-items:center;padding:.9rem 1rem;background:var(--ua-role-pale);font-size:.9rem;color:var(--ua-role-color)}
 .uaRepCard h3{color:inherit;font-size:1.1rem}
 .uaRepCard .uaRoleIcon{background:var(--ua-role-color);color:white}
-.uaAvatar:is(.ua-wholesaleRep,.ua-retailRep){background:var(--ua-role-pale);color:var(--ua-role-color)}
+.uaAvatar:is(.ua-wholesaleRep,.ua-retailRep,.ua-salesOffice,.ua-wholesaleViewer,.ua-retailViewer){background:var(--ua-role-pale);color:var(--ua-role-color)}
 .uaRepCard ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.65rem 1rem;padding:1rem;margin:0}
 .uaRepCard li{display:flex;gap:.45rem;align-items:center;line-height:1.6}
 .uaRepCard li svg{flex:none;color:var(--ua-role-color)}
