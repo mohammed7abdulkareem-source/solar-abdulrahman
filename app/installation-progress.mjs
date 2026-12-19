@@ -14,7 +14,7 @@ export function installationProgress(job){
  const step=closed?'closed':!dispatched?'dispatch':readyForReview?'review':'field';
  const canApprove=step==='review'&&job.canCloseFile===true&&job.canManage===true;
  const stages=[['dispatch','التجهيز'],...(field?[['field',returned?'التصحيح':'التنصيب']]:[]),['review','المصاريف'],['closed','الإغلاق']];
- const label=closed?'ملف مغلق':!dispatched?'لدى المخزن':
+ const label=closed?'ملف مغلق':!dispatched?'بانتظار التجهيز':
   returned?'تصحيح التقرير':readyForReview?(report?'مراجعة التقرير':'مراجعة الملف'):
   status==='in_progress'?'قيد التنفيذ':'جاهز للتنصيب';
  return {step,stages,position:stages.findIndex(([key])=>key===step),label,returned,report,canApprove};

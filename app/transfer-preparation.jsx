@@ -1,18 +1,17 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import AppIcon from './app-icons';
-import {materialQuantity} from './material-movement-utils.mjs';
 import TransferActions from './transfer-changes';
 import WarehouseReceiptActions from './warehouse-receipt-actions';
-import {inventoryCall,useInventoryRequest,WarehouseField} from './warehouse-data';
-import WarehouseQueueRow,{QueueStates} from './warehouse-queue-row';
+import {inventoryCall,useInventoryRequest} from './warehouse-data';
+import WarehouseQueueRow,{QueueStates,QueueToolbar,WarehouseMaterials} from './warehouse-queue-row';
 import {beginWarehouseQueueRead} from './warehouse-queue-read.mjs';
 import {quantity,warehouseDate} from './warehouse-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 import {recordPage} from './record-browser-utils.mjs';
 import {transferStatus} from './inventory-workspace';
 
-const states=[['pending','بانتظار التجهيز'],['resolved','محسومة'],['','كل الطلبات']];
+const states=[['pending','بانتظار التجهيز','الانتظار'],['resolved','محسومة','محسومة'],['','كل الطلبات','الكل']];
 const outcomes=[['posted','مجهّزة'],['awaiting_receipt','بانتظار الاستلام'],['cancelled','ملغاة قبل الاستلام'],['reversed','ملغاة بعد التجهيز']];
 
 export default function TransferPreparation({inventory,a4,onChanged,refreshVersion=0,selectedTransfer='',onClearSelection}){
@@ -59,24 +58,26 @@ export default function TransferPreparation({inventory,a4,onChanged,refreshVersi
  }
  return <section className="warehouseTransferQueue" aria-label="قائمة نقل المخازن">
   {selectedTransfer?<button type="button" className="warehouseClearSearch" onClick={()=>{setQuery('');setSearch('');changeState('pending');onClearSelection?.();}}>عرض طلبات النقل كاملة</button>:<>
-   <QueueStates label="حالات تجهيز النقل" choices={states} counts={result?.statusCounts} value={state} onChange={changeState}/>
-   <form className="warehouseFilters warehouseDailySearch" onSubmit={find}>
-    <div className="warehouseSearchBox"><AppIcon name="search" size={18}/><input aria-label="بحث طلبات النقل" placeholder="رقم الطلب أو المخزن أو المستخدم" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-    <button type="submit" disabled={loading}>بحث / تحديث</button>
-    {inventory.warehouses.length===1?<span className="warehouseSingleSource"><AppIcon name="warehouse" size={17}/>المصدر: {inventory.warehouses[0].name}</span>:<WarehouseField inventory={inventory} allowAll label="مخزن المصدر المطلوب تجهيزه"/>}
-   </form>
+   <QueueToolbar transfer inventory={inventory} query={query} onQuery={setQuery} onSubmit={find} loading={loading}
+    filtered={!!search} onReset={()=>{setQuery('');setSearch('');setOffset(0);}}>
+    <QueueStates label="حالات تجهيز النقل" choices={states} counts={result?.statusCounts} value={state} onChange={changeState}/>
+   </QueueToolbar>
   </>}
   {message&&<p role="status" className="workflowSuccess">{message}</p>}
   {error&&<p role="alert" className="workflowError">{error} <button type="button" onClick={load}>إعادة المحاولة</button></p>}
-  {result&&<div className="warehouseListHead"><h2>{state==='pending'?'طلبات بانتظار التجهيز':state==='resolved'?'طلبات النقل المحسومة':'طلبات نقل المخازن'} <small>({quantity(result.count)})</small></h2></div>}
+  {result&&result.rows.length>0&&<div className="warehouseListHead"><h2>{search?'نتائج البحث':state==='resolved'?'نتائج النقل':'طلبات النقل الصادرة'}</h2></div>}
   {state==='resolved'&&result&&<dl className="warehouseOutcomes" aria-label="تفاصيل الطلبات المحسومة">{outcomes.map(([key,label])=>
    <div key={key} data-outcome={key}><dt>{label}</dt><dd>{result.statusCounts?.[key]==null?'—':quantity(result.statusCounts[key])}</dd></div>)}</dl>}
   {loading&&!result&&<p role="status" className="warehouseEmpty">جاري تحميل طلبات النقل…</p>}
   {result?.rows.map(t=><WarehouseQueueRow key={t.id} className="sourceTransferOrder" detailsClass="sourceTransferDetails" transfer selected={String(t.id)===String(selectedTransfer)}
    state={t.status} status={transferStatus(t.status,t.preparedAt)} label={'تفاصيل طلب النقل #'+t.receiptNo} items={t.items} quantityLabel={['posted','awaiting_receipt'].includes(t.status)?'المجهّز':t.status==='pending'?'المطلوب':'كمية الطلب'}
-   identity={<>طلب نقل <bdi>#{t.receiptNo}</bdi></>} title={<>{t.fromName} <span className="warehouseRouteArrow">إلى</span> {t.toName}</>} context={<><span title="مقدم الطلب"><AppIcon name="user" size={14}/>{t.actor||'غير محدد'}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(t.date)}</span></>}>
-   {()=><><div className="warehouseRowItems sourceTransferItems"><header className="warehouseMaterialsHeading"><h3>مواد طلب النقل</h3><span>الكمية</span></header>{t.items.map((i,n)=><div key={n} className="warehouseOrderLine"><span><b dir="auto">{i.name}</b><small>{[i.code,i.brand,i.category].filter(Boolean).join(' · ')}</small></span><strong dir="ltr">{materialQuantity(i.qty)}</strong></div>)}</div>
-    {(t.directInbound||t.inbound||t.expectsMainReceipt)&&<p>{t.directInbound?'دخول مباشر':'استلام المخزن الرئيسي'}{t.inbound?.responsible&&<> · مسؤول الدخول {t.inbound.responsible}</>}</p>}{t.note&&<p>{t.note}</p>}{t.preparedBy&&<p className="sourceTransferPrepared">جهّزها {t.preparedBy} · {warehouseDate(t.preparedAt)}</p>}
+   identity={<>طلب نقل <bdi>#{t.receiptNo}</bdi></>} title={<span className="warehouseRoute"><span>{t.fromName}</span> <span className="warehouseRouteArrow">إلى</span> <span>{t.toName}</span></span>} context={<><span title="مقدم الطلب"><AppIcon name="user" size={14}/>{t.actor||'غير محدد'}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(t.date)}</span></>}>
+   {()=><><WarehouseMaterials items={t.items} transfer/>
+    {(t.directInbound||t.inbound||t.expectsMainReceipt)&&<p className="warehouseNote">
+     <b>{t.directInbound?'دخول مباشر':'استلام المخزن الرئيسي'}</b>
+     {t.inbound?.responsible&&<> · مسؤول الدخول {t.inbound.responsible}</>}</p>}
+    {t.note&&<p className="warehouseNote"><b>ملاحظة</b> {t.note}</p>}
+    {t.preparedBy&&<p className="warehousePreparedBy sourceTransferPrepared"><AppIcon name="check" size={16}/>جهّز النقل {t.preparedBy} · {warehouseDate(t.preparedAt)}</p>}
     <TransferActions row={t} working={working} onUpdated={async text=>{
       setMessage(text);setError('');
       await Promise.allSettled([load(),Promise.resolve().then(onChanged)]);
@@ -86,7 +87,7 @@ export default function TransferPreparation({inventory,a4,onChanged,refreshVersi
     <WarehouseReceiptActions row={t} transfer a4={a4}/>
    </>}
   </WarehouseQueueRow>)}
-  {result&&!result.rows.length&&<p className="warehouseEmpty">{state==='pending'?'لا توجد طلبات نقل خارجة من مخزنك بانتظار التجهيز.':state==='resolved'?'لا توجد طلبات نقل محسومة ضمن الاختيار.':'لا توجد طلبات ضمن الاختيار.'}</p>}
+  {result&&!result.rows.length&&<p className="warehouseEmpty"><AppIcon name={search?"search":"truck"} size={26}/>{search?'لا توجد طلبات نقل مطابقة للبحث.':state==='pending'?'لا توجد طلبات نقل خارجة من مخزنك بانتظار التجهيز.':state==='resolved'?'لا توجد طلبات نقل محسومة ضمن الاختيار.':'لا توجد طلبات ضمن الاختيار.'}</p>}
   {result&&(result.count>30||offset>0)&&<nav className="archivePagination" aria-label="صفحات طلبات النقل"><button disabled={offset===0||loading} onClick={()=>setOffset(v=>Math.max(0,v-30))}>السابق</button><span>{Math.floor(offset/30)+1} / {Math.max(1,Math.ceil(result.count/30))}</span><button disabled={offset+30>=result.count||loading} onClick={()=>setOffset(v=>v+30)}>التالي</button></nav>}
  </section>;
 }

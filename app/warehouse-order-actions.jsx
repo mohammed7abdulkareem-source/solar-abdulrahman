@@ -85,7 +85,7 @@ export default function WarehouseOrderActions({row,busy,canCancel,onEdit,onReady
    <AppIcon name="refresh" size={17}/>إعادة للتجهيز
   </button>:<button type="button" className="warehouseConfirmReady" disabled={busy||row.pricingPending} aria-label="تم التجهيز ✓"
    onClick={()=>{if(confirm('تأكيد تجهيز جميع مواد الوصل #'+row.receiptNo+'؟'))void onReady();}}>
-   <AppIcon name="check" size={19}/>تم التجهيز
+   <AppIcon name="check" size={19}/>تأكيد التجهيز
   </button>}
   <button type="button" className="warehouseSaleEdit" disabled={busy||!row.canEdit} onClick={onEdit}>
    <AppIcon name="edit" size={17}/>تعديل المواد

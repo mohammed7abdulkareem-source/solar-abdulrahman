@@ -48,13 +48,15 @@ async function matches(root,expected){
 }
 async function layout(page,workspace,name){
  await h.layout(page,name,workspace);
- for(const width of [360,390,1366]){
+ for(const width of [320,360,390,1366]){
   await page.setViewportSize({width,height:865});
   const clipped=await workspace.locator('button,input,textarea').evaluateAll(nodes=>nodes.filter(el=>{
    const b=el.getBoundingClientRect();
    return b.width>0 && (b.left<-1 || b.right>innerWidth+1);
   }).map(el=>el.textContent||el.getAttribute('aria-label')));
   assert.deepEqual(clipped,[],name+' clipped controls at '+width);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow at '+width);
+  if(width===320)await page.screenshot({path:h.dir+'/'+name+'-320.png',animations:'disabled'});
  }
  await page.setViewportSize({width:390,height:865});
 }
@@ -81,11 +83,13 @@ try{
  await calendar.click();
  await filter('today').click();
  const waiting=card(panel,job.waiting);
+ await layout(p,waiting,'installer-waiting-dispatch');
  assert.equal(await waiting.getByRole('button',{name:'بانتظار تجهيز المخزن'}).isEnabled(),false);
  const start=ready.getByRole('button',{name:'بدء التنصيب',exact:true});
  await start.waitFor();assert.equal(await start.isEnabled(),true);
  const materials=ready.getByText(material,{exact:true});
- if(!await materials.isVisible())await ready.getByText(/مواد التنصيب|مواد المنظومة|المواد/).first().click();
+ assert.equal(await materials.isVisible(),false);
+ await ready.getByRole('button',{name:'المواد والتواصل',exact:true}).click();
  await materials.waitFor();assert.match(await ready.innerText(),/3|٣/);
  await start.click();
  const form=ready.locator('.completionForm');
@@ -109,7 +113,13 @@ try{
  assert.equal(Number(done.installationReport.expenseTotal),1234.5);
  assert.equal(await panel.locator('.approvalForm').count(),0);
  const deep=await h.open(engineer,route+'&job='+job.ready);
- await card(deep.page.locator('[data-installer-workspace]'),job.ready).waitFor();
+ const submitted=card(deep.page.locator('[data-installer-workspace]'),job.ready);
+ await submitted.waitFor();
+ await submitted.getByRole('button',{name:'عرض التقرير والتفاصيل',exact:true}).click();
+ await submitted.getByText(notes,{exact:true}).waitFor();
+ assert.match(await submitted.innerText(),/1,234\.5/);
+ await layout(deep.page,submitted,'installer-submitted-task');
+ assert.equal(await submitted.locator('.approvalForm,.jobSalePrice,.installationFinancials').count(),0);
  const admin=await h.open('admin',route+'&job='+job.ready);
  await admin.page.locator('.workflowJob').filter({hasText:'جاهز للتنصيب'}).first().waitFor();
  assert.equal(await admin.page.locator('[data-installer-workspace]').count(),0);

@@ -1,5 +1,6 @@
 import {normalizeSearch} from './party-search-utils.mjs';
-import {hasInstallationAppointment,installationFlexibleTask} from './installation-utils.mjs';
+import {installationProgress} from './installation-progress.mjs';
+import {hasInstallationAppointment,installationFlexibleTask,installationMatchesStatus} from './installation-utils.mjs';
 
 const dayFormat=new Intl.DateTimeFormat('ar-IQ',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Baghdad'});
 export const dayLabel=day=>dayFormat.format(new Date(day+'T12:00:00Z'));
@@ -29,6 +30,9 @@ export function matchesInstallationFilters(job,filters,today){
  if(engineer&&String(job.installerId||'none')!==engineer)return false;
  if(day&&(!hasInstallationAppointment(job)||job.installDate!==day))return false;
  switch(stage){
+ case 'expenses': return installationProgress(job).canApprove;
+ case 'today': case 'pending': case 'in_progress': case 'completed':
+  return installationMatchesStatus(job,stage,today);
  case 'ready': return job.warehouseStatus==='ready';
  case 'waiting': return job.warehouseStatus!=='ready';
  case 'returned': return job.installationStatus==='in_progress'&&job.installationReview?.status==='returned';
@@ -44,4 +48,15 @@ export function appointmentLabel(job,today){
  const date=dayLabel(job.installDate);
  const when=job.installDate===today?'اليوم':installationFlexibleTask(job,today)?'مرحّل من '+date:date;
  return when+' · '+job.installTime.slice(0,5);
+}
+
+// Use the same lifecycle as the receipt. An unassigned dispatch can reach
+// the review desk without an engineer ever marking a report complete.
+export function installationBuckets(jobs){
+ const groups={active:[],review:[],closed:[],all:jobs};
+ for(const job of jobs){
+  const {step}=installationProgress(job);
+  groups[step==='dispatch'||step==='field'?'active':step].push(job);
+ }
+ return groups;
 }

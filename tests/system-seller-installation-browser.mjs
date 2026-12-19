@@ -39,8 +39,27 @@ try{
  const root=page.locator('.installationWorkspace');
  const card=root.locator('[data-job-id="'+sale+'"]');
  await card.waitFor();
- const picker=root.locator('.installationExtraFilters select').first();
+ const toggle=root.locator('.installationFilterButton');
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ await toggle.click();
+ const picker=root.locator('.installationExtraFilters').getByLabel('المهندس',{exact:true});
  await picker.selectOption(engineer);
+ assert.equal(await root.locator('[data-job-id]').count(),1);
+ assert.equal(await root.locator('.officeJobContent').count(),0,'A single filtered result must remain a summary');
+ await card.getByRole('button',{name:'عرض ملف التنصيب',exact:true}).click();
+ await root.getByRole('button',{name:'العودة إلى القائمة',exact:true}).waitFor();
+ assert.equal(await card.locator('.approvalForm').count(),0,'A pending dispatch cannot be closed');
+ await h.layout(page,'pending-dispatch',card);
+ const tabs=card.getByRole('group',{name:'أقسام الملف'});
+ assert.equal(await tabs.getByRole('button',{name:'المتابعة'}).getAttribute('aria-pressed'),'true');
+ await tabs.getByRole('button',{name:/المواد/}).click();
+ await card.getByText('بطارية التنصيب',{exact:true}).waitFor();
+ await tabs.getByRole('button',{name:'المصاريف',exact:true}).click();
+ assert.match(await card.innerText(),/بعد تجهيز المخزن/);
+ assert.equal(await card.locator('.approvalForm').count(),0);
+ assert.doesNotMatch(await card.textContent(),/1,500,000|1,100,000/);
+ await root.getByRole('button',{name:'العودة إلى القائمة',exact:true}).click();
+ assert.equal(await picker.inputValue(),engineer,'Returning should retain the engineer selection');
  assert.equal(await root.locator('[data-job-id]').count(),1);
  await h.layout(page,'filtered-by-engineer',card);
  for(const [user,id,amount] of [[rep,sale,125000],[office,other,0]]){
@@ -63,6 +82,11 @@ try{
   await current.locator('.approvalForm').waitFor();
   if(amount)await current.getByLabel('المصاريف النهائية للمنظومة',{exact:true}).fill(String(amount));
   else await current.getByRole('button',{name:'بدون مصاريف',exact:true}).click();
+  const preview=current.locator('.installationApprovalPreview');
+  await preview.waitFor();
+  assert.equal(await preview.locator('.installationNet bdi').innerText(),(800000-amount).toLocaleString('en-US'));
+  assert.match(await preview.innerText(),amount?/يُخصم من قاصتك/:/لا توجد حركة على القاصة/);
+  assert.equal(cash(user),before,'Previewing expenses must not post them');
   await h.layout(history,label+'-approval',current.locator('.approvalForm'));
   assert.doesNotMatch(await current.innerText(),/1,500,000|1,100,000/);
   await current.getByRole('button',{name:'اعتماد المصاريف وإغلاق الملف',exact:true}).click();
@@ -71,7 +95,13 @@ try{
   assert.equal(cash(user),before-amount);
   assert.equal(scalar('select profit from public.transactions where id='+id),1100000-amount);
   assert.equal(scalar('select count(*) from public.solar_cash_entries where job_id='+id),amount?1:0);
+  await current.getByRole('button',{name:'الحساب',exact:true}).click();
+  assert.equal(await current.locator('.installationFinancials .installationNet bdi').innerText(),(800000-amount).toLocaleString('en-US'));
+  assert.doesNotMatch(await current.textContent(),/1,500,000|1,100,000/);
   assert.equal(await current.getByRole('button',{name:/فتح الملف/}).count(),0);
+  await history.getByRole('button',{name:'العودة إلى القائمة',exact:true}).click();
+  await history.locator('[data-stat="closed"]').click();
+  await history.locator('[data-job-id="'+id+'"][data-job-status="closed"]').waitFor();
  }
  await h.finish();
  console.log('PASS seller scope, engineer filter, receipt tracking, approvals, cash and company profit');

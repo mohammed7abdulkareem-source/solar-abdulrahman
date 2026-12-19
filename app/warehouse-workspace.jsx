@@ -1,14 +1,13 @@
 'use client';
 import PhoneActions from './phone-actions';
 import AppIcon from './app-icons';
-import {materialQuantity} from './material-movement-utils.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
-import WarehouseQueueRow,{QueueStates} from './warehouse-queue-row';
+import WarehouseQueueRow,{QueueStates,QueueToolbar,WarehouseMaterials} from './warehouse-queue-row';
 import {beginWarehouseQueueRead} from './warehouse-queue-read.mjs';
 import WarehouseReceiptActions from './warehouse-receipt-actions';
 import './warehouse-queue.css';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {inventoryCall,useWarehouseInventory,WarehouseField} from './warehouse-data';
+import {inventoryCall,useWarehouseInventory} from './warehouse-data';
 import TransferPreparation from './transfer-preparation';
 import InboundReceiving,{useInboundQueue} from './inbound-receiving';
 import WarehouseOrderActions from './warehouse-order-actions';
@@ -123,51 +122,73 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
   stock.refresh();
  };
  return <section className="dailyWarehouse" aria-label="تجهيز المخزن" data-testid="warehouse-daily-queue">
-  <header className="warehouseDayHead"><button className="warehouseQueueBack" type="button" onClick={onBack} aria-label="الرجوع إلى الشاشة السابقة" title="رجوع"><AppIcon name="arrow" size={20}/></button><div><h1>قائمة تجهيز المخزن</h1><small><AppIcon name="calendar" size={14}/>{new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',weekday:'long',day:'numeric',month:'long'}).format(new Date())}</small></div>
-   <button type="button" className="warehouseDayRefresh" disabled={busy||(pane==='invoices'&&loading)} aria-label="تحديث قائمة التجهيز" onClick={refresh}><AppIcon name="refresh" size={17}/><span>تحديث</span></button></header>
-  {profile?.user_type==='warehouse'&&<WarehouseAlerts userId={profile.id} warehouses={stock.warehouses}/>}
+  <header className="warehouseDayHead">
+   <button className="warehouseQueueBack" type="button" onClick={onBack} aria-label="الرجوع إلى الشاشة السابقة" title="رجوع"><AppIcon name="arrow" size={20}/></button>
+   <div className="warehouseDeskTitle"><h1 aria-label="قائمة تجهيز المخزن">تجهيز المخزن</h1>
+    <small>{new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',weekday:'long',day:'numeric',month:'long'}).format(new Date())}</small>
+   </div>
+   <button type="button" className="warehouseDayRefresh" disabled={busy||(pane==='invoices'&&loading)} aria-label="تحديث قائمة التجهيز" onClick={refresh}><AppIcon name="refresh" size={18}/><span>تحديث</span></button>
+   {profile?.user_type==='warehouse'&&<WarehouseAlerts userId={profile.id} warehouses={stock.warehouses}/>}
+  </header>
   {canPrepare&&<nav className={inboundQueue.canReview?"warehouseWorkTabs withInbound":"warehouseWorkTabs"} aria-label="نوع تجهيز المخزن">
-   <button type="button" aria-pressed={pane==='invoices'} onClick={()=>choosePane('invoices')}><AppIcon name="receipt" size={17}/>فواتير البيع{!search&&showRows&&result.statusCounts?.pending>0&&<b>{quantity(result.statusCounts.pending)}</b>}</button>
-   <button type="button" aria-pressed={pane==='transfers'} aria-label="طلبات نقل المخازن" onClick={()=>choosePane('transfers')}><AppIcon name="truck" size={17}/>طلبات النقل {Number(stock.pendingTransferCount)>0&&<b>{stock.pendingTransferCount}</b>}</button>
-   {inboundQueue.canReview&&<button type="button" aria-pressed={pane==='inbound'} onClick={()=>choosePane('inbound')}><AppIcon name="warehouse" size={17}/>استلام المواد {inboundQueue.count>0&&<b>{inboundQueue.count}</b>}</button>}
+   {[
+    ['invoices','receipt','فواتير البيع',!search&&showRows?result.statusCounts?.pending:null],
+    ['transfers','truck','طلبات النقل',stock.pendingTransferCount],
+    ...(inboundQueue.canReview?[['inbound','warehouse','استلام المواد',inboundQueue.count]]:[])
+   ].map(([id,icon,text,count])=><button key={id} type="button" aria-pressed={pane===id}
+    aria-label={id==='transfers'?'طلبات نقل المخازن':text} onClick={()=>choosePane(id)}>
+     <span className="warehouseTabIcon"><AppIcon name={icon} size={19}/>
+      {Number(count)>0&&<b title="بانتظار المراجعة">{quantity(count)}</b>}
+     </span>
+     <span>{text}</span>
+   </button>)}
   </nav>}
   {canPrepare&&pane!=='inbound'&&inboundQueue.error&&<p className="workflowError" role="alert">{inboundQueue.error} <button type="button" onClick={()=>inboundQueue.refresh()}>إعادة المحاولة</button></p>}
   {pane==='inbound'?<InboundReceiving queue={inboundQueue} selected={selectedInbound} onReceived={()=>{stock.refresh();setTransferRefresh(r=>r+1);onChanged?.();}}/>:pane==='transfers' &&canPrepare?<TransferPreparation inventory={stock} a4={a4} refreshVersion={transferRefresh} selectedTransfer={selectedTransfer} onClearSelection={onClearTransfer} onChanged={()=>{stock.refresh();inboundQueue.refresh();onChanged?.();}}/>:
   <section className="warehouseWorkspace warehouseDailyOrders">
-   <QueueStates label="قوائم التجهيز" choices={[[ 'pending','بانتظار التجهيز'],['ready','تم التجهيز'],['','كل الفواتير']]} counts={showRows?result.statusCounts:null} value={state} onChange={chooseState}/>
-   <form className="card warehouseFilters warehouseDailySearch" onSubmit={event=>{
-    event.preventDefault();const term=normalizeSearch(query).replace(/^#/,'');if(offset===0&&term===search)load();else{setOffset(0);setSearch(term);}
-    if(selectedInvoice)onClearSelection?.();
-   }}>
-    <div className="warehouseSearchBox"><AppIcon name="search" size={18}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="رقم الوصل أو اسم الزبون" aria-label="بحث فواتير التجهيز"/></div>
-    <button type="submit" disabled={loading}>بحث / تحديث</button>
-    <WarehouseField inventory={stock} allowAll label="مخزن التجهيز"/>
-    {(search||selectedInvoice)&&<button type="button" className="warehouseClearSearch" onClick={()=>{setQuery('');setSearch('');setState('pending');setOffset(0);onClearSelection?.();}}>عرض قائمة التجهيز كاملة</button>}
-   </form>
+   <QueueToolbar inventory={stock} query={query} onQuery={setQuery} filtered={!!search||!!selectedInvoice} loading={loading}
+    onReset={()=>{setQuery('');setSearch('');setState('pending');setOffset(0);onClearSelection?.();}}
+    onSubmit={event=>{
+     event.preventDefault();const term=normalizeSearch(query).replace(/^#/,'');
+     if(offset===0&&term===search)load();else{setOffset(0);setSearch(term);}
+     if(selectedInvoice)onClearSelection?.();
+    }}>
+    <QueueStates label="قوائم التجهيز" choices={[['pending','بانتظار التجهيز','الانتظار'],['ready','تم التجهيز','المجهّزة'],['','كل الفواتير','الكل']]}
+     counts={showRows?result.statusCounts:null} value={state} onChange={chooseState}/>
+   </QueueToolbar>
    {message&&<p role="status" className="workflowSuccess">{message}</p>}
    {error&&<p role="alert" className="workflowError">{error}</p>}
-   {showRows&&<div className="warehouseListHead"><h2>{state==='ready'?'الوصولات المجهّزة':state==='pending'?'وصولات بانتظار التجهيز':'وصولات التجهيز'} <small>({quantity(result.count)})</small></h2>
-    {first&&state==='pending'&&<button type="button" onClick={()=>reviewFirst(first)}>مراجعة وصل <bdi>#{first.receiptNo}</bdi><AppIcon name="eye" size={15}/></button>}</div>}
+   {showRows&&rows.length>0&&<div className="warehouseListHead">
+    <h2>{search?'نتائج البحث':'وصولات البيع'}</h2>
+    {first&&state==='pending'&&<button type="button" onClick={()=>reviewFirst(first)}>مراجعة وصل <bdi>#{first.receiptNo}</bdi><AppIcon name="eye" size={16}/></button>}
+   </div>}
    {loading&&!showRows&&<p role="status" className="empty">جاري تحميل الفواتير…</p>}
    {rows.map(row=>{
     const ready=row.status==='ready', pricing=!!row.pricingPending;
     const selected=String(row.id)===String(selectedInvoice);
     return <WarehouseQueueRow key={row.id} id={'warehouse-order-'+row.id} className="warehouseOrder" detailsClass="warehousePickList" selected={selected}
      state={ready?'ready':pricing?'pricing':'pending'} status={ready?'تم التجهيز':pricing?'بانتظار التسعير':'بانتظار التجهيز'}
-     label={'تفاصيل وصل #'+row.receiptNo} identity={<>{row.kind==='system'?'منظومة':'جملة'} · وصل <bdi>#{row.receiptNo}</bdi></>}
+     label={'تفاصيل وصل #'+row.receiptNo} identity={<>وصل <bdi>#{row.receiptNo}</bdi><span className="warehouseKind">{row.kind==='system'?'منظومة':'جملة'}</span></>}
      title={row.party||'زبون نقدي'} context={<><span title="مخزن التجهيز"><AppIcon name="warehouse" size={14}/>{row.warehouseName||'مخزن غير محدد'}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(row.date)}</span></>}
      items={row.items} quantityLabel={ready?'المجهّز':'المطلوب'} quantityTestId={ready?'warehouse-prepared-quantity':'warehouse-required-quantity'}>
-     {()=><>{editing?.id!==row.id&&<><div className="warehouseRowItems"><header className="warehouseMaterialsHeading"><h3>مواد الوصل</h3><span>الكمية</span></header>
-      {row.items.map(item=><div className="warehouseOrderLine" key={item.lineId??'pending-'+item.productId}><span><b dir="auto">{item.name}</b><small>{[item.code,item.brand,item.category].filter(Boolean).join(' · ')}</small></span><strong dir="ltr">{materialQuantity(item.qty)}</strong></div>)}
-     </div><PhoneActions phone={row.phone} label={row.party||'الزبون'}/>{row.address&&<p>{row.address}</p>}
-     {pricing&&<p className="warehousePricingBadge">تعديلات المواد بانتظار تسعير الإدارة</p>}
-     {row.preparedBy&&<p>جهّزها: {row.preparedBy} • {warehouseDate(row.preparedAt)}</p>}{row.note&&<p>{row.note}</p>}</>}
-     {editing?.id===row.id?<WarehouseOrderEditor key={editing.token} row={editing} onReload={async()=>{
-      const fresh=await inventoryCall('orders',{warehouseId:editing.warehouseId,search:'@id:'+editing.id,state:''});
-      if(!fresh.rows?.[0]?.canEdit){
-       setEditing(null);await load();setMessage('لم يعد الوصل متاحاً للتعديل. تم تحديث القائمة.');return;
+     {()=><>{editing?.id!==row.id&&<>
+      <WarehouseMaterials items={row.items}/>
+      {(row.phone||row.address)&&<div className="warehouseContact"><PhoneActions phone={row.phone} label={row.party||'الزبون'}/>
+       {row.address&&<span>{row.address}</span>}</div>}
+      {pricing&&<p className="warehousePricingBadge">تعديلات المواد بانتظار تسعير الإدارة</p>}
+      {row.preparedBy&&<p className="warehousePreparedBy"><AppIcon name="check" size={16}/>جهّز الوصل {row.preparedBy} · {warehouseDate(row.preparedAt)}</p>}
+      {row.note&&<p className="warehouseNote"><b>ملاحظة</b> {row.note}</p>}
+     </>}
+     {editing?.id===row.id?<WarehouseOrderEditor key={editing.token} row={editing} onReload={async signal=>{
+      const fresh=await inventoryCall('orders',{warehouseId:editing.warehouseId,search:'@id:'+editing.id,state:''},null,signal);
+      if(signal.aborted)return;
+      const latest=fresh.rows?.find(item=>String(item.id)===String(editing.id));
+      // A late response must never replace a different editor or reopen a cancelled one.
+      setEditing(current=>current===editing?(latest?.canEdit?latest:null):current);
+      if(!latest?.canEdit){
+       await load();setMessage('لم يعد الوصل متاحاً للتعديل. تم تحديث القائمة.');return;
       }
-      if(fresh.rows?.[0]){const latest=fresh.rows[0];setEditing(latest);setResult(current=>({...current,rows:current.rows.map(item=>String(item.id)===String(latest.id)?latest:item)}));}
+      setResult(current=>({...current,rows:current.rows.map(item=>String(item.id)===String(latest.id)?latest:item)}));
      }} onSave={(lines,note)=>action(editing,'save',lines,note)} onCancel={()=>setEditing(null)} busy={busy}/>:
      <WarehouseOrderActions row={row} busy={busy} canCancel={canPrepare} onEdit={()=>setEditing(row)}
       onReady={()=>action(row,'ready')} onReopen={()=>action(row,'reopen')}
@@ -176,7 +197,7 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
      </>}
     </WarehouseQueueRow>;
    })}
-   {showRows&&!loading&&!rows.length&&<section className="warehouseEmpty"><p>{search?'لا توجد فواتير مطابقة للبحث.':state==='pending'?'لا توجد فواتير بانتظار التجهيز.':state==='ready'?'لا توجد فواتير مجهّزة.':'لا توجد فواتير تجهيز.'}</p>
+   {showRows&&!loading&&!rows.length&&<section className="warehouseEmpty"><AppIcon name={search?"search":"package"} size={26}/><p>{search?'لا توجد فواتير مطابقة للبحث.':state==='pending'?'لا توجد فواتير بانتظار التجهيز.':state==='ready'?'لا توجد فواتير مجهّزة.':'لا توجد فواتير تجهيز.'}</p>
     {state==='pending'&&Number(result.statusCounts?.ready)>0&&<button type="button" onClick={()=>chooseState('ready')}>عرض {quantity(result.statusCounts.ready)} فاتورة مجهّزة</button>}</section>}
    {showRows&&(result.count>30||offset>0)&&<div className="archivePagination"><button disabled={offset===0||loading} onClick={()=>setOffset(Math.max(0,offset-30))}>السابق</button><span>{Math.floor(offset/30)+1} / {Math.max(1,Math.ceil(result.count/30))}</span><button disabled={offset+30>=result.count||loading} onClick={()=>setOffset(offset+30)}>التالي</button></div>}
   </section>}

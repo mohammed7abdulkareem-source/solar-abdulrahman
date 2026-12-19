@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {installationSearch,matchesInstallationFilters,appointmentLabel} from '../app/installation-queue.mjs';
+import {installationBuckets,installationSearch,matchesInstallationFilters,appointmentLabel} from '../app/installation-queue.mjs';
 
 const day='2026-12-13';
 const job={id:37411,receiptNo:74,party:'أحمد',customerPhone:'0770-456-7777',customerAddress:'بغداد',
@@ -40,4 +40,20 @@ test('the installation queue can look up the actual product and combine it with 
  assert.ok(matchesInstallationFilters(assigned,{engineer:'A',stage:'ready'},day));
  assert.ok(!matchesInstallationFilters(assigned,{engineer:'A',stage:'waiting'},day));
  assert.ok(!matchesInstallationFilters(assigned,{engineer:'B',stage:'ready'},day));
+});
+
+test('installation views are disjoint across dispatch, returned reports, review without an engineer and closure',()=>{
+ const waiting={...job,installerId:null,warehouseStatus:'pending'};
+ const correcting={...job,installationStatus:'in_progress',installationReview:{status:'returned'}};
+ const reviewing={...job,installationStatus:'completed'};
+ const direct={...job,installerId:null,canManage:true,canCloseFile:true};
+ const closed={...direct,installationStatus:'closed'};
+ const jobs=[waiting,correcting,reviewing,direct,closed];
+ assert.deepEqual(installationBuckets(jobs),{active:[waiting,correcting],review:[reviewing,direct],closed:[closed],all:jobs});
+ const filter=stage=>jobs.filter(row=>matchesInstallationFilters(row,{stage},day));
+ assert.deepEqual(filter('expenses'),[direct]);
+ assert.deepEqual(filter('pending'),[waiting,direct]);
+ assert.deepEqual(filter('in_progress'),[correcting]);
+ assert.deepEqual(filter('completed'),[reviewing]);
+ assert.deepEqual(filter('today'),[waiting,correcting,direct]);
 });

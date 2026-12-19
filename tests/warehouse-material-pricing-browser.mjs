@@ -12,7 +12,7 @@ const dir='/workspace/solar-review/v365/browser';await mkdir(dir,{recursive:true
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']}),contexts=[];
 async function open(who,section){const uid=ids[who],raw=encode({alg:'HS256',typ:'JWT'})+'.'+encode({role:'authenticated',sub:uid,exp:Math.floor(Date.now()/1000)+3600}),token=raw+'.'+createHmac('sha256','solar-local-test-only-signing-secret-347').update(raw).digest('base64url');
  const ctx=await browser.newContext({viewport:{width:390,height:900}});contexts.push(ctx);ctx.setDefaultTimeout(20000);
- await ctx.addInitScript(({uid,token})=>{localStorage.setItem('sb-afxxaafsuscwyjzrnagc-auth-token',JSON.stringify({access_token:token,refresh_token:'local-fixture',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:{id:uid,email:'fixture@local.test',aud:'authenticated'}}));window.__invoiceHtmls=[];const d=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'srcdoc');Object.defineProperty(HTMLIFrameElement.prototype,'srcdoc',{...d,set(html){if(html.includes('class="salesDocument"'))window.__invoiceHtmls.push(html);return d.set.call(this,html);}});},{uid,token});
+ await ctx.addInitScript(({uid,token})=>{localStorage.setItem('sb-afxxaafsuscwyjzrnagc-auth-token',JSON.stringify({access_token:token,refresh_token:'local-fixture',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:{id:uid,email:'fixture@local.test',aud:'authenticated'}}));window.__invoiceHtmls=[];const d=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'srcdoc');Object.defineProperty(HTMLIFrameElement.prototype,'srcdoc',{...d,set(html){if(html.includes('class="warehouseSlip"'))window.__invoiceHtmls.push(html);return d.set.call(this,html);}});},{uid,token});
  await ctx.routeWebSocket(/supabase/,socket=>socket.close());
  await ctx.route('https://afxxaafsuscwyjzrnagc.supabase.co/**',async route=>{const req=route.request(),u=new URL(req.url());if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});if(u.pathname==='/auth/v1/user')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({id:uid,email:'fixture@local.test',aud:'authenticated'})});
   if(u.pathname.startsWith('/rest/v1/')){const headers={...req.headers(),authorization:'Bearer '+token};delete headers.apikey;delete headers.host;delete headers.origin;const r=await ctx.request.fetch(api+u.pathname.replace('/rest/v1','')+u.search,{method:req.method(),headers,data:req.postDataBuffer()||undefined}),body=await r.text();
@@ -31,8 +31,11 @@ await editor.getByLabel('عدد انفيرتر التعديل',{exact:true}).fil
 await editor.getByLabel('بحث لإضافة مادة للوصل').fill('لوح');await editor.getByRole('button',{name:'إضافة لوح مضاف',exact:true}).click();await editor.getByLabel('عدد لوح مضاف',{exact:true}).fill('3');assert.equal(await editor.locator('.warehouseFinalLines>article').count(),3);
 await editor.getByRole('button',{name:'حذف بطارية التعديل',exact:true}).click();cancelDelete=true;await editor.getByRole('button',{name:'حفظ 2 فقرة',exact:true}).click();cancelDelete=false;assert.equal(calls.length,0);await editor.getByRole('button',{name:'تراجع عن الحذف',exact:true}).click();
 assert.equal(await editor.locator('.warehouseFinalLines>article').count(),3);await page.screenshot({path:dir+'/system-all-lines-mobile.png',fullPage:false});await page.setViewportSize({width:320,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:dir+'/editor-320px.png',fullPage:false});await page.setViewportSize({width:390,height:900});
-await editor.getByRole('button',{name:'حفظ 3 فقرة',exact:true}).click();await editor.waitFor({state:'detached'});assert.equal(calls.length,1);assert.equal(calls[0].payload.lines.length,3);assert.equal(await system.locator('.warehouseOrderLine').count(),3);
+await editor.getByRole('button',{name:'حفظ 3 فقرة',exact:true}).click();await editor.waitFor({state:'detached'});assert.equal(calls.length,1);assert.equal(calls[0].payload.lines.length,3);
+await system.locator('.warehouseOrderLine').nth(2).waitFor();
+assert.equal(await system.locator('.warehouseOrderLine').count(),3);
 const systemData=JSON.parse(sql("select row_to_json(x) from(select id,total,cost from transactions where kind='system' and party_name='عميل تعديل المنظومة') x;"));assert.equal(systemData.total,10000);assert.equal(systemData.cost,1400);
+await system.getByRole('button',{name:'معاينة وطباعة ومشاركة',exact:true}).click();
 const popWait=page.waitForEvent('popup');await system.getByRole('button',{name:'معاينة',exact:true}).click();const popup=await popWait;await popup.locator('.pdfPage img').first().waitFor();await popup.screenshot({path:dir+'/warehouse-three-lines-preview.png',fullPage:true});await popup.close();const html=await page.evaluate(()=>window.__invoiceHtmls.at(-1));for(const name of ['انفيرتر التعديل','بطارية التعديل','لوح مضاف'])assert.ok(html.includes(name));assert.ok(!html.includes('سعر الوحدة'));await writeFile(dir+'/warehouse-three-lines.html',html);
 await system.getByRole('button',{name:'تم التجهيز ✓',exact:true}).click();await system.waitFor({state:'detached'});
 await sale.locator('.warehousePickList>summary').click();await sale.getByRole('button',{name:'تعديل المواد',exact:true}).click();editor=sale.locator('.warehouseMaterialEditor');await editor.getByRole('button',{name:'إضافة لوح مضاف',exact:true}).click();await editor.getByLabel('عدد لوح مضاف',{exact:true}).fill('2');
@@ -44,6 +47,27 @@ for(let i=0;i<100&&!committed;i++)await new Promise(r=>setTimeout(r,50));assert.
 assert.equal(Number(sql("select count(*) from solar_private.warehouse_price_requests;")),1);assert.equal(Number(sql("select total from transactions where kind='sale' and party_name='عميل تعديل الجملة';")),4000);assert.equal(Number(sql("select count(*) from transaction_items where transaction_id=(select id from transactions where kind='sale' and party_name='عميل تعديل الجملة');")),3);
 await page.getByRole('button',{name:'بحث / تحديث',exact:true}).click();await sale.getByRole('button',{name:'تم التجهيز ✓',exact:true}).waitFor();await page.waitForFunction(el=>!el.disabled,await sale.getByRole('button',{name:'تم التجهيز ✓',exact:true}).elementHandle());assert.equal(await sale.locator('.warehouseOrderLine').count(),3);await page.screenshot({path:dir+'/complete-priced-invoice-warehouse.png',fullPage:false});
 // Existing editor keeps all paragraphs on a conflict and offers an explicit reload.
-await sale.getByRole('button',{name:'تعديل المواد',exact:true}).click();editor=sale.locator('.warehouseMaterialEditor');sql("update transactions set notes='تعديل متزامن للاختبار' where kind='sale' and party_name='عميل تعديل الجملة';");await editor.getByRole('button',{name:'حفظ 3 فقرة',exact:true}).click();await editor.getByRole('button',{name:'إلغاء تعديلاتي وتحميل أحدث نسخة',exact:true}).waitFor();assert.equal(await editor.locator('.warehouseFinalLines>article').count(),3);await editor.getByRole('button',{name:'إلغاء تعديلاتي وتحميل أحدث نسخة',exact:true}).click();await editor.getByRole('button',{name:'إلغاء',exact:true}).click();await sale.getByRole('button',{name:'تم التجهيز ✓',exact:true}).click();await sale.waitFor({state:'detached'});
+await sale.getByRole('button',{name:'تعديل المواد',exact:true}).click();editor=sale.locator('.warehouseMaterialEditor');sql("update transactions set notes='تعديل متزامن للاختبار' where kind='sale' and party_name='عميل تعديل الجملة';");await editor.getByRole('button',{name:'حفظ 3 فقرة',exact:true}).click();const reload=editor.getByRole('button',{name:'إلغاء تعديلاتي وتحميل أحدث نسخة',exact:true});
+await reload.waitFor();
+assert.equal(await editor.locator('.warehouseFinalLines>article').count(),3);
+// Hold the fresh row until we verify that a second click cannot race the reload.
+let releaseReload;
+const slowReload=new Promise(resolve=>{releaseReload=resolve;});
+const isReload=req=>req.url().endsWith('/rpc/solar_inventory')&&req.method()==='POST'&&
+ req.postDataJSON()?.action==='orders'&&req.postDataJSON()?.payload?.search?.startsWith('@id:');
+await page.route('**/rest/v1/rpc/solar_inventory',async route=>{
+ if(isReload(route.request()))await slowReload;
+ await route.fallback();
+});
+const cancel=editor.getByRole('button',{name:'إلغاء',exact:true});
+try{
+ await Promise.all([page.waitForRequest(isReload),reload.click()]);
+ assert.equal(await cancel.isDisabled(),true);
+ assert.equal(await editor.locator('button.warehouseRestore').isDisabled(),true);
+}finally{releaseReload();}
+await editor.locator('button.warehouseRestore').waitFor({state:'detached'});
+await cancel.click();
+await sale.getByRole('button',{name:'تم التجهيز ✓',exact:true}).click();
+await sale.waitFor({state:'detached'});
 await a.page.setViewportSize({width:1024,height:768});assert.ok(await a.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await a.page.screenshot({path:dir+'/admin-tablet.png',fullPage:false});
 assert.deepEqual(failures,[]);const result={ok:true,systemParagraphs:3,wholesaleParagraphs:3,warehouseFinancialFields:false,unpricedBooksAndStockUnchanged:true,pricingRequests:priceRequests.length,pricingCommits:1,staleEditorPreserved:true,productionWriteRequests:0};await writeFile(dir+'/results.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));for(const ctx of contexts)await ctx.close();await browser.close();

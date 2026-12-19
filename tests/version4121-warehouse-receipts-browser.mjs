@@ -23,6 +23,12 @@ async function rowFor(page,transfer,row){
  await card.waitFor();
  if(!(await card.locator('details').evaluate(e=>e.open)))await card.locator('summary').click();
  const actions=card.locator('.warehouseReceiptActions');
+ const toggle=button(actions,'معاينة وطباعة ومشاركة');
+ await toggle.waitFor();
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await actions.locator('.reportExport').count(),0);
+ await toggle.click();
+ assert.equal(await toggle.getAttribute('aria-expanded'),'true');
  await actions.getByRole('button',{name:'حفظ PDF',exact:true}).waitFor();
  return {card,actions};
 }

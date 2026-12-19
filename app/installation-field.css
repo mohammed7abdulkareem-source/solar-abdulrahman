@@ -1,0 +1,334 @@
+/* Field engineers have a single, chronological list. Keep its actions and
+   report controls independent of the office's accounting workspace. */
+.fieldAgenda {
+ --field-ink:#102e45;
+ --field-body:#385569;
+ --field-line:#d2dee6;
+ --field-teal:#006b61;
+ --field-amber:#854507;
+ color:var(--field-ink);
+ font-size:15px;
+ line-height:1.6;
+ text-align:start;
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:12px;
+ width:100%;
+ max-width:850px;
+ margin-inline:auto;
+ overflow-wrap:anywhere;
+}
+.fieldAgenda :where(h2,h3,h4,p,ul) { margin:0; padding:0 }
+.fieldAgenda :where(svg) { flex:none }
+.fieldAgenda :is(.fieldHeading,.fieldResult,.fieldTask>header,.fieldPair) {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+}
+.fieldAgenda :is(.fieldHeading h2,.fieldResult h3,.fieldTask h3,.fieldTask h4) {
+ color:var(--field-ink);
+ line-height:1.5;
+ font-weight:750;
+}
+.fieldAgenda .fieldHeading>div {flex:1;min-width:0}
+.fieldAgenda .fieldHeading .fieldBack {flex:0 0 44px;padding:0}
+.fieldAgenda .fieldHeading h2 { font-size:22px }
+.fieldAgenda :is(.fieldHeading p,.fieldResult span,.fieldTask>header,.fieldDetails p,.fieldReport p) {
+ font-size:15px;
+ color:var(--field-body);
+}
+.fieldAgenda :is(.fieldLight,.fieldMain,.fieldRemove),.fieldAgenda .fieldFilters button {
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ margin:0;
+ min-height:44px;
+ min-width:0;
+ padding:7px 12px;
+ font-size:15px;
+ font-weight:700;
+ line-height:1.5;
+ border:1px solid var(--field-line);
+ border-radius:10px;
+ background:#fff;
+ color:var(--field-teal);
+ cursor:pointer;
+ white-space:normal;
+ box-shadow:none;
+}
+.fieldAgenda .fieldMain,
+.fieldAgenda .fieldFilters button[aria-pressed=true] {
+ background:var(--field-teal);
+ color:#fff;
+ border-color:var(--field-teal);
+}
+.fieldAgenda :is(.fieldLight,.fieldMain):disabled { cursor:default; opacity:.65 }
+.fieldAgenda button:focus-visible {outline:3px solid #2665a8;outline-offset:2px}
+@media(hover:hover) {
+ .fieldAgenda :is(.fieldLight,.fieldFilters button[aria-pressed=false]):hover {background:#e7f6f2;color:#00594f}
+ .fieldAgenda .fieldMain:not(:disabled):hover {background:#00574f}
+}
+.fieldAgenda .fieldFilters {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:4px;
+ background:#e3ebf0;
+ padding:4px;
+ border-radius:13px;
+}
+.fieldAgenda .fieldFilters button {
+ background:transparent;
+ color:var(--field-body);
+ border-color:transparent;
+ padding:4px 1px;
+ gap:5px;
+}
+.fieldAgenda .fieldFilters b {
+ font-variant-numeric:tabular-nums;
+ font-size:14px;
+ min-width:23px;
+ line-height:23px;
+ padding-inline:4px;
+ background:#fff;
+ color:var(--field-body);
+ border-radius:7px;
+}
+.fieldAgenda .fieldFilters [aria-pressed=true] b {background:#d8f5ee;color:#004f48}
+.fieldAgenda .fieldSearch {
+ display:grid;
+ gap:8px;
+ grid-template-columns:minmax(0,1fr) auto;
+}
+.fieldAgenda .fieldSearch input {
+ min-width:0;
+ width:100%;
+ margin:0;
+ background:#fff;
+ border:1px solid var(--field-line);
+ padding:8px 12px;
+ font-size:16px;
+ color:var(--field-ink);
+ border-radius:10px;
+}
+.fieldAgenda .fieldResult h3 { font-size:18px }
+.fieldAgenda :is(.fieldEmpty,.fieldError,.fieldSuccess) {
+ padding:14px;
+ border-radius:10px;
+ background:white;
+}
+.fieldAgenda .fieldEmpty { display:grid; justify-items:center; gap:10px; padding-block:32px }
+.fieldAgenda .fieldSuccess { color:#055444; background:#dbf4ea }
+.fieldAgenda .fieldList { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+body.premiumSolar .smoothFrame .fieldAgenda .workflowJob.fieldTask {
+ padding:16px;
+ margin:0;
+ border:1px solid var(--field-line);
+ border-radius:15px;
+ background:#fff;
+ box-shadow:none;
+ min-width:0;
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:6px;
+}
+.fieldAgenda .fieldTask>header {
+ align-items:baseline;
+ font-variant-numeric:tabular-nums;
+}
+.fieldAgenda .fieldState {
+ display:inline-flex;
+ align-items:center;
+ gap:7px;
+ font-weight:700;
+ color:var(--field-teal);
+}
+.fieldAgenda .fieldState::before {
+ content:"";
+ width:8px;
+ height:8px;
+ border-radius:50%;
+ flex:none;
+ background:currentColor;
+}
+.fieldAgenda [data-step=dispatch] .fieldState {color:var(--field-amber)}
+.fieldAgenda [data-step=review] .fieldState {color:#254f89}
+.fieldAgenda [data-step=returned] .fieldState {color:#a13418}
+.fieldAgenda [data-step=closed] .fieldState {color:#51697a}
+.fieldAgenda .fieldTask h3 { font-size:21px }
+.fieldAgenda .fieldFact {
+ display:flex;
+ align-items:flex-start;
+ gap:8px;
+ font-size:15px;
+ line-height:1.55;
+ color:var(--field-body);
+}
+.fieldAgenda .fieldFact svg {margin-top:2px}
+.fieldAgenda .fieldTask>h3+.fieldFact { color:var(--field-ink);font-weight:650 }
+.fieldAgenda .fieldRoute p { margin-block-start:10px; color:#254f89 }
+.fieldAgenda .fieldRoute .fieldReason {
+ white-space:pre-wrap;
+ padding:9px 12px;
+ border-inline-start:3px solid #c07320;
+ color:#6d3502;
+ background:#fff5df;
+}
+.fieldAgenda .fieldReason strong {display:block}
+.fieldAgenda .fieldActions {
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin-top:8px;
+}
+.fieldAgenda .fieldActions button {flex:1 1 max-content; padding-inline:8px}
+.fieldAgenda [data-step=dispatch] .fieldMain:disabled {
+ color:var(--field-amber);
+ background:#fff4dc;
+ border-color:#f2daa4;
+ opacity:1;
+}
+.fieldAgenda .fieldDetails section,.fieldAgenda .fieldReport fieldset {
+ border:0;
+ border-top:1px solid var(--field-line);
+ padding:12px 0 0;
+ margin:10px 0 0;
+ min-width:0;
+}
+.fieldAgenda .fieldTask h4,.fieldAgenda .fieldReport legend {font-size:17px; margin-bottom:8px}
+.fieldAgenda .fieldDetails p { white-space:pre-wrap }
+.fieldAgenda .fieldPair {
+ margin-top:8px;
+ flex-wrap:wrap;
+ font-size:15px;
+}
+.fieldAgenda .fieldPair small {display:block;color:var(--field-body);font-size:14px}
+.fieldAgenda .fieldPair b {font-variant-numeric:tabular-nums}
+.fieldAgenda .fieldTotal {color:#005c52; font-weight:700; padding-top:10px}
+.fieldAgenda .fieldTotal b {font-size:18px}
+.fieldAgenda .fieldTask .fieldReport {
+ display:block;
+ border:0;
+ background:none;
+ padding:0;
+ margin:0;
+ scroll-margin-top:110px;
+}
+.fieldAgenda .fieldReport fieldset { margin:18px 0 0; padding:0; border:0 }
+.fieldAgenda .fieldReport legend {
+ color:var(--field-ink);
+ font-weight:750;
+ display:flex;
+ gap:8px;
+ align-items:baseline;
+ padding:14px 0 0;
+ border-top:1px solid var(--field-line);
+ width:100%;
+}
+.fieldAgenda .fieldReport legend b {
+ color:var(--field-teal);
+ font-size:16px;
+ font-variant-numeric:tabular-nums;
+}
+.fieldAgenda .fieldProgress { margin:0 0 5px; color:var(--field-teal) }
+.fieldAgenda .fieldProgress progress { flex:1; min-width:0; height:8px; accent-color:var(--field-teal) }
+.fieldAgenda .fieldCheck {
+ display:flex;
+ align-items:flex-start;
+ gap:9px;
+ padding-block:10px;
+ min-height:44px;
+ font-size:15px;
+ line-height:1.5;
+ cursor:pointer;
+ color:var(--field-ink);
+}
+.fieldAgenda .fieldCheck input[type=checkbox] {margin:1px 0 0;width:21px;height:21px;accent-color:var(--field-teal);flex:none}
+.fieldAgenda :is(.fieldNote,.fieldExpense label) { display:grid; min-width:0;gap:5px;color:var(--field-ink);font-size:15px;font-weight:600}
+.fieldAgenda .fieldNote {margin-top:10px}
+.fieldAgenda .fieldReport :is(textarea,input:not([type=checkbox])) {
+ width:100%; min-width:0; margin:0; font-size:16px; min-height:44px;
+ color:var(--field-ink); padding:9px 11px; border:1px solid #bacbd7; border-radius:9px;
+}
+/* These values override the fixed 11px controls of the legacy mobile theme. */
+body.premiumSolar .appContent .fieldAgenda .fieldReport label {
+ font-size:15px!important;
+ font-weight:600!important;
+ color:var(--field-ink);
+}
+body.premiumSolar .appContent .fieldAgenda :is(.fieldLight,.fieldMain,.fieldRemove,.fieldFilters button) {font-size:15px!important}
+body.premiumSolar .appContent .fieldAgenda :is(.fieldSearch,.fieldReport) :is(input,textarea):not([type=checkbox]) {
+ font-size:16px!important;
+ color:var(--field-ink);
+}
+body.premiumSolar .appContent .fieldAgenda :is(.fieldSearch,.fieldReport) :is(input,textarea)::placeholder {font-size:14px;color:#526b7e!important}
+body.premiumSolar .appContent .fieldAgenda .fieldReport textarea {min-height:96px!important; resize:vertical}
+.fieldAgenda .fieldExpense {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:end;
+ gap:8px;
+ margin-top:12px;
+}
+.fieldAgenda .fieldExpense label:first-child {grid-column:1/-1}
+.fieldAgenda .fieldRemove {color:#983226;border-color:#efd2cb}
+.fieldAgenda .fieldReport :is(.fieldLight,.fieldMain) {margin-top:12px;width:100%}
+.fieldAgenda .fieldReport .fieldError,.fieldAgenda .fieldError {color:#972d27; background:#fff0ee; margin-top:10px}
+@media(min-width:680px) {
+ .fieldAgenda .fieldFilters {grid-template-columns:repeat(6,minmax(0,1fr))}
+ .fieldAgenda .fieldActions {justify-content:flex-end}
+ .fieldAgenda .fieldActions button {flex:0 1 auto; min-width:175px}
+ .fieldAgenda .fieldExpense {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto}
+ .fieldAgenda .fieldExpense label:first-child {grid-column:auto}
+}
+@media(max-width:379px) {
+ .fieldAgenda .fieldHeading .fieldLight {flex:0 0 44px;padding:0}
+ .fieldAgenda .fieldHeading button span {display:none}
+}
+@media(max-width:359px) {
+ body.premiumSolar .smoothFrame .fieldAgenda .workflowJob.fieldTask {padding:12px}
+ .fieldAgenda .fieldHeading h2 {font-size:20px}
+ .fieldAgenda .fieldFilters button {flex-wrap:wrap;gap:0 3px}
+ .fieldAgenda .fieldFilters b {min-width:20px;padding-inline:3px}
+ .fieldAgenda .fieldSearch .fieldLight {padding-inline:7px}
+ .fieldAgenda .fieldActions button {padding-inline:5px}
+}
+
+/* Personal calendar uses the same flat list as the work queue. */
+.fieldAgenda .installationCalendar {margin:0;border-color:var(--field-line);color:var(--field-ink)}
+.fieldAgenda .installationCalendar h3 {font-size:18px;color:var(--field-ink)}
+.fieldAgenda .installationCalendarHint {font-size:15px;line-height:1.55;color:var(--field-body);margin:8px 0}
+body.premiumSolar .appContent .fieldAgenda .installationCalendarFilters label {
+ font-size:15px!important; font-weight:600!important; color:var(--field-ink);
+}
+.fieldAgenda .installationCalendar .installationWeekDays b {font-size:14px}
+.fieldAgenda .installationCalendar .installationWeekDays small {font-size:13px}
+.fieldAgenda .installationChosenDay {margin:12px 0;font-size:15px;color:var(--field-body)}
+.fieldAgenda .installationFlexibleTasks {
+ margin:0;
+ border:0;
+ border-top:1px solid var(--field-line);
+ border-radius:0;
+ background:none;
+ padding:12px 0 0;
+}
+.fieldAgenda .installationFlexibleTasks h4,
+.fieldAgenda .installationCalendarEngineers h4 {font-size:16px;color:var(--field-ink)}
+.fieldAgenda .installationFlexibleTasks>article {
+ margin:0;
+ padding:10px 0;
+ border:0;
+ border-bottom:1px solid var(--field-line);
+ border-radius:0;
+}
+.fieldAgenda .installationFlexibleTasks>article:last-child {border-bottom:0}
+.fieldAgenda .installationFlexibleTasks b {font-size:15px;color:var(--field-ink)}
+.fieldAgenda .installationFlexibleTasks :is(small,p,header span),
+.fieldAgenda .installationCalendar :is(td small,.installationCalendarFree) {font-size:14px;color:var(--field-body)}
+.fieldAgenda .installationFlexibleTasks article span {font-size:14px;color:var(--field-amber)}
+.fieldAgenda .installationCalendar th,.fieldAgenda .installationCalendar td {font-size:15px;color:var(--field-ink)}
+.fieldAgenda .installationCalendar :is(td>b,h4 span) {font-size:14px}
+.fieldAgenda .installationCalendar :is(.installationCalendarTable,.installationFlexibleTasks) button {
+ background:#eff9f6; color:var(--field-teal); border-color:#aad3ca; font-size:15px;
+}

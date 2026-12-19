@@ -23,6 +23,16 @@ async function layout(page,scope,label,anchor){
    return box.width>0&&(box.left<-1||box.right>innerWidth+1);
   }).map(node=>node.className));
   assert.deepEqual(clipped,[],label+' controls clipped at '+width);
+  // An SVG followed by plain text also matches :only-child. Check the label, not only the box.
+  const clippedTools=await scope.locator('.officeTool').evaluateAll(buttons=>buttons.filter(button=>{
+   if(!button.clientWidth)return false;
+   if(button.scrollWidth>button.clientWidth+1)return true;
+   const text=document.createRange();
+   text.selectNodeContents(button);
+   const bounds=button.getBoundingClientRect();
+   return Array.from(text.getClientRects()).some(r=>r.width&&(r.left<bounds.left-1||r.right>bounds.right+1));
+  }).map(button=>button.innerText||button.getAttribute('aria-label')));
+  assert.deepEqual(clippedTools,[],label+' toolbar text clipped at '+width);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' overflow at '+width);
   await page.screenshot({path:h.dir+'/'+label+'-'+width+'.png',animations:'disabled'});
  }
@@ -54,16 +64,19 @@ try{
  const search=panel.getByLabel('بحث بالتنصيبات');
  const calendar=panel.getByRole('region',{name:'جدول مواعيد المهندسين'});
  await panel.locator('[data-job-id]').first().waitFor();
+ await panel.getByRole('heading',{name:'إدارة التنصيبات',exact:true}).waitFor();
+ await button(panel,'الرجوع إلى الشاشة السابقة').waitFor();
  assert.equal(h.calls.filter(c=>c.path.endsWith('solar_installation_schedule')).length,0);
  await layout(page,panel,'office-queue',panel);
- await panel.getByRole('button',{name:/تصفية/}).click();
+ await panel.locator('[data-stat="all"]').click();
+ await panel.locator('.installationFilterButton').click();
  const filters=panel.locator('.installationExtraFilters');
  await filters.getByLabel('المهندس').selectOption(uid);
  assert.equal((await visible(panel)).length,12);
  await panel.getByRole('button',{name:/عرض المزيد/}).click();
  assert.deepEqual((await visible(panel)).sort(),jobs.map(j=>Number(j.id)).sort());
  const stage=filters.getByLabel('حالة المهمة');
- for(const [key,expected] of [['waiting',1],['ready',12],['upcoming',2],['flexible',9],['overdue',1],['returned',0]]){
+ for(const [key,expected] of [['today',11],['pending',12],['in_progress',0],['completed',0],['expenses',0],['waiting',1],['ready',12],['upcoming',2],['flexible',9],['overdue',1],['returned',0]]){
   await stage.selectOption(key);
   assert.equal((await visible(panel)).length,expected,key);
  }
@@ -75,11 +88,15 @@ try{
  await search.fill(receipt(todayTask.receiptNo)+' بغداد مهندس ٠٧٧٠٤١٤٨١٠٢');
  assert.deepEqual(await visible(panel),[baseId+2]);
  const target=panel.locator('[data-job-id="'+todayTask.id+'"]');
- await target.locator('.officeJobContent').waitFor();
- await target.getByRole('button',{name:/طيّ الملف/}).click();
- await target.locator('.officeJobContent').waitFor({state:'hidden'});
+ assert.equal(await target.locator('.officeJobContent').count(),0,'Search results stay compact');
  await button(target,'عرض ملف التنصيب').click();
+ await target.locator('.officeJobContent').waitFor();
+ assert.equal(await search.isVisible(),false,'Queue controls are hidden in the dedicated file');
  await layout(page,panel,'office-task',target);
+ await button(panel,'العودة إلى القائمة').click();
+ await target.locator('.officeJobContent').waitFor({state:'hidden'});
+ assert.deepEqual(await visible(panel),[baseId+2]);
+ await search.clear();
  await panel.getByRole('button',{name:/جدول مواعيد المهندسين/}).click();
  await calendar.getByLabel('عرض مواعيد مهندس').selectOption(uid);
  await calendar.locator('.installationCalendarEngineers').getByText(/منظومة حي الجامعة 2 /).waitFor();
@@ -99,15 +116,18 @@ try{
  await calendar.locator('.installationFlexibleTasks').getByRole('button',{name:'فتح المهمة'}).first().click();
  assert.equal((await visible(panel)).length,1);
  await button(panel,'العودة إلى القائمة').click();
- for(const stage of ['today','in_progress','completed','closed']){
+ for(const [stage,count] of [['active',13],['review',0],['closed',0],['all',13]]){
   const stat=panel.locator('[data-stat="'+stage+'"]');
   await stat.click();
   assert.equal(await stat.getAttribute('aria-pressed'),'true');
-  assert.equal((await visible(panel)).length,Math.min(12,Number((await stat.locator('b').innerText()).replaceAll(',',''))));
+  assert.equal(Number((await stat.locator('b').innerText()).replaceAll(',','')),count,stage);
+  assert.equal((await visible(panel)).length,Math.min(12,count),stage);
  }
  const field=(await h.open(uid,route)).page;
  const tasks=field.locator('[data-installer-workspace]');
  await tasks.locator('[data-job-id]').first().waitFor();
+ await tasks.getByRole('heading',{name:'مهامي الميدانية',exact:true}).waitFor();
+ await button(tasks,'الرجوع إلى الشاشة السابقة').waitFor();
  await layout(field,tasks,'engineer-today',tasks);
  await tasks.locator('[data-agenda-filter="all"]').click();
  assert.equal((await visible(tasks)).length,12);

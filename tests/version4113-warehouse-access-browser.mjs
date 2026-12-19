@@ -70,11 +70,15 @@ try{
  assert.equal(await card.getByTestId('warehouse-prepared-quantity').innerText(),'3');
  assert.equal(await card.getByTestId('warehouse-required-quantity').count(),0);
  await card.locator('.warehousePickList>summary').click();
- await card.getByText(/جهّزها: أمين تجهيز الاختبار/).waitFor();
+ await card.locator('.warehousePreparedBy').filter({hasText:/جهّز الوصل أمين تجهيز الاختبار/}).waitFor();
  assert.equal(balances(),start);
  await page.goto(base+'/?section=warehouse&job='+invoiceId);
  await card.locator('.warehousePickList[open]').waitFor();
  assert.ok((await card.getAttribute('class')).includes('highlighted'));
+ const receiptActions=card.locator('.warehouseReceiptToggle');
+ assert.equal(await receiptActions.getAttribute('aria-expanded'),'false');
+ await receiptActions.click();
+ assert.equal(await receiptActions.getAttribute('aria-expanded'),'true');
  await card.getByRole('button',{name:'معاينة',exact:true}).waitFor();
  await card.getByRole('button',{name:'إعادة للتجهيز'}).click();
  await queue.getByText('أعيدت الفاتورة لقائمة التجهيز.',{exact:true}).waitFor();

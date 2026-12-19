@@ -41,6 +41,18 @@ export default function WarehouseOrderEditor({row,onSave,onCancel,onReload,busy}
  const [lines,setLines]=useState(row.items),[removed,setRemoved]=useState([]),[search,setSearch]=useState(''),[limit,setLimit]=useState(8);
  const [note,setNote]=useState(row.note||''),[error,setError]=useState(''),[stale,setStale]=useState(false);
  const root=useRef(null),focus=useRef(null),lock=useRef(false),heading=useRef(null);
+ const reloadRequest=useRef(null),[reloading,setReloading]=useState(false);
+ useEffect(()=>()=>reloadRequest.current?.abort(),[]);
+ async function reloadLatest(){
+  if(busy||reloadRequest.current)return;
+  const controller=new AbortController();
+  reloadRequest.current=controller;
+  setReloading(true);
+  const timer=setTimeout(()=>controller.abort(),15000);
+  try{await onReload(controller.signal);}
+  catch{setError('تعذّر تحميل أحدث نسخة. أعد المحاولة.');}
+  finally{clearTimeout(timer);reloadRequest.current=null;setReloading(false);}
+ }
  const originals=new Map(row.items.map(item=>[lineKey(item),item])),limits=warehouseLineLimits(lines,products,booked);
  const needsPricing=row.kind==='sale'&&lines.some(item=>item.lineId==null);
  useEffect(()=>{heading.current?.focus({preventScroll:true});root.current?.scrollIntoView({block:'start'});},[]);
@@ -86,7 +98,7 @@ export default function WarehouseOrderEditor({row,onSave,onCancel,onReload,busy}
    <h4 tabIndex={-1} ref={heading}><AppIcon name="edit" size={18}/>تعديل مواد الوصل <bdi>#{row.receiptNo}</bdi></h4>
    <small><bdi>{row.party||'زبون نقدي'}</bdi> · {row.warehouseName}</small>
   </header>
-  <fieldset disabled={busy}>
+  <fieldset disabled={busy||reloading} aria-busy={reloading}>
    <div className="warehouseFinalHeading"><b>مواد الفاتورة</b><span>{lines.length} فقرة</span></div>
    <div className="warehouseFinalLines">
     {lines.map((line,n)=><article key={lineKey(line)}>
@@ -135,9 +147,9 @@ export default function WarehouseOrderEditor({row,onSave,onCancel,onReload,busy}
     row.kind==='sale'?'يتغيّر رصيد المخزن وحساب الفاتورة بحسب الكميات الجديدة.':'يتحدّث رصيد المخزن وتبقى قيمة بيع المنظومة ثابتة.'}
     {row.status==='ready'&&' بعد الحفظ يعود الوصل إلى قائمة التجهيز.'}</p>
    {error&&<p className="warehouseSaleError" role="alert">{error}</p>}
-   {stale&&onReload&&<button className="warehouseRestore" type="button" onClick={async()=>{
-    try{await onReload();}catch{setError('تعذّر تحميل أحدث نسخة. أعد المحاولة.');}
-   }}>إلغاء تعديلاتي وتحميل أحدث نسخة</button>}
+   {stale&&onReload&&<button className="warehouseRestore" type="button" onClick={reloadLatest}>
+    {reloading?'جارٍ تحميل أحدث نسخة…':'إلغاء تعديلاتي وتحميل أحدث نسخة'}
+   </button>}
    <div className="warehouseActions warehouseEditActions">
     <button type="submit" className="warehouseSaveLines" disabled={busy||stale||!inventory.ready||!lines.length}>{busy?'جاري حفظ الفقرات…':'حفظ '+lines.length+' فقرة'}</button>
     <button className="warehouseCancelEdit" type="button" onClick={onCancel} disabled={busy}>إلغاء</button>

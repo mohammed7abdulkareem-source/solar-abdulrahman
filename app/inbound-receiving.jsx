@@ -3,9 +3,8 @@ import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import './inbound-receiving.css';
 import {supabase} from './supabase';
 import AppIcon from './app-icons';
-import WarehouseQueueRow from './warehouse-queue-row';
+import WarehouseQueueRow,{WarehouseMaterials} from './warehouse-queue-row';
 import {warehouseDate} from './warehouse-utils.mjs';
-import {materialQuantity} from './material-quantity.mjs';
 
 async function inbound(action,params={},signal){
  const request=supabase.rpc('solar_inbound_receipts',{action,...params});
@@ -173,8 +172,7 @@ export default function InboundReceiving({queue,selected,onReceived}){
    label={'مراجعة وصل #'+row.receiptNo} identity={<><span className={'intakeSource '+row.sourceType}>{row.sourceType==='transfer'?'نقل مخزني':'شراء'}</span> وصل <bdi>#{row.receiptNo}</bdi></>}
    title={row.warehouseName} context={<><span><AppIcon name="user" size={14}/> أرسله {row.issuerName}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(row.createdAt)}</span></>}
    items={row.items} quantityLabel="الكمية">
-   {()=><><div className="warehouseRowItems"><header className="warehouseMaterialsHeading"><h3>المواد الواردة</h3><span>الكمية</span></header>
-    {row.items.map((item,i)=><div className="warehouseOrderLine" key={item.id+'-'+i}><span><b dir="auto">{item.name}</b>{item.code&&<small>كود <bdi>{item.code}</bdi></small>}</span><strong dir="ltr">{materialQuantity(item.qty)}</strong></div>)}</div>
+   {()=><><WarehouseMaterials items={row.items} inbound/>
     {row.canAccept&&<IntakeControls row={row} busy={busy} onAccept={accept} onCancel={cancel}/>}
    </>}
   </WarehouseQueueRow>)}

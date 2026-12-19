@@ -24,16 +24,6 @@
 .installationNextStep small {font-size:.81rem}
 .installationNextStep strong {font-size:.94rem}
 .installationNextStep p {margin:3px 0;color:inherit;font-size:.93rem;white-space:pre-wrap}
-.installationParties {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0}
-.installationParties>div {min-width:0;padding:10px 12px}
-.installationParties>div+div {border-inline-start:1px solid #dde7e8}
-.installationParties dt,.installationHandoffContact>span {
- display:flex;align-items:center;gap:5px;color:#3b5967;font-size:.84rem;line-height:1.5;
-}
-.installationParties dt svg {flex-shrink:0}
-.installationParties dd {margin:3px 0 0;color:#173640;font-weight:700;overflow-wrap:anywhere}
-.installationHandoffContact {display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;padding:7px 12px;border-top:1px solid #dfebeb}
-.installationRefresh .installationHandoff .jobResponsible {margin:0;padding:7px 12px;background:transparent;border:0;border-radius:0;border-top:1px solid #dfebeb}
 .installationReturn {border:1px solid #e4c4b8;border-radius:10px;background:#fff8f3;margin:12px 0}
 .installationReturn>summary {display:flex;align-items:center;gap:7px;min-height:46px;padding:6px 12px;font-weight:650;color:#8f341e;cursor:pointer}
 .installationReturn form {display:grid;gap:8px;padding:0 12px 12px}
@@ -41,7 +31,5 @@
 .installationReturn textarea {width:100%;padding:8px;min-height:64px;border:1px solid #d6c9ce;border-radius:8px;font:inherit}
 .installationReturn button {justify-self:start;min-height:44px}
 @media(max-width:375px){
- .installationParties>div {padding:9px 8px}
- .installationParties dt svg {display:none}
  .installationRefresh .installationHandoff .workflowSteps small {font-size:.76rem}
 }
