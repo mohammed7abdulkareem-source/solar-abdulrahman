@@ -219,3 +219,52 @@ body .notificationPanel.noticeCenter .noticeSearch input[type=search] {
  .notificationPanel.noticeCenter {overflow-y:auto}
  .noticeCenter :is(.notificationList,.noticeSettings,.noticeCompose,.noticeLinked) {overflow:visible;flex:none}
 }
+
+/* Versioned updates stay expanded in both history and direct links. */
+.noticeCenter .noticeRelease {
+ border:1px solid #add9d2;border-radius:15px;background:#fff;
+ color:var(--notice-ink);text-align:start;overflow-wrap:anywhere;
+}
+.noticeCenter .noticeRelease.read {border-color:var(--notice-border)}
+.noticeCenter .noticeRelease header,.noticeCenter .noticeRelease footer {
+ display:flex;align-items:center;gap:10px;padding:12px 14px;
+}
+.noticeCenter .noticeRelease header {
+ border-radius:14px 14px 0 0;background:#e4f5f0;
+ border-bottom:1px solid #cde7df;
+}
+.noticeCenter .noticeRelease.read header {background:#eff6f8;border-color:#dfe9ec}
+.noticeCenter .notificationList .noticeRelease .noticeGlyph,.noticeReleaseToast .noticeGlyph {
+ background:#0b6960;color:white;
+}
+.noticeCenter .noticeRelease h4 {
+ flex:1;font-size:16px;line-height:1.7;font-weight:700;margin:0;color:#103e4b;
+}
+.noticeCenter .noticeRelease bdi {
+ display:inline-block;font-size:14px;padding:0 7px;border-radius:7px;
+ background:white;color:#095b52;border:1px solid #b5dcd2;
+}
+.noticeCenter .noticeRelease ul {margin:0;padding:6px 15px 6px 12px;list-style:none}
+.noticeCenter .noticeRelease li {
+ position:relative;padding:8px 0;padding-inline-start:17px;
+ font-size:15px;line-height:1.75;white-space:pre-wrap;
+}
+.noticeCenter .noticeRelease li+li {border-top:1px solid #e6eff1}
+.noticeCenter .noticeRelease li::before {
+ content:"";position:absolute;inset-inline-start:0;top:calc(8px + .65em);
+ width:7px;height:7px;border-radius:50%;background:#118779;
+}
+.noticeCenter .noticeRelease footer {
+ justify-content:space-between;flex-wrap:wrap;padding-block:8px;
+ border-top:1px solid #e2ecef;font-size:13px;color:var(--notice-muted);
+}
+.noticeCenter .noticeRelease footer :is(button,span) {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ color:#08645b;font-size:14px;font-weight:650;
+}
+.noticeCenter .noticeRelease footer button {
+ min-height:42px;padding:6px 12px;background:#edf9f5;
+ border:1px solid #b1dcd0;border-radius:10px;
+}
+.noticeCenter .noticeRelease footer button:focus-visible {outline:3px solid #199587;outline-offset:2px}
+.noticeReleaseToast .noticeBannerBody b {white-space:normal;overflow:visible;overflow-wrap:anywhere}

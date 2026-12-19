@@ -73,12 +73,19 @@ begin
   assert sale_id is not null and (result->>'profit')::numeric=member.margin,'Wrong channel price';
   result:=public.solar_sales_history();
   assert result->>'ownerId'=member.uid and result->>'count'='1' and result#>>'{rows,0,kind}'=member.sale_kind;
-  assert result#>'{rows,0,canDelete}'='false'::jsonb,'Seller may delete a receipt';
-  assert public.solar_installation_jobs()='[]'::jsonb;
+  assert result#>'{rows,0,canDelete}'='true'::jsonb,'Missing owner cancellation before preparation';
+  if member.sale_kind='system' then
+   result:=public.solar_installation_jobs();
+   assert jsonb_array_length(result)=1 and result->0 @> jsonb_build_object(
+     'id',sale_id,'canManage',true,'canCloseFile',false,'canReopen',false,'canClearExpenses',false,
+     'cost',200,'profit',member.margin,'personalPriceBasis',true);
+  else
+   assert public.solar_installation_jobs()='[]'::jsonb;
+  end if;
   begin
    perform public.solar_receipt_delete_requests('delete_direct',gen_random_uuid(),jsonb_build_object('invoiceId',sale_id));
-   raise exception 'Direct deletion of a representative sale succeeded';
-  exception when insufficient_privilege then null;end;
+   raise exception 'Owner deleted a receipt without a confirmation token';
+  exception when sqlstate 'PT409' then null;end;
  end loop;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000415464',true);
  assert jsonb_array_length(public.solar_installation_jobs())>0,'Admin lost access to the new installation';

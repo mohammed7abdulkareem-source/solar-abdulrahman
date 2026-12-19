@@ -9,7 +9,7 @@ export function searchCategories(profile){
  const financial=!isEngineer(profile)&&!isWarehouse(profile),admin=isAdministrator(profile);
  return ['all',
   ...(financial&&canOpenPage(profile,'customers')?['customers']:[]),
-  ...(!isEngineer(profile)&&(isWarehouse(profile)||admin||['stock','stockMovement','warehouse','sale','system','purchase'].some(id=>canOpenPage(profile,id)))?['products']:[]),
+  ...((isWarehouse(profile)||admin||['stock','stockMovement','warehouse','sale','system','purchase'].some(id=>canOpenPage(profile,id)))?['products']:[]),
   ...(financial&&canOpenPage(profile,'suppliers')?['suppliers']:[])];
 }
 export function scopedSearchResults(profile,category,response){
@@ -18,7 +18,7 @@ export function scopedSearchResults(profile,category,response){
  if(response?.viewerId!=null&&String(response.viewerId)!==String(profile?.id))return visible;
  // A role change can retain the same user ID. A read-only viewer must
  // never reuse warehouse totals from a previous sales or office session.
- if(isPriceViewer(profile)&&Array.isArray(response?.available)&&response.available.some(key=>key!=='products'))return visible;
+ if((isPriceViewer(profile)||isEngineer(profile))&&Array.isArray(response?.available)&&response.available.some(key=>key!=='products'))return visible;
  for(const key of allowed){
   if(key==='all'||(category!=='all'&&key!==category)||!Array.isArray(response?.[key]))continue;
   if(Array.isArray(response.available)&&!response.available.includes(key))continue;
@@ -41,7 +41,7 @@ function searchQuantity(value){
  return searchBalanceAmount(value)===null?null:value;
 }
 function projectSearchProduct(row,profile){
- const viewer=isPriceViewer(profile);
+ const viewer=isPriceViewer(profile)||isEngineer(profile);
  const quantities=item=>({
   qty:searchQuantity(item.qty),
   ...(!viewer?{reserved:searchQuantity(item.reserved),bookQty:searchQuantity(item.bookQty)}:{})
@@ -59,7 +59,7 @@ function projectSearchProduct(row,profile){
   // A cached single-price payload may have stored a wholesale quote as cost.
   if(key==='cost'&&row.personalPriceBasis===true)continue;
   material[field]=searchBalanceAmount(row[field]);
-  if(source&&['cost','configured'].includes(row[source]))material[source]=row[source];
+  if(!viewer&&source&&['cost','configured'].includes(row[source]))material[source]=row[source];
  }
  // Older materialPrice/salePrice values were wholesale quotes. They cannot
  // identify a retail price, even for a viewer with only the system permission.

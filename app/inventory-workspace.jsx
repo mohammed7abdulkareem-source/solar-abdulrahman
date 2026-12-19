@@ -58,13 +58,13 @@ function StockScope({scope}){
 export default function InventoryWorkspace({profile,a4=documentA4,onChanged,initialTransferId=''}){
  const [selectedTab,setTab]=useState(initialTransferId?'transfers':'balances'),[mode,setMode]=useState('total');
  const [query,setQuery]=useState(''),[hideZero,setHideZero]=useState(true);
- const role=salesRole(profile),viewer=isPriceViewer(profile),balancesOnly=!!role;
- const [selection,setSelection]=useState(()=>viewer?{wholesale:role==='wholesaleViewer',retail:role==='retailViewer'}:{});
+ const role=salesRole(profile),engineer=profile.user_type==='installer',viewer=engineer||isPriceViewer(profile),balancesOnly=!!role||engineer;
+ const [selection,setSelection]=useState(()=>viewer||profile.permissions?.stockViewConfigured===true?stockPricePermissions(profile):{});
  const tab=balancesOnly?'balances':selectedTab;
  const radioName=useId(),split=mode==='warehouses',balances=tab==='balances';
  const permissions=stockPricePermissions(profile);
  const versionKey=JSON.stringify([profile.id,profile.user_type,role,permissions]);
- const viewerChannel=viewer?(role==='wholesaleViewer'?'wholesale':'retail'):null;
+ const viewerChannel=engineer?'installer':viewer?(role==='wholesaleViewer'?'wholesale':'retail'):null;
  const inventory=useWarehouseInventory({aggregate:true,byWarehouse:balances&&split,balancePrices:balances,viewerChannel,versionKey});
  const scope=stockWarehouseScope(inventory.warehouses,inventory.warehouseId),warehouseName=scope.label;
  const options=stockPriceColumns({prices:permissions}).filter(col=>inventory.pricePermissions?.[col.key]===true);
@@ -84,7 +84,7 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,init
  function changed(){inventory.refresh();onChanged?.();}
  return <section className="inventoryWorkspace inventoryDashboard" dir="rtl" data-price-viewer={viewer||undefined}>
   <header className="inventoryHeading"><span className="inventoryHeadingIcon"><AppIcon name="warehouse" size={25}/></span>
-   <div><h2>{viewer?(role==='wholesaleViewer'?'المواد وأسعار الجملة':'المواد وأسعار المفرد'):'المخزون والمخازن'}</h2><StockScope scope={scope}/></div><button type="button" className="inventoryRefresh" aria-label="تحديث أرصدة المخازن" onClick={inventory.refresh}><AppIcon name="refresh" size={17}/>تحديث</button></header>
+   <div><h2>{engineer?'المواد المتاحة في مخازني':viewer?(role==='wholesaleViewer'?'المواد وأسعار الجملة':'المواد وأسعار المفرد'):'المخزون والمخازن'}</h2><StockScope scope={scope}/></div><button type="button" className="inventoryRefresh" aria-label="تحديث أرصدة المخازن" onClick={inventory.refresh}><AppIcon name="refresh" size={17}/>تحديث</button></header>
   {!balancesOnly&&<nav className="inventoryTabs" aria-label="إدارة المخزون">{[['balances','الأرصدة','stock'],...(inventory.canTransfer?[['new','نقل مواد','exchange']]:[]),['transfers','وصولات النقل','receipt'],...(inventory.canManage?[['manage','إدارة المخازن','warehouse']]:[])].map(([key,label,icon])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}><AppIcon name={icon} size={17}/>{label}</button>)}</nav>}
   {tab==='balances'&&<section className="inventoryBalancePanel" aria-label="أرصدة المواد">
    <div className="inventoryCard inventoryBalanceTools">
@@ -96,7 +96,7 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,init
       <label key={key}><input type="radio" name={radioName} value={key} checked={mode===key} onChange={()=>setMode(key)}/><span><AppIcon name={icon} size={16}/>{label}</span></label>)}</div></fieldset>
      <label className="stockHideZero"><input type="checkbox" checked={hideZero} onChange={ev=>setHideZero(ev.target.checked)}/>إخفاء الأرصدة الصفرية</label>
      {options.length>0&&<fieldset className="stockToggles">
-      <legend>{viewer?'سعر الوحدة المعروض':'الأسعار المعروضة في الأرصدة والكشف'}</legend>
+      <legend>{engineer?'أسعار المواد المسموحة':viewer?'سعر الوحدة المعروض':'الأسعار المعروضة في الأرصدة والكشف'}</legend>
       <div>{options.map(({key,unit})=><label key={key} className={'stockPriceToggle '+key} data-checked={prices[key]}>
        <input type="checkbox" checked={prices[key]} onChange={ev=>{
         const checked=ev.target.checked;

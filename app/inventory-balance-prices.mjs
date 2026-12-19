@@ -8,14 +8,19 @@ export const balancePriceOptions=[
 // zero, must come from the server for that specific channel and exchange rate.
 export function verifyBalancePrices(result,viewerChannel=null){
  const allowed=result?.pricePermissions;
- // A price viewer receives one unit price without company costing metadata.
- const mismatch=viewerChannel!==null&&(!['wholesale','retail'].includes(viewerChannel)||
-  balancePriceOptions.some(({key})=>allowed?.[key]!== (key===viewerChannel)));
+ // Field engineers can be shown either, both or neither unit price.
+ // All read-only responses omit company costs and pricing sources.
+ const mismatch=viewerChannel==='installer'?allowed?.cost!==false:
+  viewerChannel!==null&&(!['wholesale','retail'].includes(viewerChannel)||
+   balancePriceOptions.some(({key})=>allowed?.[key]!== (key===viewerChannel)));
  if(mismatch||!Array.isArray(result?.products)||balancePriceOptions.some(({key})=>typeof allowed?.[key]!=='boolean')){
   throw new Error('تعذّر تأكيد صلاحيات عرض أسعار المخزون. حدّث الأرصدة وأعد المحاولة.');
  }
  for(const {key,field,source} of balancePriceOptions){
-  if(!allowed[key])continue;
+  if(!allowed[key]){
+   if(viewerChannel&&result.products.some(p=>p&&(Object.hasOwn(p,field)||(source&&Object.hasOwn(p,source)))))throw new Error('تغيّرت صلاحيات الأسعار. حدّث الأرصدة.');
+   continue;
+  }
   if(result.products.some(p=>!Number.isFinite(p?.[field])||source&&(viewerChannel?Object.hasOwn(p,source):!['configured','cost'].includes(p[source])))){
    throw new Error('تعذّر تأكيد أسعار المواد. حدّث الأرصدة وأعد المحاولة.');
   }

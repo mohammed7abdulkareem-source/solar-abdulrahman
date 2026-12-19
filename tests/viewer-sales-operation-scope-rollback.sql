@@ -47,14 +47,17 @@ begin
   perform set_config('test.'||setup.kind||'_body',invoice::text,true);
   begin
    perform public.solar_receipt_delete_requests('delete_direct',gen_random_uuid(),jsonb_build_object('invoiceId',result->'id'));
-   raise exception 'Sales office deleted a receipt';
-  exception when insufficient_privilege then null;end;
+   raise exception 'Owner deleted a receipt without a confirmation token';
+  exception when sqlstate 'PT409' then null;end;
  end loop;
  assert jsonb_array_length(public.solar_customer_directory())=2;
  result:=public.solar_sales_history();
  assert result->>'ownerId'=auth.uid()::text and result->>'count'='2';
- assert result->'rows' @> '[{"kind":"sale","canDelete":false},{"kind":"system","canDelete":false}]';
- assert public.solar_installation_jobs()='[]'::jsonb;
+ assert result->'rows' @> '[{"kind":"sale","canDelete":true},{"kind":"system","canDelete":true}]';
+ result:=public.solar_installation_jobs();
+ assert jsonb_array_length(result)=1 and result->0 @> jsonb_build_object(
+  'id',current_setting('test.system_id')::bigint,'canManage',true,'canCloseFile',false,'canReopen',false,
+  'canClearExpenses',false,'cost',200,'profit',400,'personalPriceBasis',true);
  begin
   perform public.solar_payment_history('list');
   raise exception 'Sales office inherited the payment archive';

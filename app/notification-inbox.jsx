@@ -3,6 +3,7 @@ import {Fragment,useEffect,useRef,useState} from 'react';
 import AppIcon from './app-icons';
 import StructuredNotification from './structured-notification';
 import {structuredNotification,notificationPreview} from './notification-details.mjs';
+import {releaseNotice} from './release-notice.mjs';
 import {noticeColumns,useNotificationHistory} from './notification-history';
 import {supabase} from './supabase';
 
@@ -23,22 +24,42 @@ function noticeIcon(n){
  return event==='admin_message'?'building':'info';
 }
 
-function NoticeIcon({notice}){
- const icon=noticeIcon(notice);
+function NoticeIcon({notice,release}){
+ const icon=release?'refresh':noticeIcon(notice);
  return <span className={'noticeGlyph '+icon}><AppIcon name={icon} size={19}/></span>;
 }
 
 export function NoticeToast({notice,onOpen,onClose}){
  const {title,body}=notificationPreview(notice);
- return <aside className="notificationToast noticeBanner" role="status" dir="rtl">
+ const release=releaseNotice(notice);
+ return <aside className={'notificationToast noticeBanner'+(release?' noticeReleaseToast':'')} role="status" dir="rtl">
   <button type="button" className="noticeBannerBody" onClick={onOpen}>
-   <NoticeIcon notice={notice}/><span><b>{title}</b><span>{body}</span></span>
+   <NoticeIcon notice={notice} release={release}/>
+   <span><b>{title}</b><span>{release?'عرض تفاصيل التحديث':body}</span></span>
   </button>
   <button type="button" className="noticeIconButton" aria-label="إخفاء التنبيه" onClick={onClose}><AppIcon name="close" size={18}/></button>
  </aside>;
 }
 
+function ReleaseCard({notice,release,onOpen}){
+ return <article className={'noticeRelease'+(notice.read_at?' read':'')} data-notification-id={notice.id} aria-label={notice.title}>
+  <header>
+   <NoticeIcon notice={notice} release={release}/>
+   <h4>{release.heading} <bdi dir="ltr">{release.version}</bdi></h4>
+   {!notice.read_at&&<span className="noticeDot" role="img" aria-label="غير مقروء"/>}
+  </header>
+  <ul>{release.highlights.map((line,index)=><li key={index}>{line}</li>)}</ul>
+  <footer>
+   <time dateTime={notice.created_at}>{time.format(new Date(notice.created_at))}</time>
+   {notice.read_at?<span><AppIcon name="check" size={17}/>مقروء</span>:
+    <button type="button" onClick={()=>onOpen(notice)}><AppIcon name="check" size={17}/>تعليم كمقروء</button>}
+  </footer>
+ </article>;
+}
+
 function NotificationCard({notice,expanded,onToggle,onOpen}){
+ const release=releaseNotice(notice);
+ if(release)return <ReleaseCard notice={notice} release={release} onOpen={onOpen}/>;
  const details=structuredNotification(notice);
  if(details)return <StructuredNotification notice={notice} data={details} expanded={expanded} onToggle={onToggle}/>;
  const hasDestination=notice.transfer_id||notice.stock_transfer_id||notice.delete_request_id||notice.inbound_receipt_id||notice.job_id||notice.event?.startsWith('profit_');

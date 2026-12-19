@@ -12,7 +12,8 @@ export function installationSearch(query){
  return job=>{
   const receipt=String(job.receiptNo??job.receipt_no??'');
   const fields=normalizeSearch([job.party,job.customerPhone,job.customerAddress,job.installerName,
-   job.responsibleName,job.creatorName,job.warehouseName,job.installDate,receipt,job.id].join(' '));
+   job.responsibleName,job.creatorName,job.warehouseName,job.installDate,receipt,job.id,
+   ...(job.items||[]).flatMap(item=>[item.name,item.brand])].join(' '));
   const phone=normalizeSearch(job.customerPhone).replace(/\D/g,'');
   return words.every(word=>{
    if(/^#\d+$/.test(word))return receipt===word.slice(1);

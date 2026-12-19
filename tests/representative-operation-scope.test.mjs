@@ -9,7 +9,7 @@ for(const [role,kind,type] of [
  ['wholesaleRep','sale','wholesale'],
  ['retailRep','system','system']
 ]){
- test(role+' can open own customers and sales, without inherited payment, deletion or installation permissions',()=>{
+ test(role+' can follow own sales and any applicable installations without inherited payment or deletion permissions',()=>{
   // Even a stale snapshot containing grants from a previous account role
   // must only expose the current representative's channel.
   const user={id:'seller',active:true,user_type:'admin_staff',permissions:{
@@ -22,7 +22,9 @@ for(const [role,kind,type] of [
   assert.equal(cloudSnapshotAccess(user).staff,kind==='system');
   assert.equal(canOpenPage(user,'customers'),true);
   assert.equal(canOpenPage(user,'customerCreate'),true);
-  for(const page of ['installations','paymentHistory','deletionRequests','tahseel','cash','warranty']){
+  assert.equal(canOpenPage(user,'installations'),kind==='system');
+  assert.equal(canOpenPage({...user,permissions:{...user.permissions,system:false}},'installations'),false);
+  for(const page of ['paymentHistory','deletionRequests','tahseel','cash','warranty']){
    assert.equal(canOpenPage(user,page),false,page);
   }
   for(const payment of ['system_payment','customer_payment'])assert.equal(canReadPaymentKind(user,payment),false);

@@ -83,3 +83,54 @@
 .uaRepCard li{display:flex;gap:.45rem;align-items:center;line-height:1.6}
 .uaRepCard li svg{flex:none;color:var(--ua-role-color)}
 .uaRepCard p{margin:0;padding:.85rem 1rem;border-top:1px solid var(--ua-line);color:var(--ua-muted);font-size:.87rem;line-height:1.7}
+
+/* Keep the engineer choices and price permissions distinct from invoice rights. */
+.userAdminWizard,.uaPanel,.uaAccessCard{min-width:0}
+.uaAccessCard{
+ --scope-ink:#105b56;--scope-bg:#e9f7f2;--scope-edge:#8cc5b5;
+ min-inline-size:0;margin:1.15rem 0 .3rem;padding:.75rem .9rem .9rem;
+ border:1px solid var(--ua-line);border-radius:.9rem;background:#fff
+}
+.uaAccessCard legend{display:flex;align-items:center;gap:.42rem;padding-inline:.35rem;font-weight:700;color:var(--scope-ink)}
+.uaAccessCard .uaHint{margin:.12rem 0 .7rem;line-height:1.7;color:#475e6a}
+.uaInstallerScope{--scope-ink:#224e89;--scope-bg:#edf5ff;--scope-edge:#94bde7}
+.uaPriceScope{--scope-ink:#5a4286;--scope-bg:#f4f0ff;--scope-edge:#b5a2de}
+.uaScopeOptions,.uaInstallerList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.uaAccessCard :is(.uaScopeOptions label,.uaInstallerList label,.uaWarehouseList label),.uaInstallerView .uaCheck{
+ display:flex;align-items:center;gap:.55rem;min-width:0;min-height:48px;
+ padding:.55rem .7rem;border:1px solid var(--ua-line);border-radius:.7rem;
+ background:#fafcfd;color:#2a4856;font-size:.93rem;overflow-wrap:anywhere
+}
+.uaAccessCard label:has(>input:checked){
+ color:var(--scope-ink);border-color:var(--scope-edge);background:var(--scope-bg);font-weight:650
+}
+.userAdminWorkspace .uaAccessCard input:is([type=checkbox],[type=radio]){accent-color:var(--scope-ink)}
+.uaInstallerList{margin-top:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.uaInstallerList label span{min-width:0}.uaInstallerList label span small{display:block;font-size:.78rem;font-weight:400;color:var(--ua-muted)}
+.uaInstallerList .uaInactive{margin-inline-start:auto}
+.uaAccessCard .uaChoiceResult{display:flex;align-items:center;gap:.5rem;color:var(--scope-ink);margin:.65rem .15rem 0;line-height:1.65;font-size:.9rem;font-weight:650;overflow-wrap:anywhere}
+.uaAccessCard svg{flex:none}
+.uaInstallerView .uaHint{margin:.5rem 0 0}
+.uaWarehouses .uaLocationChoices{padding:0;margin:.8rem 0 0;border:0}
+.uaLocationChoices legend{font-size:.9rem;margin-bottom:.42rem}
+.uaLocationChoices .uaWarehouseList{gap:.5rem}
+.uaReview .uaTeamReview{background:#edf5ff;color:#234c7f}
+.userAdminWorkspace .uaWarning{margin:.65rem 0 0;padding:.55rem .75rem;color:#784709;background:#fff5de;border-radius:.6rem;font-size:.87rem;line-height:1.6}
+@media(max-width:640px){
+ .uaScopeOptions,.uaInstallerList{grid-template-columns:minmax(0,1fr)}
+ .uaWarehouses .uaAccessCard,.uaInstallerScope{padding:.65rem .7rem .75rem}
+ .uaAccessCard legend{font-size:.95rem}
+}
+/* The compact site theme sets all labels to 10–11px. Keep wizard controls legible. */
+.premiumSolar .appContent .userAdminWizard label{
+ color:#244454;font-size:15px!important;font-weight:500!important
+}
+.premiumSolar .appContent .userAdminWizard .uaAccessCard label:has(>input:checked){
+ color:var(--scope-ink);font-weight:700!important
+}
+.premiumSolar .appContent .userAdminWorkspace .userAdminWizard .uaPanel .uaDetailsGrid input:not([type=checkbox]),
+.premiumSolar .appContent .userAdminWorkspace .userAdminWizard .uaPanel .uaRoleSelect select{
+ font-size:16px!important;min-height:46px
+}
+.uaReview dt,.uaPanel .uaHint,.uaInstallerScope .uaHint,.uaWarehouses .uaHint{font-size:14px}
+.uaPermissionGroup .uaIncluded{display:block;color:#115b52;font-size:14px;font-weight:600}

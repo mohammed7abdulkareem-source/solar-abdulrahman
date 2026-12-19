@@ -1,5 +1,5 @@
 'use client';
-import {canDeleteSale,canOpenPage} from './access-utils.mjs';
+import {canDeleteSale} from './access-utils.mjs';
 
 import AppIcon from './app-icons';
 import WarehouseBadge from './warehouse-badge';
@@ -18,6 +18,11 @@ function CopyActions({row,customer,doc,openA4,saveA4,shareA4}){
 }
 export default function SalesArchiveCard({row,profile,warehouseStatus,doc,openA4,saveA4,shareA4,onFollow,onDelete,deleting,onWarrantyChanged,onPrepared,onEdit,editBusy=false}){
  const system=row.kind==='system',items=row.items||[],date=new Date(row.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Baghdad'}).replaceAll('-','/');
+ const installerId=row.installer_id||row.installerId;
+ const team=profile?.permissions?.installerIds;
+ const canFollow=onFollow&&(profile?.is_admin||(
+  (row.operationalOwnerId||row.created_by)===profile?.id&&
+  (!Array.isArray(team)||!installerId||team.includes(installerId))));
  return <article className="card archiveInvoice saleHistoryCard" aria-label={(system?'بيع منظومة':'بيع جملة')+' رقم '+receiptNumber(row)}>
   <header className="saleHistoryHeader">
    <div className="saleHistoryIdentity"><div className="saleHistoryReceipt"><AppIcon name={system?'sun':'truck'} size={18}/><span>{system?'بيع منظومة':'بيع جملة'}</span><bdi>#{receiptNumber(row)}</bdi></div>
@@ -28,13 +33,18 @@ export default function SalesArchiveCard({row,profile,warehouseStatus,doc,openA4
   </header>
   <div className={'saleHistoryWarehouse '+(warehouseStatus==='ready'?'ready':'pending')}><span><AppIcon name="warehouse" size={20}/>مخزن التجهيز: {row.warehouse_name||row.warehouseName||'غير محدد'}</span><WarehouseBadge status={warehouseStatus} compact/></div>
   {!system&&<SalePreparation invoice={{...row,warehouse_status:warehouseStatus}} profile={profile} onPrepared={onPrepared}/>}
-  {system&&<div className="saleHistoryInstallation"><AppIcon name="tools" size={15}/><span>{statusLabel[row.installation_status]||'غير محدد'} · المهندس: {row.installerName||'غير محدد'}</span></div>}
+  {system&&<section className="saleJobTracking" data-stage={warehouseStatus==='ready'?row.installation_status:'dispatch'}>
+   <div><AppIcon name="tools" size={18}/><span>مهندس التنصيب <b>{row.installerName||'غير محدد'}</b></span></div>
+   <strong>{warehouseStatus!=='ready'?'بانتظار تجهيز المواد':row.installation_status==='completed'?'التقرير جاهز لمراجعة المصاريف':statusLabel[row.installation_status]||'غير محدد'}</strong>
+   {canFollow&&<button type="button" className="archiveFollow" onClick={()=>onFollow(String(row.id))}>
+    <AppIcon name="receipt" size={17}/>متابعة ملف التنصيب<AppIcon name="chevron" size={16}/>
+   </button>}
+  </section>}
   <details className="saleHistoryMaterials"><summary><span><AppIcon name="package" size={19}/>تفاصيل المواد ({items.length})</span><AppIcon name="chevron" size={17}/></summary><div className="saleHistoryMaterialRows">{items.map((item,i)=><div className="archiveLine" key={item.id||i}><span>{item.product_name}<small>{[item.brand_name,item.category].filter(Boolean).join(' · ')}</small></span><b>× <bdi>{formatMoney(item.qty)}</bdi></b></div>)}</div></details>
   <div className="saleHistoryCopies"><CopyActions {...{row,doc,openA4,saveA4,shareA4}} customer/><CopyActions {...{row,doc,openA4,saveA4,shareA4}} customer={false}/></div>
-  {((profile?.is_admin||(row.created_by===profile?.id&&profile?.permissions?.[row.kind]))||(system&&onFollow)||onEdit)&&<div className="saleHistoryUtilities">{onEdit&&<button type="button" className="saleHistoryEdit" disabled={deleting!==null||editBusy} onClick={()=>onEdit(row)}><AppIcon name="edit" size={16}/>تعديل الفاتورة</button>}
+  {((profile?.is_admin||(row.created_by===profile?.id&&profile?.permissions?.[row.kind]))||onEdit)&&<div className="saleHistoryUtilities">{onEdit&&<button type="button" className="saleHistoryEdit" disabled={deleting!==null||editBusy} onClick={()=>onEdit(row)}><AppIcon name="edit" size={16}/>تعديل الفاتورة</button>}
    {(profile?.is_admin||(row.created_by===profile?.id&&profile?.permissions?.[row.kind]))&&<WarrantyManage invoiceId={row.id} onChanged={onWarrantyChanged}/>}
-   {system&&onFollow&&(profile?.is_admin||!row.operationalOwnerId||row.operationalOwnerId===profile.id)&&<button type="button" className="workflowSecondary archiveFollow" onClick={()=>onFollow(String(row.id))}><AppIcon name="tools" size={15}/>متابعة ملف التنصيب</button>}
   </div>}
-  {row.canDelete&&canDeleteSale(profile,row.created_by,row.kind)&&(canOpenPage(profile,'deletionRequests')||warehouseStatus!=='ready'&&(!system||row.installation_status==='pending'))&&<button type="button" className="dangerMini archiveDelete saleHistoryDelete" disabled={deleting!==null} onClick={()=>onDelete(row)}><AppIcon name="trash" size={18}/>{deleting===row.id?'جاري التحقق…':'حذف الوصل'}</button>}
+  {row.canDelete===true&&canDeleteSale(profile,row.created_by,row.kind,{...row,warehouseStatus})&&<button type="button" className="dangerMini archiveDelete saleHistoryDelete" disabled={deleting!==null} onClick={()=>onDelete(row)}><AppIcon name="trash" size={18}/>{deleting===row.id?'جاري التحقق…':'حذف الوصل'}</button>}
  </article>;
 }

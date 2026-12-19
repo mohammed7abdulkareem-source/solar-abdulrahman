@@ -169,12 +169,12 @@ try{
  await h.layout(eng,'engineer-approved-outcome',handoff(task));
  h.checks.reviewCycle={submittedByAssignedEngineer:true,correctRecipientAfterTransfer:true,sameReceiptOpenedFromBothInboxes:true,returnReasonVisible:true,
   engineerCorrectedSameReport:true,repeatedNoticeForSameIdReselectsJob:true,financeUntouchedDuringSubmissionAndReturn:true,onlyFinalApprovalPosted:15000,oldSellerAndPeersExcluded:true,financialReviewPrivate:true};
- // An office user without review permission may sell a system, but an admin must review its report.
+ // An office user who loses both sale and explicit review permission needs an administrator to review.
  const fallbackInvoice=await rpc(reviewer,'solar_invoice_save',{request_id:randomUUID(),payload:{kind:'system',mode:'credit',partyId:sample,party,
   total:200000,warehouseId:1,installerId:engineer,customerAddress:'عنوان تجريبي للتركيب',items:[{id:sample,qty:1,price:0}]}});
  const fallback=Number(fallbackInvoice.id);
  sql("update public.transactions set warehouse_status='ready' where id="+fallback);
- sql("update public.profiles set permissions=permissions-'installations' where id='"+reviewer+"'");
+ sql("update public.profiles set permissions=permissions-'installations'-'system' where id='"+reviewer+"'");
  await action(engineer,fallback,'start',{});
  await action(engineer,fallback,'complete',{checks:{materials:true,tested:true,handover:true},notes:report,expenses:[]});
  const reassigned=await jobFrom(engineer,fallback);

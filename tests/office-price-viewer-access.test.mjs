@@ -35,7 +35,7 @@ for(const role of ['wholesaleViewer','retailViewer']){
 test('sales office can issue both receipt types without inheriting program administration',()=>{
  const user=profile('salesOffice');
  assert.equal(representativeCustomerType(user),null);
- const allowed=['home','stock','customers','customerCreate','salesHistory','sale','system'];
+ const allowed=['home','stock','customers','customerCreate','salesHistory','sale','system','installations'];
  for(const page of [...allowed,...unexpected,'paymentHistory'])assert.equal(canOpenPage(user,page),allowed.includes(page),page);
  assert.deepEqual(stockPricePermissions(user),{cost:false,wholesale:true,retail:true});
  const snapshot=cloudSnapshotAccess(user);

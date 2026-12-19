@@ -64,7 +64,15 @@ end$$;
 update profiles set permissions='{"system":true}' where id='00000000-0000-0000-0000-000000412202';
 set local role authenticated;
 do $$begin
- assert exists(select 1 from jsonb_array_elements(public.solar_installation_jobs()) j where j->>'id'='-412211' and j->>'canManage'='false' and not j?'cost');
+ assert exists(select 1 from jsonb_array_elements(public.solar_installation_jobs()) j where j->>'id'='-412211' and j->>'canManage'='true'
+  and j->>'canCloseFile'='false' and j->>'canReopen'='false' and not j?'cost');
+ begin perform public.solar_installation_action(-412211,5,'close','{"amount":31}');raise exception 'Seller closed without a field report';exception when sqlstate 'PT409' then null;end;
+end$$;
+reset role;
+update profiles set permissions='{"system":true,"installerIds":[]}' where id='00000000-0000-0000-0000-000000412202';
+set local role authenticated;
+do $$begin
+ assert not exists(select 1 from jsonb_array_elements(public.solar_installation_jobs()) j where j->>'id'='-412211');
  begin perform public.solar_installation_action(-412211,5,'close','{"amount":31}');raise exception 'Ignored loss of closing permission';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000412203',true);
  assert exists(select 1 from jsonb_array_elements(public.solar_installation_jobs()) j where j->>'id'='-412211' and j->>'responsibleName'='مستلم الوصل' and not j?'cost');

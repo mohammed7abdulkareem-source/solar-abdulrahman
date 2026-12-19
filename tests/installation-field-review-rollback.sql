@@ -4,7 +4,7 @@ insert into public.profiles(id,display_name,is_admin,user_type,permissions,phone
  ('00000000-0000-0000-0000-000000412302','مسؤول المكتب الأول',false,'admin_staff','{"installations":true}','07704123002'),
  ('00000000-0000-0000-0000-000000412303','مسؤول المكتب المستلم',false,'admin_staff','{"installations":true}','07704123003'),
  ('00000000-0000-0000-0000-000000412304','إدارة التقارير',true,'admin_staff','{}','07704123004'),
- ('00000000-0000-0000-0000-000000412305','مكتب دون اعتماد',false,'admin_staff','{"system":true}','07704123005'),
+ ('00000000-0000-0000-0000-000000412305','مكتب دون اعتماد',false,'admin_staff','{"sale":true}','07704123005'),
  ('00000000-0000-0000-0000-000000412306','مهندس آخر',false,'installer','{}','07704123006');
 insert into public.customers(id,name,customer_type,owner_id) values
  (-412301,'زبون اختبار دورة التقرير','system','00000000-0000-0000-0000-000000412302');

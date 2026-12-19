@@ -1,52 +1,59 @@
 'use client';
 import AppIcon from './app-icons';
 import PhoneActions from './phone-actions';
-import {installationIndex,installationStages} from './installation-utils.mjs';
+import {installationProgress} from './installation-progress.mjs';
 import './installation-handoff.css';
 
 const timeFormat=new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',dateStyle:'short',timeStyle:'short'});
 export function installationReviewer(job){
  return job.reviewerIsAdminTeam?'الإدارة':job.responsibleName||job.creatorName||'الإدارة';
 }
-export function installationStageLabel(job){
- if(job.installationStatus==='in_progress'&&job.installationReview?.status==='returned')return 'تصحيح التقرير';
- if(job.installationStatus==='completed'&&!job.installationReport?.submittedAt)return 'مراجعة الملف';
- return installationStages[installationIndex(job.installationStatus)][1];
-}
-function nextStep(job,engineer,reviewer){
+function nextStep(job,progress,field){
  const review=job.installationReview;
- if(job.installationStatus==='closed')return review?.status==='approved'&&review.actorName?'اعتمد '+review.actorName+' ملف التنصيب وأغلقه.':'تم إغلاق ملف التنصيب.';
- if(job.warehouseStatus!=='ready')return 'بانتظار تجهيز مواد الوصل من المخزن.';
- if(review?.status==='reopened'&&job.installationStatus==='completed')return 'أُعيد فتح الملف. يراجع '+reviewer+' المصاريف والغلق.';
- if(job.installationStatus==='completed')return job.installationReport?.submittedAt?'التقرير بانتظار مراجعة '+reviewer+'.':'الملف بانتظار مراجعة '+reviewer+'.';
- if(!job.installerId)return 'يتابع '+reviewer+' ملف التنصيب.';
- if(review?.status==='returned')return 'يصحّح '+engineer+' التقرير ويعيد إرساله إلى '+reviewer+'.';
- return job.installationStatus==='in_progress'?'يُكمل '+engineer+' التنصيب ويرسل التقرير إلى '+reviewer+'.':'يبدأ '+engineer+' التنصيب.';
+ const reviewer=installationReviewer(job);
+ const engineer=job.installerName||'المهندس';
+ if(progress.step==='closed')return review?.status==='approved'&&review.actorName?'اعتمد '+review.actorName+' المصاريف وأغلق الملف.':'اكتملت مراجعة الملف وأُغلق.';
+ if(progress.step==='dispatch'){
+  if(!job.installerId)return 'بعد تجهيز المواد، يراجع المسؤول المصاريف ويغلق الملف مباشرة لعدم إسناده إلى مهندس.';
+  return field?'ابدأ التنصيب بعد تأكيد المخزن تجهيز المواد.':'يؤكّد المخزن تجهيز المواد أولاً، ثم يبدأ المهندس التنصيب.';
+ }
+ if(progress.step==='review'){
+  if(progress.canApprove){
+   if(review?.status==='reopened')return 'أُعيد فتح الملف. راجع المبلغ المدفوع وأدخل الإجمالي النهائي قبل الإغلاق.';
+   return progress.report?'راجع تقرير المهندس واعتمد مصاريف التنصيب لإغلاق الملف.':
+    'اكتمل التجهيز. أدخل مصاريف التنصيب واعتمدها لإغلاق الملف.';
+  }
+  return (progress.report?'أُرسل التقرير إلى ':'أُحيل الملف إلى ')+reviewer+' لمراجعة المصاريف والإغلاق.';
+ }
+ if(progress.returned)return field?'صحّح التقرير وأعد إرساله إلى '+reviewer+'.':'يصحّح '+engineer+' التقرير ويعيد إرساله إلى '+reviewer+'.';
+ if(job.installationStatus==='in_progress')return field?'أكمل الفحص وسجّل مصاريف المهمة في تقرير الإنجاز.':'تظهر مراجعة المصاريف بعد إرسال '+engineer+' تقرير الإنجاز.';
+ return field?'اكتمل التجهيز. ابدأ التنصيب عند وصولك إلى الموقع.':'يبدأ '+engineer+' التنصيب، ثم يرسل تقريره بالمصاريف للمراجعة.';
 }
 
 export default function InstallationHandoff({job,field=false}){
  const engineer=job.installerName||'مهندس التنصيب';
  const manager=job.responsibleName||job.creatorName||'غير مسند';
- const reviewer=installationReviewer(job),review=job.installationReview;
+ const review=job.installationReview;
  const managerPhone=job.responsibleId?job.responsiblePhone:job.creatorPhone;
- const returned=review?.status==='returned'&&job.installationStatus==='in_progress';
- const index=installationIndex(job.installationStatus);
- const officeOnly=!job.installerId||(index>=2&&!job.installationReport?.submittedAt&&!job.installationStartedAt);
- const stages=officeOnly?[['pending','تجهيز المخزن'],['completed','مراجعة الملف'],['closed','ملف مغلق']]:installationStages;
- return <section className="installationHandoff" aria-label="متابعة الوصل بين المهندس والمسؤول" data-handoff-state={returned?'returned':job.installationStatus}>
-  <dl className="installationParties">
-   <div><dt><AppIcon name="tools" size={15}/>مهندس التنصيب</dt><dd>{job.installerName||'غير مسند'}</dd></div>
-   <div><dt><AppIcon name="user" size={15}/>المستخدم المسؤول</dt><dd>{manager}</dd></div>
-  </dl>
-  <div className="installationNextStep"><span>الخطوة الحالية</span><strong>{nextStep(job,engineer,reviewer)}</strong>
+ const progress=installationProgress(job);
+ const {step,position,stages,returned}=progress;
+ return <section className="installationHandoff" aria-label="متابعة الوصل بين المهندس والمسؤول" data-handoff-state={returned?'returned':step}>
+  <ol className="workflowSteps" aria-label="مراحل التنصيب">{stages.map(([key,label],i)=>{
+   const complete=position>i||step==='closed';
+   return <li key={key} className={complete?'reached':''} aria-current={key===step?'step':undefined}>
+    <span>{complete?<AppIcon name="check" size={18}/>:i+1}</span><small>{label}</small>
+   </li>;
+  })}</ol>
+  <div className="installationNextStep">
+   <strong>{nextStep(job,progress,field)}</strong>
+   {returned&&review.notes&&<p><b>سبب الإعادة</b> {review.notes}</p>}
    {review?.at&&<small><time dateTime={review.at}>{timeFormat.format(new Date(review.at))}</time>
     {returned&&review.actorName&&' · أعاده '+review.actorName}</small>}
-   {returned&&review.notes&&<p><b>سبب الإعادة</b> {review.notes}</p>}
   </div>
-  <ol className="workflowSteps" aria-label="مراحل التنصيب">{stages.map(([stage,label],i)=>
-   <li key={stage} className={installationIndex(stage)<=index?'reached':''} aria-current={stage===job.installationStatus?'step':undefined}>
-    <span>{installationIndex(stage)<index||job.installationStatus==='closed'?'✓':i+1}</span><small>{returned&&stage==='in_progress'?'تصحيح التقرير':label}</small>
-   </li>)}</ol>
+  <dl className="installationParties">
+   <div><dt><AppIcon name="tools" size={16}/>مهندس التنصيب</dt><dd>{job.installerName||'غير مسند'}</dd></div>
+   <div><dt><AppIcon name="user" size={16}/>المستخدم المسؤول</dt><dd>{manager}</dd></div>
+  </dl>
   {managerPhone&&<div className="installationHandoffContact jobResponsible"><span>التواصل مع المسؤول</span>
    <PhoneActions phone={managerPhone} label={'بالمسؤول '+manager}/></div>}
   {!field&&job.installerPhone&&<div className="installationHandoffContact"><span>التواصل مع المهندس</span>

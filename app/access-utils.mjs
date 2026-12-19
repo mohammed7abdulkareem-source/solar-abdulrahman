@@ -19,7 +19,8 @@ export function cashBalance(rows, userId, all = false) {
 export function canOpenPage(profile, page) {
   if (!profile?.active) return false;
   if (page === 'home') return true;
-  if (isEngineer(profile)) return page === 'installations';
+  if (isEngineer(profile)) return page === 'installations' ||
+    (page === 'stock' && profile.permissions?.stockViewConfigured===true && profile.permissions.stock===true);
   if (isWarehouse(profile)) return ['warehouse','stock','stockMovement'].includes(page);
   if (isAdministrator(profile)) return true;
   const permissions=profile.permissions||{};
@@ -33,7 +34,7 @@ export function canOpenPage(profile, page) {
     if(isPriceViewer(profile))return false;
     if(page==='customerCreate'||page==='customers')return has('customerCreate');
     if(page==='sale')return role!=='retailRep'&&has('sale');
-    if(page==='system')return role!=='wholesaleRep'&&has('system');
+    if(page==='system'||page==='installations')return role!=='wholesaleRep'&&has('system');
     return page==='salesHistory'&&has(page);
   }
   const quoteAccess=permissions.tahseel===undefined?has('system'):has('tahseel');
@@ -60,8 +61,24 @@ export function canAccessSupplier(profile,record) {
 }
 export const canRequestReceiptDeletion = (profile,kind,record={}) => canOpenPage(profile,'deletionRequests') &&
   (kind!=='supplier_payment' || (canOpenPage(profile,'supplierPayment') && canAccessSupplier(profile,record)));
-export const canDeleteSale = (profile,ownerId,kind) => isAdministrator(profile) ||
-  !!(!salesRole(profile)&&ownerId&&profile?.id===ownerId&&(kind?['sale','system'].includes(kind)&&canOpenPage(profile,kind):canOpenPage(profile,'sale')||canOpenPage(profile,'system')));
+export function canDeleteSale(profile,ownerId,kind,receipt){
+  if(isAdministrator(profile))return true;
+  if(!ownerId||profile?.id!==ownerId)return false;
+  if(!kind)return !salesRole(profile)&&(canOpenPage(profile,'sale')||canOpenPage(profile,'system'));
+  if(!['sale','system'].includes(kind)||!canOpenPage(profile,kind))return false;
+  if(!receipt)return !salesRole(profile);
+  if(receipt.canDelete===false||receipt.assignedReceipt)return false;
+  if((receipt.created_by??receipt.createdBy??ownerId)!==ownerId||(receipt.kind??kind)!==kind)return false;
+  if(canOpenPage(profile,'deletionRequests'))return true;
+  // Fixed roles only receive a per-receipt action. Check the live warehouse
+  // status too, in case preparation occurred after the archive loaded.
+  return (!receipt.operationalOwnerId||receipt.operationalOwnerId===profile.id)
+    &&(receipt.warehouseStatus??receipt.warehouse_status)==='pending'
+    &&Number(receipt.warehouseRevision??receipt.warehouse_revision??0)===0
+    &&!(receipt.warehousePreparedAt||receipt.warehouse_prepared_at||receipt.warehouse_prepared_by)
+    &&!(receipt.profitSettlementId||receipt.profit_settlement_id||receipt.profitSupplierSettlementId||receipt.profit_supplier_settlement_id)
+    &&(kind!=='system'||(receipt.installationStatus??receipt.installation_status)==='pending'&&Number(receipt.installationExpenses??receipt.installation_expenses??0)===0);
+}
 export function canDeletePurchase(profile,receipt) {
   return canOpenPage(profile,'purchase') && receipt?.kind==='purchase' && canAccessSupplier(profile,receipt);
 }

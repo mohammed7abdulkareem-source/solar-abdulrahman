@@ -4,12 +4,18 @@ import {salesRole,hasConflictingSalesRoles} from './sales-roles.mjs';
 // each price separately. A checkbox can narrow that projection, never widen it.
 export function stockPricePermissions(profile){
  const none={cost:false,wholesale:false,retail:false};
- if(profile?.active!==true||['installer','warehouse'].includes(profile.user_type))return none;
- if(profile.is_admin===true)return {cost:true,wholesale:true,retail:true};
+ if(profile?.active!==true)return none;
  const p=profile.permissions||{};
+ const configured={cost:false,wholesale:p.stockWholesalePrice===true,retail:p.stockRetailPrice===true};
+ if(['installer','warehouse'].includes(profile.user_type)){
+  if(profile.user_type==='installer'&&p.stock!==true)return none;
+  return p.stockViewConfigured===true?configured:none;
+ }
+ if(profile.is_admin===true)return {cost:true,wholesale:true,retail:true};
  const role=salesRole(profile);
  if(role){
   if(hasConflictingSalesRoles(profile))return none;
+  if(p.stockViewConfigured===true&&['wholesaleRep','retailRep','salesOffice'].includes(role))return configured;
   return {cost:false,
    wholesale:role==='wholesaleRep'||role==='wholesaleViewer'||role==='salesOffice',
    retail:role==='retailRep'||role==='retailViewer'||role==='salesOffice'};

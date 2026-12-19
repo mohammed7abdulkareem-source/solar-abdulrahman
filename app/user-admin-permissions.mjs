@@ -32,7 +32,7 @@ export const permissionGroups=[
   ['purchase','فاتورة شراء'],['suppliers','إضافة الموردين'],['supplierPayment','تسديد مورد'],['supplierStatement','كشف حساب مورد'],['supplierBalances','أرصدة الموردين']]},
  {title:'المخزون والتجهيز',icon:'warehouse',options:[
   ['stock','المخزون'],['warehouse','تجهيز فواتيره فقط'],['stockMovement','حركات وصولاته بدون أسعار'],['stockAdjust','تسوية رصيد المخزون'],
-  ['products','تعريف المواد'],['brands','إضافة البراندات'],['installations','غلق منظوماته فقط']]},
+  ['products','تعريف المواد'],['brands','إضافة البراندات'],['installations','متابعة منظوماته ومراجعتها وإغلاقها فقط']]},
  {title:'أسعار الأرصدة والبحث',icon:'tag',options:stockPrices,priceControls:true},
  {title:'التحصيل والضمان',icon:'sun',options:[
   ['tahseel','التحصيل بمصاريف العرض وربح ثابت ١٥٪'],['tahseelFull','التحصيل الكامل وتعديل نسبة الربح'],['tahseelDefaults','حفظ مصاريف التحصيل العامة'],['warranty','فحص ضمان فاتورة']]},
@@ -46,8 +46,10 @@ export const fieldRoleActions={
  ...Object.fromEntries(fixedSalesRoles.map(role=>{
   const {viewOnly,price,sales}=salesPreset(role);
   return [role,[
-   ...(viewOnly?['البحث عن المواد بالاسم أو الرمز']: [sales,'إضافة زبائنه ومراجعة فواتيره السابقة']),
-   price+' في الأرصدة والبحث','عرض الكميات المتاحة في المخازن المسموحة له'
+   ...(viewOnly?['البحث عن المواد بالاسم أو الرمز',price+' في الأرصدة والبحث']:
+      [sales,'إضافة زبائنه ومراجعة فواتيره السابقة','حذف فواتيره قبل تجهيز المخزن']),
+   ...(canChooseInstallers(role,{})?['متابعة تجهيز منظوماته وعمل المهندس','مراجعة التقرير واعتماد المصاريف وإغلاق ملفاته فقط']:[]),
+   'عرض الكميات المتاحة في المخازن المسموحة له'
   ]];
  })),
  installer:['التنصيبات المسندة إليه'],warehouse:['تجهيز الفواتير','أرصدة المخازن المخصصة له','حركة المواد ضمن مخازنه'],admin:['جميع أقسام البرنامج','إدارة المستخدمين والصلاحيات']
@@ -59,7 +61,10 @@ const cashKeys=cashPermissionOptions.map(([key])=>key);
 // grants. Keep the previous receipt pricing basis until the admin changes it.
 export function accountPermissions(values={},userType='admin_staff'){
  const converting=fixedSalesRoles.some(key=>values?.[key]===true);
- const next=ownUserPermissions(converting?{profitUsesWholesalePrice:true}:values||{});
+ const fieldRole=['warehouse','installer'].includes(userType);
+ const next=ownUserPermissions(converting?{profitUsesWholesalePrice:true}:
+  fieldRole?{layoutCustomize:values?.layoutCustomize===true}:values||{});
+ if(Array.isArray(values?.installerIds))next.installerIds=[...values.installerIds];
  const profile={active:true,user_type:userType,permissions:next};
  Object.assign(next,roleFlags(null));
  const prices=stockPricePermissions(profile);
@@ -74,24 +79,59 @@ export function accountPermissions(values={},userType='admin_staff'){
  return next;
 }
 
-// The edge wizard accepts the existing office role. Build each preset
-// from a fixed allowlist so a former role's grants and transfers cannot persist.
-export function accountAccess(role,permissions,warehouse){
+export function canChooseInstallers(role,permissions){
+ return role==='salesOffice'||role==='retailRep'||(role==='user'&&permissions.system===true);
+}
+
+// Defaults apply the first time a role is selected. Explicit unchecked prices
+// must survive editing and must never be inferred from the invoice channel.
+export function stockViewDraft(role,values={}){
+ const preset=salesPreset(role);
+ if(preset?.viewOnly||role==='admin'||role==='user')return null;
+ const configured=values?.stockViewConfigured===true;
+ return {
+  stockViewConfigured:role!=='installer'||configured,
+  stockWholesalePrice:configured?values.stockWholesalePrice===true:!!preset?.wholesale,
+  stockRetailPrice:configured?values.stockRetailPrice===true:!!preset?.retail
+ };
+}
+
+export function stockViewLabel(permissions){
+ const names=stockPrices.filter(([key])=>permissions[key]===true).map(([,name])=>name);
+ return names.join('، ')||'الكميات فقط دون أسعار';
+}
+
+const withoutTransfers=warehouse=>warehouse?{
+ ...warehouse,transferDirections:{fromPrimary:false,toPrimary:false,other:false}
+}:null;
+
+export function accountAccess(role,permissions,warehouse,stockView=stockViewDraft(role,permissions)){
  const preset=salesPreset(role);
  const flags=roleFlags(role);
- if(!preset)return {role,permissions:{...permissions,...flags},warehouse};
+ const {installerIds,stockViewConfigured,...custom}=permissions;
+ // An older client omits this key. Null deliberately restores all active
+ // engineers, while [] blocks assigning one until a name is selected.
+ const team=canChooseInstallers(role,permissions)?
+  {installerIds:Array.isArray(installerIds)?[...new Set(installerIds)]:null}:{};
+ if(role==='user')return {role,permissions:{...custom,...flags,...team},warehouse};
+ if(role==='admin')return {role,permissions:flags,warehouse:null};
+ const view=stockViewDraft(role,stockView);
+ if(role==='installer'||role==='warehouse'){
+  return {role,permissions:{...flags,...view,layoutCustomize:permissions.layoutCustomize===true},
+   warehouse:role==='installer'?withoutTransfers(warehouse):warehouse};
+ }
  const {viewOnly,wholesale,retail}=preset;
  return {
   role:'user',
   permissions:{
-   ...flags,sale:!viewOnly&&wholesale,system:!viewOnly&&retail,
-   stock:true,stockCost:false,stockWholesalePrice:wholesale,stockRetailPrice:retail,
+   ...flags,...team,sale:!viewOnly&&wholesale,system:!viewOnly&&retail,
+   stock:true,stockCost:false,...(view||{stockWholesalePrice:wholesale,stockRetailPrice:retail}),
    salesHistory:!viewOnly,customerCreate:!viewOnly,profitUsesWholesalePrice:true,
    ownSales:true,ownPayments:true,ownCustomers:true,ownProfit:true,
    salesDeleteOwn:false,salesDeleteAll:false,installations:false,installationsAll:false,
    tahseel:false,warranty:false,layoutCustomize:false
   },
-  warehouse:warehouse?{...warehouse,transferDirections:{fromPrimary:false,toPrimary:false,other:false}}:null
+  warehouse:withoutTransfers(warehouse)
  };
 }
 export function resetAccountPermissions(values={}){
@@ -126,7 +166,15 @@ export function changeAccountPermission(values,key,enabled){
  }
  return next;
 }
-export function selectedPermissionLabels(role,perms){
- if(role!=='user')return [...fieldRoleActions[role],...(['installer','warehouse'].includes(role)&&perms.layoutCustomize?['تخصيص ترتيب وحجم أقسامه']:[])];
- return permissionGroups.flatMap(group=>group.options.filter(([key])=>perms[key]===true).map(([,label])=>label));
+// Selling systems includes the user's own installation workflow. Keep the
+// independent grant intact so turning sales off restores its previous value.
+export function effectiveCustomGrants(perms){
+ return perms.system===true?{...perms,installations:true}:perms;
+}
+export function selectedPermissionLabels(role,perms,stockView=stockViewDraft(role,perms)){
+ if(role!=='user')return [...fieldRoleActions[role],
+  ...(stockView?.stockViewConfigured?[stockViewLabel(stockView)+' في الأرصدة والبحث']:[]),
+  ...(['installer','warehouse'].includes(role)&&perms.layoutCustomize?['تخصيص ترتيب وحجم أقسامه']:[])];
+ const effective=effectiveCustomGrants(perms);
+ return permissionGroups.flatMap(group=>group.options.filter(([key])=>effective[key]===true).map(([,label])=>label));
 }

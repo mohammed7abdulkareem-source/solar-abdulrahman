@@ -25,8 +25,21 @@ export default function SalesHistory({initialSearch='',initialKind='',profile,cu
  useEffect(()=>{if(initialSearch&&!reviewInitialized.current){reviewInitialized.current=true;if(mode==='period')setMode('list');}},[initialSearch,mode,setMode]);
  const moved=useRef(false);
  const editLock=useRef(false),[preparingEdit,setPreparingEdit]=useState(false);
- const [editing,setEditing]=useState(null),[deleting,setDeleting]=useState(null),[message,setMessage]=useState('');
- async function remove(row){if(deleting!==null)return;setDeleting(row.id);setError('');setMessage('');try{const result=await deleteSale(row.id,profile);if(result){setMessage(deletionResultMessage(result));setOffset(0);setPosition(0);setRefresh(n=>n+1);await onChanged?.()}}catch(e){setError(e.message)}finally{setDeleting(null)}}
+ const [editing,setEditing]=useState(null),[deleting,setDeleting]=useState(null),[message,setMessage]=useState(''),[deleteError,setDeleteError]=useState('');
+ async function remove(row){
+  if(deleting!==null)return;
+  setDeleting(row.id);setError('');setMessage('');setDeleteError('');
+  try{
+   const result=await deleteSale(row.id,profile);
+   if(!result)return;
+   setMessage(deletionResultMessage(result));setOffset(0);setPosition(0);setRefresh(n=>n+1);
+   await onChanged?.();
+  }catch(e){
+   if(e.code==='PT409'||e.code==='42501'){
+    setDeleteError(e.message);setRefresh(n=>n+1);
+   }else setError(e.message);
+  }finally{setDeleting(null)}
+ }
  const [query,setQuery]=useState(initialSearch),[search,setSearch]=useState(initialSearch),[selectedKind,setKind]=useState(initialKind),[from,setFrom]=useState(''),[to,setTo]=useState(''),[status,setStatus]=useState(''),[offset,setOffset]=useState(0),[refresh,setRefresh]=useState(0);
  const offeredKinds=allowedSaleHistoryKinds(profile);
  const kind=offeredKinds.length===1?offeredKinds[0]:offeredKinds.includes(selectedKind)?selectedKind:'';
@@ -46,7 +59,7 @@ export default function SalesHistory({initialSearch='',initialKind='',profile,cu
  const move=delta=>{moved.current=true;const next=recordPage(offset+current+delta,boundResult.count);if(next.offset!==offset)setLoading(true);setOffset(next.offset);setPosition(next.index);};
  useEffect(()=>{if(!waiting&&moved.current){document.querySelector('.salesArchive .saleHistoryCard')?.scrollIntoView({block:'start'});moved.current=false;}},[position,offset,waiting]);
  const preparation=useWarehouseStatuses(boundResult.rows,()=>setRefresh(n=>n+1));
- const change=(setter,value)=>{setter(value);setOffset(0);setPosition(0)};
+ const change=(setter,value)=>{setDeleteError('');setter(value);setOffset(0);setPosition(0)};
  const doc=(row,customer)=>{const party=customers.find(c=>row.party_id!=null?String(c.id)===String(row.party_id):c.name===row.party_name);const d=salesDocument({...row,customerPhone:row.customer_phone||row.customerPhone||party?.phone},customer);return a4(d.title,d.body,d.total,d.subtitle)};
  const finishEdit=()=>{setEditing(null);setMessage('تم حفظ تعديل الفاتورة وتصحيح حسابها والمخزون.');setRefresh(n=>n+1);};
  const edit=async row=>{if(editLock.current||!canEditArchivedInvoice(profile,row)||!onUpdateInvoice)return;editLock.current=true;setPreparingEdit(true);setError('');try{await onPrepareEdit?.();const draft=archiveInvoiceDraft(row);setEditing(draft);window.scrollTo({top:0,behavior:'instant'});}catch{setError('تعذر تحميل بيانات تعديل الفاتورة. أعد المحاولة.');}finally{editLock.current=false;setPreparingEdit(false);}};
@@ -60,7 +73,7 @@ export default function SalesHistory({initialSearch='',initialKind='',profile,cu
    <div className="recordDateShortcuts"><button type="button" onClick={()=>{change(setFrom,baghdadDay());setTo(baghdadDay());}}>اليوم</button><button type="button" onClick={()=>{change(setFrom,'');setTo('');}}>كل الفترات</button></div><button className="archiveSearchSubmit" disabled={waiting}>بحث / تحديث</button>
   </form>
   <RecordViewSwitch allowPeriod mode={mode} onChange={setMode} label="طريقة عرض المبيعات السابقة" disabled={waiting}/>{mode==='single'&&<RecordNavigator label="التنقل بين فواتير البيع" index={offset+current} total={boundResult.count} busy={waiting||deleting!==null} onPrevious={()=>move(-1)} onNext={()=>move(1)}/>}
-  {error&&<div className="workflowError" role="alert">{error}</div>}{message&&<div className="workflowSuccess" role="status">{message}</div>}{preparingEdit&&<p role="status" className="empty">جاري تحميل بيانات التعديل…</p>}
+  {(error||deleteError)&&<div className="workflowError" role="alert">{error||deleteError}</div>}{message&&<div className="workflowSuccess" role="status">{message}</div>}{preparingEdit&&<p role="status" className="empty">جاري تحميل بيانات التعديل…</p>}
   {mode==='period'?<PeriodSales profile={profile} ownerId={effectiveOwnerId} onUsers={setUsers} search={search} kind={kind} from={from} to={to} status={status} refresh={refresh} a4={a4}/>:waiting?<div className="empty">جاري تحميل المبيعات…</div>:<><p className="archiveCount">{formatMoney(boundResult.count)} فاتورة ضمن صلاحياتك</p>
   {!boundResult.rows.length?<div className="empty">لا توجد مبيعات ضمن هذا الاختيار</div>:shown.map(row=><SalesArchiveCard editBusy={preparingEdit} key={row.id} row={row} profile={profile} warehouseStatus={preparation[row.id]||row.warehouse_status} doc={doc} openA4={openA4} saveA4={saveA4} shareA4={shareA4} onFollow={onFollow} onDelete={remove} deleting={deleting} onPrepared={async()=>{setMessage('تم تجهيز الوصل مباشرة وتحديث المخزن.');setRefresh(n=>n+1);if(onChanged)void Promise.resolve().then(onChanged).catch(()=>{});}} onEdit={onUpdateInvoice&&canEditArchivedInvoice(profile,row)?edit:undefined} onWarrantyChanged={async()=>{setMessage('تم حفظ الضمان. رمز الوصل نفسه يعرض آخر تحديث.');setRefresh(n=>n+1);await onChanged?.();}}/>)}
   {mode==='list'&&<div className="archivePagination"><button disabled={offset===0} onClick={()=>{setPosition(0);setOffset(Math.max(0,offset-30));}}>السابق</button><span>{Math.floor(offset/30)+1} / {Math.max(1,Math.ceil(boundResult.count/30))}</span><button disabled={offset+30>=boundResult.count} onClick={()=>{setPosition(0);setOffset(offset+30);}}>التالي</button></div>}</>}

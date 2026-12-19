@@ -31,3 +31,13 @@ test('calendar and queue distinguish unassigned, future, overdue, returned, ware
  assert.match(appointmentLabel(job,day),/مرحّل/);
  assert.doesNotMatch(appointmentLabel({...job,installationStatus:'closed'},day),/مرحّل/);
 });
+
+test('the installation queue can look up the actual product and combine it with an engineer and dispatch stage',()=>{
+ const assigned={...job,items:[{name:'16KW/314AH',brand:'FULLMAX',qty:3}]};
+ assert.ok(installationSearch('صفاء 16kw fullmax')(assigned));
+ assert.ok(!installationSearch('صفاء 16kw fullmax')(job));
+ assert.ok(!installationSearch('16kw #٧')(assigned));
+ assert.ok(matchesInstallationFilters(assigned,{engineer:'A',stage:'ready'},day));
+ assert.ok(!matchesInstallationFilters(assigned,{engineer:'A',stage:'waiting'},day));
+ assert.ok(!matchesInstallationFilters(assigned,{engineer:'B',stage:'ready'},day));
+});

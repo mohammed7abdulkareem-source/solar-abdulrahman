@@ -66,3 +66,46 @@
  .installationFinancials dl > div:nth-child(even) {border-inline-start:1px solid #e5eceb}
  .installationFinancials .installationNet {grid-column:1/-1}
 }
+
+/* Keep the posted receipt separate from the unsaved closure preview. */
+body.premiumSolar .installationWorkspace .approvalForm {
+ margin-top:16px;padding:16px;border:1px solid #bad7cf;border-radius:14px;background:#f3faf7;color:#103c3f;
+}
+.installationWorkspace .approvalForm h4 {color:#085548}
+.installationWorkspace .installReviewAmounts {
+ display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;color:#103849;
+}
+.installReviewAmounts>div {
+ flex:1 1 125px;min-width:0;background:white;border:1px solid #c8dadb;border-radius:10px;padding:10px;
+}
+.installReviewAmounts dt {font-size:.85rem;color:#365766}
+.installReviewAmounts dd {margin:3px 0 0;font-size:1rem;font-weight:700;overflow-wrap:anywhere}
+.installationWorkspace .installAmountChoices {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.installationWorkspace .installAmountChoices button {
+ flex:1 1 auto;background:white;padding:7px 10px;min-height:44px;font:inherit;font-size:.9rem;font-weight:650;border:1px solid #96c7b8;
+ border-radius:9px;color:#075a48;line-height:1.6;
+}
+.installationWorkspace .installAmountChoices button:first-child:not(:only-child) {background:#0c5866;color:#fff;border-color:#0c5866}
+.installationWorkspace .approvalForm textarea {min-height:76px}
+body.premiumSolar .installationWorkspace .approvalForm .moneyInput {font-size:1.15rem!important;font-weight:700;color:#0d394b}
+.installationWorkspace .installationApprovalPreview {
+ background:#fff;border:1px solid #b8cfd9;border-radius:11px;overflow:hidden;color:#123c51;
+}
+.installationWorkspace .installationApprovalPreview h5 {color:white;background:#133c4e;font-size:.95rem;padding:10px 12px}
+.installationWorkspace .installationApprovalPreview dl>div {padding:10px 12px;gap:4px 12px}
+.installationWorkspace :is(.installationFinancials,.installationApprovalPreview) dt {font-size:.9rem}
+.installationWorkspace :is(.installationFinancials,.installationApprovalPreview) dd {margin-inline-start:auto}
+.installationWorkspace .installationApprovalPreview .installationNet {color:#075943;background:#d6f3e4;font-weight:700}
+.installationWorkspace .installationApprovalPreview .installationNet.loss {color:#932b23;background:#ffebe4}
+.installationWorkspace .installationApprovalPreview .installationNet dd {font-size:1.15rem}
+.installationWorkspace .expenseDifference {
+ display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;
+ margin:0;font-size:.95rem;color:#123f5a;padding:11px 12px;
+}
+.installationWorkspace .installExpenseWarning {
+ margin:0;padding:8px 12px;color:#784010;background:#fff3da;font-size:.87rem;line-height:1.6;
+}
+@media(max-width:550px){
+ body.premiumSolar .installationWorkspace .approvalForm {padding:11px}
+ .installationWorkspace .installationFinancials dl>div {padding:9px 11px;gap:4px 10px}
+}

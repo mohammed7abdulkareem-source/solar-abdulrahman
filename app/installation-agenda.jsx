@@ -1,7 +1,8 @@
 'use client';
 import {useEffect,useState} from 'react';
 import AppIcon from './app-icons';
-import InstallationHandoff,{installationReviewer,installationStageLabel} from './installation-handoff';
+import InstallationHandoff,{installationReviewer} from './installation-handoff';
+import {installationProgress} from './installation-progress.mjs';
 import InstallationCalendar from './installation-calendar';
 import PhoneActions from './phone-actions';
 import MoneyInput from './money-input';
@@ -85,15 +86,15 @@ export default function InstallerAgenda({jobs,installerId,selectedJob,loading,bu
 }
 
 function FieldJob({job,today,busy,onChange,reportOpen,toggleReport,draft,setDraft}){
- const status=job.installationStatus,stage=installationStageLabel(job);
+ const status=job.installationStatus,progress=installationProgress(job);
  const report=job.installationReport||{},items=job.items||[];
- return <article className="workflowJob installerJob" aria-label={'تنصيب '+(job.party||'منظومة')+' رقم '+receiptNumber(job)} data-job-id={job.id} data-job-status={status}>
-  <header><div><small>ملف #{receiptNumber(job)}</small><h3>{job.party||'عميل منظومة'}</h3></div><span className={'workflowStatus '+status}>{stage}</span></header>
+ return <article className="workflowJob installerJob" data-step={progress.returned?'returned':progress.step} aria-label={'تنصيب '+(job.party||'منظومة')+' رقم '+receiptNumber(job)} data-job-id={job.id} data-job-status={status}>
+  <header><div><small>ملف #{receiptNumber(job)}</small><h3>{job.party||'عميل منظومة'}</h3></div><span className={'workflowStatus '+status}>{progress.label}</span></header>
   <InstallationHandoff job={job} field/>
   <dl className="installerVisit"><div><dt>موعد التنصيب</dt><dd><AppIcon name="calendar" size={16}/><bdi>{appointmentLabel(job,today)}</bdi></dd></div>
    <div><dt>العنوان</dt><dd>{job.customerAddress||'لم يُسجّل عنوان'}</dd></div></dl>
   <div className="installerContact">{job.customerPhone?<PhoneActions phone={job.customerPhone} label={'بالزبون '+(job.party||'')}/>:<small>رقم الزبون غير متوفر</small>}
-   <WarehouseBadge status={job.warehouseStatus} compact/></div>
+   <span className="installWarehouseChip"><AppIcon name="warehouse" size={16}/>{job.warehouseName||'المخزن'}{progress.step!=='dispatch'&&<WarehouseBadge status={job.warehouseStatus} compact/>}</span></div>
   {status==='pending'&&<button type="button" className="workflowPrimary" disabled={busy||job.warehouseStatus!=='ready'} onClick={()=>onChange(job,'start')}>{job.warehouseStatus==='ready'?'بدء التنصيب':'بانتظار تجهيز المخزن'}</button>}
   {status==='in_progress'&&<><button type="button" className="workflowPrimary" aria-expanded={reportOpen} onClick={toggleReport}>{reportOpen?'إخفاء تقرير الإنجاز':job.installationReview?.status==='returned'?'تصحيح تقرير الإنجاز':'تقرير الإنجاز'}</button>
    {reportOpen&&<CompletionReport reviewer={installationReviewer(job)} busy={busy} draft={draft} setDraft={setDraft} onSubmit={payload=>onChange(job,'complete',payload)}/>}</>}
@@ -108,18 +109,36 @@ function FieldJob({job,today,busy,onChange,reportOpen,toggleReport,draft,setDraf
 function CompletionReport({busy,draft,setDraft,onSubmit,reviewer}){
  const {checks,notes,expenses}=draft;
  const [error,setError]=useState('');
- const total=expenses.reduce((s,e)=>s+(Number(amountInput(e.amount))||0),0);
- const submit=async e=>{e.preventDefault();setError('');if(!Object.values(checks).every(Boolean)||!notes.trim())return setError('أكمل الفحص واكتب ملخص التنفيذ.');const entered=expenses.filter(x=>amountInput(x.amount)!=='');if(entered.some(x=>!Number.isFinite(Number(amountInput(x.amount)))||Number(amountInput(x.amount))<0||Number(amountInput(x.amount))>1e9))return setError('أدخل مبلغاً صحيحاً للمصروف.');const actual=entered.filter(x=>Number(amountInput(x.amount))>0).map(x=>({description:x.description.trim()||'مصروف',amount:Number(amountInput(x.amount))}));if(!confirm('تأكيد انتهاء التنصيب وإرسال التقرير إلى '+reviewer+'؟'))return;await onSubmit({checks,notes:notes.trim(),expenses:actual});};
+ const total=expenses.reduce((s,e)=>s+Math.round((Number(amountInput(e.amount))||0)*100),0)/100;
+ const submit=async e=>{
+  e.preventDefault();
+  setError('');
+  if(busy)return;
+  if(!Object.values(checks).every(Boolean)||!notes.trim())return setError('أكمل الفحص واكتب ملخص التنفيذ.');
+  const actual=[];
+  for(const row of expenses){
+   const amount=Number(amountInput(row.amount));
+   if(!Number.isFinite(amount)||amount<=0||amount>1e9)return setError('أدخل مبلغًا أكبر من صفر لكل مصروف أو احذف السطر غير المطلوب.');
+   actual.push({description:row.description.trim()||'مصروف',amount});
+  }
+  if(!confirm('تأكيد انتهاء التنصيب وإرسال التقرير إلى '+reviewer+'؟\nإجمالي المصاريف المقترحة '+fmt(total)+' د.ع'))return;
+  await onSubmit({checks,notes:notes.trim(),expenses:actual});
+ };
  return <form className="completionForm" aria-label="تقرير إنجاز التنصيب" onSubmit={submit}><div className="installationChecklistHead">
   <h4>تقرير إنجاز التنصيب</h4>
   <span aria-live="polite">{Object.values(checks).filter(Boolean).length} من 3</span>
  </div>
  <progress aria-label="تقدّم فحص المنظومة" max={3} value={Object.values(checks).filter(Boolean).length}/>
- <fieldset disabled={busy}><legend>فحص وتسليم المنظومة</legend>{[['materials','تمت مطابقة وتركيب المواد'],['tested','تم فحص التشغيل والسلامة'],['handover','تم شرح التشغيل وتسليم المنظومة للزبون']].map(([key,label])=><label className="workflowCheck" key={key}><input type="checkbox" checked={checks[key]} onChange={e=>setDraft({...draft,checks:{...checks,[key]:e.target.checked}})}/><span>{label}</span></label>)}
+ <fieldset disabled={busy}><legend><b>1</b>فحص وتسليم المنظومة</legend>{[['materials','تمت مطابقة وتركيب المواد'],['tested','تم فحص التشغيل والسلامة'],['handover','تم شرح التشغيل وتسليم المنظومة للزبون']].map(([key,label])=><label className="workflowCheck" key={key}><input type="checkbox" checked={checks[key]} onChange={e=>setDraft({...draft,checks:{...checks,[key]:e.target.checked}})}/><span>{label}</span></label>)}
  <label className="workflowField">ملخص التنفيذ والملاحظات<textarea required maxLength={4000} value={notes} onChange={e=>setDraft({...draft,notes:e.target.value})} placeholder="اكتب الأعمال المنجزة ونتيجة فحص التشغيل…"/></label>
- <h4>مصاريف المهمة</h4><p className="workflowHint">أضف المصاريف الفعلية للمراجعة، أو اترك القائمة فارغة إذا لم تكن هناك مصاريف.</p>
- {expenses.map((x,i)=><div className="expenseLine" key={i}><input aria-label={'بيان المصروف '+(i+1)} maxLength={500} placeholder="بيان المصروف (اختياري)" value={x.description} onChange={e=>setDraft({...draft,expenses:expenses.map((v,k)=>k===i?{...v,description:e.target.value}:v)})}/><MoneyInput aria-label={'مبلغ المصروف '+(i+1)} placeholder="المبلغ د.ع (اختياري)" value={x.amount} onChange={amount=>setDraft({...draft,expenses:expenses.map((v,k)=>k===i?{...v,amount}:v)})}/><button type="button" className="expenseRemove" onClick={()=>setDraft({...draft,expenses:expenses.filter((_,k)=>k!==i)})}>حذف</button></div>)}
+ <h4 className="installReportStep"><b>2</b>مصاريف المهمة</h4>
+ <p className="workflowHint">أضف المصاريف قبل إرسال التقرير، أو اترك القائمة فارغة عند عدم وجودها. تُصرف المبالغ بعد اعتماد المسؤول وإغلاق الملف.</p>
+ {expenses.map((x,i)=><div className="expenseLine" key={i}>
+  <label>بيان المصروف {i+1}<input aria-label={'بيان المصروف '+(i+1)} maxLength={500} placeholder="بيان المصروف (اختياري)" value={x.description} onChange={e=>setDraft({...draft,expenses:expenses.map((v,k)=>k===i?{...v,description:e.target.value}:v)})}/></label>
+  <label>المبلغ · د.ع<MoneyInput aria-label={'مبلغ المصروف '+(i+1)} placeholder="0" value={x.amount} onChange={amount=>setDraft({...draft,expenses:expenses.map((v,k)=>k===i?{...v,amount}:v)})}/></label>
+  <button type="button" className="expenseRemove" aria-label={'حذف المصروف '+(i+1)} onClick={()=>setDraft({...draft,expenses:expenses.filter((_,k)=>k!==i)})}>حذف</button></div>)}
  <button type="button" className="workflowSecondary" disabled={expenses.length>=50} onClick={()=>setDraft({...draft,expenses:[...expenses,{description:'',amount:''}]})}>＋ إضافة مصروف</button><div className="expenseTotal"><span>إجمالي مصاريف التقرير</span><b>{fmt(total)} د.ع</b></div>
+ <h4 className="installReportStep"><b>3</b>إرسال التقرير للمراجعة</h4>
  <p className="installationRecipient"><AppIcon name="user" size={16}/>يرسل التقرير إلى <strong>{reviewer}</strong></p>
  {error&&<p role="alert" className="workflowError">{error}</p>}<button className="workflowPrimary" type="submit">{busy?'جاري الإرسال…':'إكمال التنصيب وإرسال التقرير'}</button></fieldset></form>;
 }

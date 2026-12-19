@@ -28,7 +28,9 @@ for(const [role,label,sale,price] of [
   assert.equal(member.permissions.salesDeleteOwn,false);
   assert.equal(member.permissions.customGrant,undefined);
   for(const key of [sale,'stock','salesHistory','customerCreate'])assert.equal(canOpenPage(member,key),true,key);
-  for(const key of [sale==='sale'?'system':'sale','tahseel','purchase','cash','profit','capital','users','stockAdjust','wholesalePricing','warehouse','warranty','installations'])assert.equal(canOpenPage(member,key),false,key);
+  for(const key of [sale==='sale'?'system':'sale','tahseel','purchase','cash','profit','capital','users','stockAdjust','wholesalePricing','warehouse','warranty'])assert.equal(canOpenPage(member,key),false,key);
+  assert.equal(canOpenPage(member,'installations'),sale==='system');
+  assert.equal(member.permissions.installations,false);
   assert.deepEqual(request.warehouse,{all:false,ids:[12,15],transferDirections:{other:false,fromPrimary:false,toPrimary:false}});
   assert.equal(scope.transferDirections.other,true);
   assert.equal(draft.capital,true);
@@ -74,7 +76,9 @@ for(const [role,title,wholesale,retail,canSell] of [
    assert.equal(request.permissions[key],canSell,key);
    assert.equal(canOpenPage(profile,key),canSell,key);
   }
-  for(const key of ['cash','profit','purchase','installations','tahseel','wholesalePricing','warehouse','users','stockAdjust','stockMovement','customerPayment','systemPayment','deletionRequests']){
+  assert.equal(canOpenPage(profile,'installations'),canSell&&retail);
+  assert.equal(request.permissions.installations,false);
+  for(const key of ['cash','profit','purchase','tahseel','wholesalePricing','warehouse','users','stockAdjust','stockMovement','customerPayment','systemPayment','deletionRequests']){
    assert.notEqual(request.permissions[key],true,key);
    assert.equal(canOpenPage(profile,key),false,key);
   }
