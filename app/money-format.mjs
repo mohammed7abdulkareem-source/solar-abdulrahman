@@ -1,3 +1,13 @@
+// Round a displayed IQD amount once, after valuation. Unit costs, quantities,
+// exchange rates and posted amounts keep their original precision.
+const wholeDinar=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+export function formatWholeDinar(value){
+ if(value==null||String(value).trim()==='')return '—';
+ const amount=Number(value);
+ if(!Number.isFinite(amount))return '—';
+ return wholeDinar.format(Math.abs(amount)<0.5?0:amount);
+}
+
 export function formatMoney(value,currency='IQD'){
  const amount=Number(value||0),rounded=Math.round((amount+Number.EPSILON)*100)/100;
  return (Number.isFinite(amount)?amount:0).toLocaleString('en-US',{minimumFractionDigits:currency==='USD'&&!Number.isInteger(rounded)?2:0,maximumFractionDigits:2});

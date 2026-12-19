@@ -58,3 +58,12 @@ test('a missing reference price hides fallback costs in closed and forecast repo
  assert.deepEqual(forecast.map(([key])=>key),['sale','invoice','installation','net']);
  assert.equal(forecast.at(-1)[2],-37);
 });
+
+test('the profit document keeps fractional quantities and posted profit separate from rounded IQD costs',()=>{
+ const item={...b.items[0],qty:1.25,unitCost:125.6,lineCost:157};
+ const model={...b,items:[item],materialsCost:157,netProfit:792.75};
+ const report=profitMaterialDocument(model,{settled:0,available:792.75});
+ for(const figure of ['1.25','126','157'])assert.ok(report.body.includes('>'+figure+'</bdi>'));
+ assert.doesNotMatch(report.body,/125\.6/);
+ assert.equal(report.total,'792.75 د.ع');
+});

@@ -73,11 +73,14 @@ test('automatic retail never uses an enabled wholesale price and both selections
  ];
  const view=inventoryBalanceView({...snapshot,products});
  const retail=inventoryBalanceDocument(view,{...report,prices:{retail:true}});
- assert.match(retail.body,/123\.456789/);
+ assert.equal(view.totals.retailValue,2*123.456789+333333);
+ assert.ok(retail.body.includes('<bdi>123</bdi>'));
+ assert.ok(retail.body.includes('<bdi>247</bdi>'));
+ assert.doesNotMatch(retail.body,/123\.456789/);
  assert.match(retail.body,/تلقائي/);
  assert.doesNotMatch(retail.body,/222,222|الكلفة|الجملة/);
  const wholesale=inventoryBalanceDocument(view,{...report,prices:{wholesale:true}});
- assert.doesNotMatch(wholesale.body,/123\.456789|333,333|الكلفة|المفرد/);
+ assert.doesNotMatch(wholesale.body,/<bdi>123<|123\.456789|333,333|الكلفة|المفرد/);
  assert.match(wholesale.body,/<bdi>0<\/bdi><br><small>تلقائي/);
 });
 

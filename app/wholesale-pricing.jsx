@@ -42,7 +42,7 @@ function PriceChannel({row,draft,system=false,disabled,restricted,onChange}){
   {error?<p className="wpRowError" id={inputId+'-error'}>{error}</p>:
    <div className="wpEffective" id={inputId+'-effective'} data-label={changed?'السعر بعد الحفظ':system?'سعر المنظومات المعتمد':'الحد الأدنى لسعر المادة'} data-floor-source={effective.source}>
     <small className="wpFloorSource">{effective.source==='cost'?'تلقائي حسب الكلفة':changed?'السعر بعد الحفظ':'السعر المعتمد'}</small>
-    {effective.amount!=null?<strong className="wpCost"><bdi dir="ltr">{system?formatMaterialUnitPrice(effective.amount):money(effective.amount)}</bdi> <small>د.ع</small></strong>:!restricted&&<span>غير متاح</span>}
+    {effective.amount!=null?<strong className="wpCost"><bdi dir="ltr">{formatMaterialUnitPrice(effective.amount)}</bdi> <small>د.ع</small></strong>:!restricted&&<span>غير متاح</span>}
    </div>}
  </td>;
 }
@@ -205,7 +205,7 @@ export default function WholesalePricing({profile}){
         <span className="wpProductMeta">{[row.code&&'كود '+row.code,row.brand,row.category].filter(Boolean).join(' · ')}</span>
         <div className="wpStock">
          <span>المتوفر <bdi className="wpQty" dir="ltr">{money(row.qty)}</bdi></span>
-         {!restricted&&row.cost!=null&&<span className="wpCostNote">الكلفة الحالية <bdi dir="ltr">{money(row.cost)}</bdi> د.ع</span>}
+         {!restricted&&row.cost!=null&&<span className="wpCostNote">الكلفة الحالية <bdi dir="ltr">{formatMaterialUnitPrice(row.cost)}</bdi> د.ع</span>}
         </div>
         <PriceHistory row={row}/>
        </td>

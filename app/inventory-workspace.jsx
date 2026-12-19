@@ -6,7 +6,7 @@ import ReportActions from './report-actions';
 import {StockReconciliation} from './reconciliation-workspace';
 import {inventoryCall,useInventoryRequest,useWarehouseInventory,WarehouseField} from './warehouse-data';
 import {filteredStock,quantity,escapeHtml as e,warehouseDate} from './warehouse-utils.mjs';
-import {formatMoney} from './money-format.mjs';
+import {formatWholeDinar} from './money-format.mjs';
 import {salesRole,isPriceViewer,fixedSalesRoleLabels} from './sales-roles.mjs';
 import {stockPricePermissions} from './stock-price-permissions.mjs';
 import {visibleBalancePrices} from './inventory-balance-prices.mjs';
@@ -22,7 +22,7 @@ export function transferDocument(t,priced=false){
  const receiptLine=t.inbound?.responsible?'<div><b>مسؤول الدخول</b> '+e(t.inbound.responsible)+'</div>':'';
  const method=t.inbound||t.directInbound||t.expectsMainReceipt?'<div><b>طريقة الدخول</b> '+(t.directInbound?'دخول مباشر':'بتأكيد مسؤول المخزن')+'</div>':'';
  const meta='<div class="meta"><div><b>وصل نقل</b> #'+e(t.receiptNo)+'</div><div>التاريخ: '+e(warehouseDate(t.date))+'</div><div>المخزن المصدر: '+e(t.fromName)+'</div><div>المخزن المستلم: '+e(t.toName)+'</div><div>المسؤول: '+e(t.actor)+'</div><div>الحالة: '+e(transferStatus(t.status,t.preparedAt))+'</div>'+method+receiptLine+'</div>';
- const table='<table data-pdf-paginate><thead><tr><th>ت</th><th>المادة / البراند</th><th>الكمية</th>'+(priced?'<th>كلفة الوحدة د.ع</th><th>الكلفة د.ع</th>':'')+'</tr></thead><tbody>'+t.items.map((i,n)=>'<tr><td>'+(n+1)+'</td><td>'+e(i.name)+'<br><small>'+e([i.code,i.brand,i.category].filter(Boolean).join(' • '))+'</small></td><td>'+quantity(i.qty)+'</td>'+(priced?'<td>'+formatMoney(i.unitCost)+'</td><td>'+formatMoney(i.unitCost*i.qty)+'</td>':'')+'</tr>').join('')+'</tbody></table>';
+ const table='<table data-pdf-paginate><thead><tr><th>ت</th><th>المادة / البراند</th><th>الكمية</th>'+(priced?'<th>كلفة الوحدة د.ع</th><th>الكلفة د.ع</th>':'')+'</tr></thead><tbody>'+t.items.map((i,n)=>'<tr><td>'+(n+1)+'</td><td>'+e(i.name)+'<br><small>'+e([i.code,i.brand,i.category].filter(Boolean).join(' • '))+'</small></td><td>'+quantity(i.qty)+'</td>'+(priced?'<td>'+formatWholeDinar(i.unitCost)+'</td><td>'+formatWholeDinar(i.unitCost*i.qty)+'</td>':'')+'</tr>').join('')+'</tbody></table>';
  return '<section class="inventoryTransferReport">'+meta+'<div class="documentCounts"><span>عدد المواد: '+quantity(t.items.length)+'</span><span>الكمية الإجمالية: '+quantity(t.items.reduce((sum,i)=>sum+Number(i.qty||0),0))+'</span><span>'+ (priced?'الكلف المثبتة · دينار عراقي IQD':'كشف كميات بدون أسعار')+'</span></div>'+(t.preparedBy?'<div class="meta"><div>جهّزها: '+e(t.preparedBy)+'</div><div>تاريخ التجهيز: '+e(warehouseDate(t.preparedAt))+'</div></div>':'')+table+'<p>نقل داخلي بالكلفة المثبّتة عند النقل. لا يغيّر الأرباح أو القاصات.</p>'+(t.note?'<div class="notes"><b>ملاحظات النقل</b><br>'+e(t.note)+'</div>':'')+'</section>';
 }
 function StockRows({rows,columns,unitOnly=false}){
@@ -35,7 +35,7 @@ function StockRows({rows,columns,unitOnly=false}){
    const source=!unitOnly&&balancePriceSource(p,col);
    return <div key={col.key} className={'stockPricePair '+col.key}>
     <div data-stock-unit={col.key}><span>{col.unit}{source&&<small> · {source}</small>}</span>
-     <strong><bdi dir="ltr">{stockUnitPrice(p[col.field],true)}</bdi> د.ع</strong></div>
+     <strong><bdi dir="ltr">{stockUnitPrice(p[col.field])}</bdi> د.ع</strong></div>
     {!unitOnly&&<div data-stock-value={col.key}><span>القيمة</span><bdi>{stockMoney(stockValue(p,col.field))}</bdi></div>}
    </div>;
   })}</div>}
@@ -45,7 +45,7 @@ function StockMetrics({totals,columns}){
  const fields=[['products','عدد المواد المختلفة','package'],['available','مجموع الكميات المتاحة','warehouse'],['reserved','محجوز لطلبات النقل','exchange']];
  for(const col of columns)fields.push([col.total,col.value+' مع المحجوز','banknote',true]);
  return <dl className="inventoryBalanceMetrics" aria-label="ملخص نتائج المخزون">{fields.map(([key,label,icon,monetary])=><div key={key} data-metric-type={key}>
-  <dt><AppIcon name={icon} size={16}/>{label}</dt><dd data-stock-metric={key}><bdi dir="ltr">{monetary?formatMoney(totals[key]):materialQuantity(totals[key])}</bdi>{monetary&&<small> د.ع</small>}</dd>
+  <dt><AppIcon name={icon} size={16}/>{label}</dt><dd data-stock-metric={key}><bdi dir="ltr">{monetary?formatWholeDinar(totals[key]):materialQuantity(totals[key])}</bdi>{monetary&&<small> د.ع</small>}</dd>
   {key==='products'&&<small className="stockCountHint">تُحسب المادة مرة واحدة ضمن المخازن المعروضة</small>}
  </div>)}</dl>;
 }
@@ -194,7 +194,7 @@ function TransferHistory({showCost,a4,onChanged,initialTransferId=''}){
    </button>
    {selected===t.id&&<div className="inventoryReceiptDetails">
     {(t.directInbound||t.inbound||t.expectsMainReceipt)&&<p>{t.directInbound?'دخول مباشر':'استلام المخزن الرئيسي'}{t.inbound?.responsible&&<> · مسؤول الدخول {t.inbound.responsible}</>}{t.inbound?.at&&<> · {warehouseDate(t.inbound.at)}</>}</p>}
-    {t.items.map((i,n)=><div key={n}><b>{i.name}</b><span>{quantity(i.qty)}</span>{showCost&&<small>كلفة مثبتة: {formatMoney(i.unitCost)} د.ع للوحدة</small>}</div>)}
+    {t.items.map((i,n)=><div key={n}><b>{i.name}</b><span>{quantity(i.qty)}</span>{showCost&&<small>كلفة مثبتة: {formatWholeDinar(i.unitCost)} د.ع للوحدة</small>}</div>)}
     {t.note&&<p>{t.note}</p>}{t.preparedBy&&<p className="sourceTransferPrepared">✓ جهّزها {t.preparedBy} · {warehouseDate(t.preparedAt)}</p>}
     <TransferActions row={t} working={busy} onUpdated={updated}>
      {t.canPrepare&&<button className="inventoryPrimary sourceTransferConfirm" disabled={busy} onClick={async()=>{

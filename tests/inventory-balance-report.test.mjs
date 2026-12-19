@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inventoryBalanceDocument,inventoryBalanceView,stockWarehouseScope} from '../app/inventory-balance-report.mjs';
+import {inventoryBalanceDocument,inventoryBalanceView,stockWarehouseScope,stockMoney,stockUnitPrice,stockValue} from '../app/inventory-balance-report.mjs';
 
 const warehouses=[{id:3,name:'الرئيسي',active:true},{id:5,name:'مخزن فرعي',active:true}];
 const products=[
@@ -66,15 +66,15 @@ test('stock uses effective unit prices for every material and counts its reserve
  assert.equal(view.totals.value,6*40+3*100.125455);
  assert.deepEqual(view.groups.map(w=>w.value),[3*40+2*100.125455,3*40+100.125455]);
  const priced=inventoryBalanceDocument(view,{...settings,priced:true,personalPrices:true});
- assert.equal(priced.total,'540.38 د.ع');
- assert.match(priced.body,/سعر المادة د.ع/);assert.match(priced.body,/100\.125455/);
+ assert.equal(priced.total,'540 د.ع');
+ assert.match(priced.body,/سعر المادة د.ع/);assert.ok(priced.body.includes('<bdi>100</bdi>'));assert.doesNotMatch(priced.body,/100\.125455/);
  assert.match(priced.body,/يدوي/);assert.match(priced.body,/حسب الكلفة/);
- assert.match(priced.body,/320\.25/);assert.match(priced.body,/220\.13/);
+ assert.match(priced.body,/320 د.ع/);assert.match(priced.body,/220 د.ع/);
  assert.match(priced.body,/<td><bdi>0<\/bdi><br><small>حسب الكلفة/);
  assert.doesNotMatch(priced.body,/999,999|غير محدد|أسعار الجملة/);
  const quantities=inventoryBalanceDocument(view,{...settings,priced:false,personalPrices:true});
  assert.equal(quantities.total,'');
- assert.doesNotMatch(quantities.body,/قيمة المخزون|سعر المادة|حسب الكلفة|100\.125455|999,999|320\.25|220\.13/);
+ assert.doesNotMatch(quantities.body,/قيمة المخزون|سعر المادة|حسب الكلفة|<bdi>100<|999,999|320 د.ع|220 د.ع/);
 });
 
 
@@ -101,15 +101,15 @@ test('admin can render the cost and selling valuations separately or together, i
  const none=inventoryBalanceDocument(view,active);
  assert.equal(none.total,'');assert.doesNotMatch(none.body,/القيمة بالكلفة|سعر البيع|101\.25|145\.75/);
  const cost=inventoryBalanceDocument(view,{...active,priced:true});
- assert.equal(cost.total,'329.44 د.ع');assert.match(cost.body,/كلفة الوحدة/);assert.match(cost.body,/101\.25/);
- assert.doesNotMatch(cost.body,/سعر البيع|145\.75/);
+ assert.equal(cost.total,'329 د.ع');assert.match(cost.body,/كلفة الوحدة/);assert.ok(cost.body.includes('<bdi>101</bdi>'));assert.doesNotMatch(cost.body,/101\.25/);
+ assert.doesNotMatch(cost.body,/سعر البيع|<bdi>146<|145\.75/);
  const sell=inventoryBalanceDocument(view,{...active,salePrices:true});
- assert.equal(sell.total,'462.94 د.ع');assert.match(sell.body,/17\.129375/);assert.match(sell.body,/145\.75/);
- assert.doesNotMatch(sell.body,/كلفة الوحدة|القيمة بالكلفة|101\.25/);
+ assert.equal(sell.total,'463 د.ع');assert.ok(sell.body.includes('<bdi>17</bdi>'));assert.ok(sell.body.includes('<bdi>146</bdi>'));
+ assert.doesNotMatch(sell.body,/كلفة الوحدة|القيمة بالكلفة|<bdi>101<|101\.25/);
  const both=inventoryBalanceDocument(view,{...active,priced:true,salePrices:true});
- assert.equal(both.total,'');assert.match(both.body,/القيمة بالكلفة مع المحجوز: 329\.44/);
- assert.match(both.body,/القيمة بسعر البيع مع المحجوز: 462\.94/);
- assert.match(both.body,/القيمة بالكلفة 202\.5/);assert.match(both.body,/القيمة بسعر البيع 291\.5/);
+ assert.equal(both.total,'');assert.match(both.body,/القيمة بالكلفة مع المحجوز: 329 د.ع/);
+ assert.match(both.body,/القيمة بسعر البيع مع المحجوز: 463 د.ع/);
+ assert.match(both.body,/القيمة بالكلفة 203 د.ع/);assert.match(both.body,/القيمة بسعر البيع 292 د.ع/);
  assert.match(both.body,/سعر البيع/);assert.match(both.body,/حسب الكلفة/);assert.match(both.body,/يدوي/);
  assert.match(both.body,/عدد المواد المختلفة: 2/);assert.match(both.body,/فرع &lt;١&gt;/);assert.doesNotMatch(both.body,/833,333|944,444|<١>/);
  const zeros=inventoryBalanceView({...data,byWarehouse:false,hideZero:false});assert.equal(zeros.totals.products,3);
@@ -120,4 +120,19 @@ test('stock scope names match the allowed warehouses and avoid repeated titles i
  assert.deepEqual(stockWarehouseScope([{id:4,name:'الرئيسي'}],''),{label:'الرئيسي',names:['الرئيسي']});
  assert.deepEqual(stockWarehouseScope(warehouses,'5'),{label:'مخزن فرعي',names:['مخزن فرعي']});
  assert.deepEqual(stockWarehouseScope(warehouses,''),{label:'جميع المخازن المسموحة',names:['الرئيسي','مخزن فرعي']});
+});
+
+test('stock unit and total use independent whole-dinar rounding on the screen and PDF',()=>{
+ const product={id:11,name:'10.6KW/IP66/HYBRID',qty:23,cost:1480598.191176,wholesalePrice:1500000,retailPrice:1550000};
+ assert.equal(stockUnitPrice(product.cost),'1,480,598');
+ assert.equal(stockValue(product),23*product.cost);
+ assert.equal(stockMoney(stockValue(product)),'34,053,758 د.ع');
+ const input={...snapshot,products:[product],warehouseBalances:[{warehouseId:3,productId:11,qty:23}]};
+ for(const byWarehouse of [false,true]){
+  const view=inventoryBalanceView({...input,byWarehouse});
+  const doc=inventoryBalanceDocument(view,{...settings,byWarehouse,prices:{cost:true,wholesale:true,retail:true}});
+  assert.equal(view.totals.value,23*product.cost);
+  for(const text of ['1,480,598','34,053,758','34,500,000','35,650,000'])assert.ok(doc.body.includes('<bdi>'+text+'</bdi>'));
+  assert.doesNotMatch(doc.body,/1,480,598\.|34,053,758\.|34,053,754/);
+ }
 });

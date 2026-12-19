@@ -1,15 +1,14 @@
 import {balancePriceOptions} from './inventory-balance-prices.mjs';
-import {formatMoney} from './money-format.mjs';
+import {formatWholeDinar} from './money-format.mjs';
 import {filterMovementProducts,materialQuantity as qty,sumMaterialQuantities} from './material-movement-utils.mjs';
 import {escapeHtml as e} from './warehouse-utils.mjs';
 
 const hasStock=p=>Number(p.qty||0)!==0||Number(p.reservedQty||0)!==0;
 const byAvailability=(a,b)=>Number(Number(b.qty)>0)-Number(Number(a.qty)>0);
-const unitFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:6});
 export const personalStockPricingNote='يُحتسب سعر المادة بالسعر اليدوي عند تفعيله، وبالكلفة الحالية حسب سعر الصرف لبقية المواد.';
 export const stockPriceSource=(row,field='floorSource')=>({configured:'يدوي',cost:'حسب الكلفة'}[row[field]]||'');
-export const stockMoney=amount=>amount==null?'—':formatMoney(amount)+' د.ع';
-export const stockUnitPrice=(amount,personalPrices)=>amount==null?'—':personalPrices?unitFormat.format(amount):formatMoney(amount);
+export const stockMoney=amount=>amount==null?'—':formatWholeDinar(amount)+' د.ع';
+export const stockUnitPrice=formatWholeDinar;
 export const stockBookQuantity=row=>row.bookQty==null?sumMaterialQuantities([row.qty??0,row.reservedQty??0]):Number(row.bookQty);
 export const stockValue=(row,field='cost')=>row[field]==null?null:stockBookQuantity(row)*Number(row[field]);
 const totalValue=(rows,field)=>rows.reduce((sum,row)=>sum+(stockValue(row,field)??0),0);
@@ -85,10 +84,10 @@ export function inventoryBalanceDocument(view,{warehouseName,warehouseNames=[],b
  const colCount=3+Number(showReserved)+columns.length*(combined?1:2);
  function financialCells(row){
   return columns.map(col=>{
-   const unit='<bdi>'+stockUnitPrice(row[col.field],!!prices||!!col.source||combined)+'</bdi>';
+   const unit='<bdi>'+stockUnitPrice(row[col.field])+'</bdi>';
    const source=balancePriceSource(row,col);
    const note=source?'<br><small>'+source+'</small>':'';
-   const amount=stockValue(row,col.field),value='<bdi>'+(amount==null?'—':formatMoney(amount))+'</bdi>';
+   const amount=stockValue(row,col.field),value='<bdi>'+formatWholeDinar(amount)+'</bdi>';
    return combined?'<td>'+unit+note+'<br><small>'+col.value+'</small><br>'+value+'</td>':'<td>'+unit+note+'</td><td>'+value+'</td>';
   }).join('');
  }

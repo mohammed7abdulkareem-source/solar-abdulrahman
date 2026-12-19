@@ -22,7 +22,7 @@ export default function MaterialSearchResult({row,profile}) {
       {prices.length>0 && <span className="quickSearchPrices">
         {prices.map(({key,field,unit})=><span key={key} data-search-price={key}>
           <small>{unit}</small>
-          <b><bdi dir="ltr">{stockUnitPrice(row[field],true)}</bdi> د.ع</b>
+          <b><bdi dir="ltr">{stockUnitPrice(row[field])}</bdi> د.ع</b>
         </span>)}
       </span>}
     </summary>

@@ -4,7 +4,7 @@ import {supabase} from './supabase';
 import AppIcon from './app-icons';
 import ReportActions from './report-actions';
 import {a4} from './document-template.mjs';
-import {personalStockPricingNote} from './inventory-balance-report.mjs';
+import {personalStockPricingNote,stockUnitPrice} from './inventory-balance-report.mjs';
 import {watchStockPriceChanges} from './valuation-events.mjs';
 import {previewPdf} from './pdf-preview.mjs';
 import {money} from './supplier-utils.mjs';
@@ -13,7 +13,7 @@ import {capitalSnapshotReport} from './capital-snapshot-report.mjs';
 import {usesPersonalSalePrices} from './inventory-valuation.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 
-function Amount({value}){return <span className="capitalAmount"><bdi dir="ltr">{money(value)}</bdi><small>د.ع</small></span>;}
+function Amount({value,format=money}){return <span className="capitalAmount"><bdi dir="ltr">{format(value)}</bdi><small>د.ع</small></span>;}
 export default function CapitalWorkspace(props){
  return <ScopedCapitalWorkspace key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
@@ -35,12 +35,12 @@ function ScopedCapitalWorkspace({profile,revision}){
   if(personalPrices)return watchStockPriceChanges(()=>setRefresh(n=>n+1));
  },[personalPrices]);
  const report=snapshot?capitalSnapshotReport(snapshot,personalPrices):null;
- const document=r=>a4(r.title,r.body,money(r.total)+' د.ع',new Date(snapshot.asOf).toLocaleString('en-GB',{timeZone:'Asia/Baghdad'}));
+ const document=r=>a4(r.title,r.body,(r.displayTotal??money(r.total))+' د.ع',new Date(snapshot.asOf).toLocaleString('en-GB',{timeZone:'Asia/Baghdad'}));
  const preview=r=>previewPdf(document(r),r.title);
  const s=snapshot;
  const debt=(accounts,supplier=false,credit=false)=>{const total=credit?(supplier?accounts.prepayments:accounts.advances):(supplier?accounts.payable:accounts.receivable);const r=capitalDebtReport({rows:credit?accounts.rows.filter(r=>r.balance<0):accounts.rows,net:credit?-total:accounts.net,total},supplier);return credit?{...r,title:supplier?'كشف سلفنا لدى الموردين':'كشف أرصدة العملاء الدائنة'}:r;};
  const tiles=s?[
-  [personalPrices?'المخزون بأسعار المواد':'المخزون بالكلفة',s.stock.value,'package',()=>capitalStockReport(s.stock.rows,personalPrices)],
+  [personalPrices?'المخزون بأسعار المواد':'المخزون بالكلفة',s.stock.value,'package',()=>capitalStockReport(s.stock.rows,personalPrices),stockUnitPrice],
   ['الصندوق بالدينار',s.cash.iqd,'wallet',()=>capitalCashReport(s)],
   ['ديون العملاء لنا',s.customers.receivable,'customers',()=>debt(s.customers)],
   ['ديون الموردين علينا',s.suppliers.payable,'suppliers',()=>debt(s.suppliers,true)],
@@ -56,7 +56,7 @@ function ScopedCapitalWorkspace({profile,revision}){
    {s.scope==='own'&&<p className="capitalScopeNote">هذا الملخص يشمل حركاتك وقاصتك والمخازن المسموحة لك. {personalPrices?personalStockPricingNote:'رأس مال الشركة الكامل يظهر للإدارة.'}</p>}
    <section className={'capitalSnapshotHero'+(s.net<0?' negative':'')}><span>{s.scope==='company'?'صافي قيمة النشاط الحالية':'صافي الأرصدة ضمن صلاحيتك'}</span><Amount value={s.net}/><small>الموجودات − المطلوبات · جميع القيم بالدينار</small></section>
    <div className="capitalTotals"><div><span>الموجودات</span><Amount value={s.assets}/></div><div><span>المطلوبات</span><Amount value={s.liabilities}/></div></div>
-   <div className="capitalSnapshotGrid">{tiles.map(([label,value,icon,getReport])=><button className="capitalSnapshotTile" key={label} disabled={loading} onClick={()=>preview(getReport())} aria-label={'تفاصيل '+label}><span className="capitalTileLabel"><AppIcon name={icon} size={18}/>{label}<AppIcon name="chevron" size={15}/></span><Amount value={value}/><small>عرض الكشف</small></button>)}</div>
+   <div className="capitalSnapshotGrid">{tiles.map(([label,value,icon,getReport,format])=><button className="capitalSnapshotTile" key={label} disabled={loading} onClick={()=>preview(getReport())} aria-label={'تفاصيل '+label}><span className="capitalTileLabel"><AppIcon name={icon} size={18}/>{label}<AppIcon name="chevron" size={15}/></span><Amount value={value} format={format}/><small>عرض الكشف</small></button>)}</div>
    <section className="uiPanel"><div className="panelTitle"><h2>تقرير رأس المال</h2><small>بتاريخ {new Date(s.asOf).toLocaleString('en-GB',{timeZone:'Asia/Baghdad'})}</small></div><ReportActions enabled={!loading} html={document(report)} filename="تقرير-رأس-المال"/></section>
   </>}
  </section>;

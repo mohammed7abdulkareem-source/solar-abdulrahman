@@ -1,5 +1,5 @@
 import {movementLabel,inboundMovementCaption,escapeHtml as e} from './warehouse-utils.mjs';
-import {formatMoney} from './money-format.mjs';
+import {formatMoney,formatWholeDinar} from './money-format.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 export const movementTime=value=>new Date(value).toLocaleString('en-GB',{timeZone:'Asia/Baghdad',hour12:false});
 import {materialQuantity} from './material-quantity.mjs';
@@ -62,7 +62,8 @@ export function materialPrice(row){
  const p=row.pricing;
  if(!p||!['system_total','transfer_cost','purchase','sale'].includes(p.kind))return {label:'لا يوجد سعر متاح لهذا المستند',unit:'—',total:'—'};
  if(p.kind==='system_total')return {label:'سعر المنظومة إجمالي؛ سعر المادة غير موزّع',unit:'—',total:'—'};
- return {label:p.kind==='transfer_cost'?'كلفة نقل مثبتة':p.kind==='purchase'?'سعر شراء مثبت':'سعر بيع مثبت',unit:p.unitPrice==null?'—':formatMoney(p.unitPrice)+' د.ع',total:p.lineTotal==null?'—':formatMoney(p.lineTotal)+' د.ع'};
+ const display=p.kind==='transfer_cost'?formatWholeDinar:formatMoney;
+ return {label:p.kind==='transfer_cost'?'كلفة نقل مثبتة':p.kind==='purchase'?'سعر شراء مثبت':'سعر بيع مثبت',unit:p.unitPrice==null?'—':display(p.unitPrice)+' د.ع',total:p.lineTotal==null?'—':display(p.lineTotal)+' د.ع'};
 }
 export const materialReportPeriod=(from,to)=>{const date=value=>value?value.split('-').reverse().join('/'):'البداية';return from||to?date(from)+' — '+(to?date(to):'اليوم'):'جميع الفترات';};
 const noteParts=value=>{const chars=Array.from(String(value||''));return Array.from({length:Math.ceil(chars.length/260)},(_,i)=>chars.slice(i*260,(i+1)*260).join(''));};

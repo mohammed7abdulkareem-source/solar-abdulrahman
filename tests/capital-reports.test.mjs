@@ -75,7 +75,9 @@ test('personal capital uses the same manual and current-cost material prices, in
  ],true);
  assert.equal(result.total,120+5*30.100625);
  assert.match(result.title,/بأسعار المواد/);
- assert.match(result.body,/سعر المادة د.ع/);assert.match(result.body,/30\.100625/);
+ assert.match(result.body,/سعر المادة د.ع/);assert.match(result.body,/>30<br>/);assert.doesNotMatch(result.body,/30\.100625/);
+ assert.equal(result.displayTotal,'271');
+ assert.match(result.body,/271 د.ع/);
  assert.match(result.body,/مجموع الكميات: 9/);assert.match(result.body,/حسب الكلفة/);
  assert.doesNotMatch(result.body,/غير محدد|999,999|سعر الجملة|المسعّرة/);
  const snapshot=capitalSnapshotReport({scope:'own',asOf:'2026-11-21T12:00:00Z',stock:{value:270.5},

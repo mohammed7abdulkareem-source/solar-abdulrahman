@@ -149,3 +149,9 @@ test('posted main-warehouse receipts show the responsible person in the material
  assert.match(html,/أكّد الاستلام أحمد رزكار/);
  assert.doesNotMatch(html,/منفّذ الحركة: أحمد رزكار/);
 });
+
+test('transfer valuation uses the posted line amount before rounding the displayed dinars',()=>{
+ const shown=materialPrice({pricing:{kind:'transfer_cost',unitPrice:105.45,lineTotal:1054.5}});
+ assert.equal(shown.unit,'105 د.ع');
+ assert.equal(shown.total,'1,055 د.ع');
+});

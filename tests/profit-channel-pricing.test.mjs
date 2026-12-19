@@ -60,13 +60,16 @@ test('own statement retains losses and signed fractional earnings without compan
  assert.equal(mapped.party,'أثر حسابي');
 });
 
-test('invoice export shows exact unit cost and the approved comparison only when it matches the invoice and access',()=>{
+test('invoice export rounds IQD costs for display and the approved comparison only when it matches the invoice and access',()=>{
  const breakdown={kind:'sale',date:'2026-12-16',sales:500,materialsCost:200.01,grossProfit:299.99,netProfit:299.99,
   items:[{name:'لوح',qty:2,unitCost:100.0025,lineCost:200.005,lineProfit:299.995,unitPrice:250,lineSales:500}]};
  const movement={value:299.99,settled:0,available:299.99};
  const comparison={companyBasis:true,margins:{internal:99.99,customer:200,company:299.99}};
  const body=(b=breakdown,r=movement,opts=comparison)=>profitMaterialDocument(b,r,opts).body;
- assert.match(body(),/100\.0025/);
+ assert.match(body(),/>100<\/bdi>/);
+ assert.doesNotMatch(body(),/100\.0025|200\.005/);
+ assert.equal(breakdown.items[0].unitCost,100.0025);
+ assert.match(body(),/299\.99/);
  assert.match(body(),/ربح الشركة من الفاتورة/);
  assert.doesNotMatch(body(breakdown,movement,{}),/فرق سعر المواد/);
  assert.doesNotMatch(body(breakdown,{...movement,value:400}),/فرق سعر المواد/);

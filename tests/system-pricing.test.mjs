@@ -60,8 +60,8 @@ test('an archived receipt keeps its reserved material editable when the current 
  assert.equal(stock[0].qty,1);
 });
 
-test('approved automatic unit prices preserve true zero and FX precision on both invoice screens',()=>{
- for(const [price,expected] of [[0,'0'],[120050.000001,'120,050.000001'],['125050.45','125,050.45'],[null,'—']]){
+test('invoice references show whole dinars while preserving zero and full FX precision for the quote',()=>{
+ for(const [price,expected] of [[0,'0'],[120050.000001,'120,050'],['125050.45','125,050'],[125050.5,'125,051'],[null,'—']]){
   assert.equal(formatMaterialUnitPrice(price),expected);
   if(price!=null){
    const snapshot=systemMaterialPriceMap({items:[{productId:7,materialPrice:price,priceSource:'cost',priceHidden:false,priceToken:'new'}]},[7]);

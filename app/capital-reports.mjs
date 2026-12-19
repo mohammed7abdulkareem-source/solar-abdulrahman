@@ -5,7 +5,7 @@ import {escapeHtml as e} from './warehouse-utils.mjs';
 import {personalStockPricingNote,stockBookQuantity,stockPriceSource,stockUnitPrice} from './inventory-balance-report.mjs';
 
 const rounded=n=>Math.round((n+Number.EPSILON)*100)/100;
-const metric=(label,value,unit='د.ع')=>'<div class="reportMetric"><span>'+e(label)+'</span><strong>'+money(value)+' '+unit+'</strong></div>';
+const metric=(label,value,unit='د.ع',format=money)=>'<div class="reportMetric"><span>'+e(label)+'</span><strong>'+format(value)+' '+unit+'</strong></div>';
 const table=(headers,rows,widths=[],nowrapFirst=true)=>'<table data-pdf-paginate>'+(widths.length?'<colgroup>'+widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>':'')+'<thead><tr>'+headers.map(h=>'<th>'+e(h)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(cells=>'<tr>'+cells.map((c,i)=>'<td'+(nowrapFirst&&i===0?' style="white-space:nowrap"':'')+'>'+c+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'">لا توجد بيانات</td></tr>')+'</tbody></table>';
 export function capitalAccounts(tx,parties=[],supplier=false){
  const posted=new Set(tx.filter(t=>t.fxAccountEntry&&t.linkedTransaction!=null).map(t=>String(t.linkedTransaction)));
@@ -31,8 +31,8 @@ export function capitalStockReport(products,personalPrices=false){
  const unitLabel=personalPrices?'سعر المادة د.ع':'كلفة الوحدة د.ع';
  const valueLabel=personalPrices?'القيمة بسعر المادة د.ع':'القيمة الدفترية د.ع';
  const stockInfo=personalPrices?personalStockPricingNote:'الكلفة هي الكلفة المثبتة للمواد.';
- return {title,total,body:'<div class="meta"><div>نطاق الكشف: المخزون المشمول في بيانات رأس المال</div><div>عملة الكشف: الدينار العراقي · IQD</div></div><div class="reportSummary">'+metric(personalPrices?'إجمالي قيمة المخزون بأسعار المواد':'إجمالي قيمة المخزون الدفترية',total)+'</div><p>الكميات حسب الرصيد الدفتري، ويظل المخزون المحجوز ضمن الموجودات. '+stockInfo+'</p>'+
-  table(['ت','الكود','المادة / البراند / الصنف','الكمية الدفترية',unitLabel,valueLabel],rows.map((p,i)=>[i+1,e(p.code),'<strong>'+e(p.name)+'</strong><br>'+e([p.brand,p.category].filter(Boolean).join(' • ')),money(p.qty),stockUnitPrice(p.cost,personalPrices)+(personalPrices&&stockPriceSource(p)?'<br><small>'+stockPriceSource(p)+'</small>':''),p.cost==null?'—':money(Number(p.qty)*Number(p.cost))]),[7,10,28,10,21,24])+
+ return {title,total,displayTotal:stockUnitPrice(total),body:'<div class="meta"><div>نطاق الكشف: المخزون المشمول في بيانات رأس المال</div><div>عملة الكشف: الدينار العراقي · IQD</div></div><div class="reportSummary">'+metric(personalPrices?'إجمالي قيمة المخزون بأسعار المواد':'إجمالي قيمة المخزون الدفترية',total,'د.ع',stockUnitPrice)+'</div><p>الكميات حسب الرصيد الدفتري، ويظل المخزون المحجوز ضمن الموجودات. '+stockInfo+'</p>'+
+  table(['ت','الكود','المادة / البراند / الصنف','الكمية الدفترية',unitLabel,valueLabel],rows.map((p,i)=>[i+1,e(p.code),'<strong>'+e(p.name)+'</strong><br>'+e([p.brand,p.category].filter(Boolean).join(' • ')),money(p.qty),stockUnitPrice(p.cost)+(personalPrices&&stockPriceSource(p)?'<br><small>'+stockPriceSource(p)+'</small>':''),p.cost==null?'—':stockUnitPrice(Number(p.qty)*Number(p.cost))]),[7,10,28,10,21,24])+
   '<div data-pdf-end class="documentCounts">عدد الأصناف: '+rows.length+' • مجموع الكميات: '+money(rows.reduce((sum,p)=>sum+Number(p.qty),0))+'</div>'};
 }
 export function capitalDebtReport(accounts,supplier=false){

@@ -16,7 +16,7 @@ import {supabase} from './supabase';
 import {receiptNumber} from './supplier-utils.mjs';
 import {approvedExpenseValue,installationPaidExpense} from './expense-review.mjs';
 import {installationCost} from './review-utils.mjs';
-import {receiptProfitFigures} from './profit-material-document.mjs';
+import {formatProfitFigure,receiptProfitFigures} from './profit-material-document.mjs';
 import './installation-financials.css';
 import './installation-workspace.css';
 const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
@@ -305,7 +305,7 @@ function InstallationFinancials({amounts,closed,expanded}){
  const rows=[...figures.slice(1,-1),...(amounts.costHidden?[]:[['totalCost','إجمالي الكلفة والمصاريف',amounts.totalCost]]),figures.at(-1)];
  return <details className="installationFinancials" open={expanded}>
   <summary><span className="installationFinancialsTitle">تفاصيل ربح المنظومة</span><span className="jobSalePrice"><span>{saleLabel}</span><strong><bdi dir="ltr">{fmt(sale)}</bdi> <small>د.ع</small></strong></span></summary>
-  <dl>{rows.map(([key,label,value])=><div key={key} className={key==='net'?'installationNet'+(value<0?' loss':''):undefined}><dt>{label}</dt><dd><bdi dir="ltr">{fmt(value)}</bdi> <small>د.ع</small></dd></div>)}</dl>
+  <dl>{rows.map(([key,label,value])=><div key={key} className={key==='net'?'installationNet'+(value<0?' loss':''):undefined}><dt>{label}</dt><dd><bdi dir="ltr">{formatProfitFigure(key,value,fmt)}</bdi> <small>د.ع</small></dd></div>)}</dl>
  </details>;
 }
 function ApproveInstallation({job,financials,busy,onSubmit}){

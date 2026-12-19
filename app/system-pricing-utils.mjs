@@ -1,3 +1,5 @@
+import {formatWholeDinar} from './money-format.mjs';
+
 // Integer decimal arithmetic follows PostgreSQL's round(material_cost, 2),
 // followed by ceil(total_cost * (100 + percent)) / 100 for the minimum price.
 function decimal(value){
@@ -15,10 +17,9 @@ function materialPriceCents(items,unitKey){
  const denominator=10n**BigInt(sum.scale);
  return (sum.units*100n*2n+denominator)/(2n*denominator);
 }
-const materialUnitFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:6});
 export function formatMaterialUnitPrice(value){
  const price=value==null||value===''?null:Number(value);
- return Number.isFinite(price)&&price>=0?materialUnitFormat.format(price):'—';
+ return Number.isFinite(price)&&price>=0?formatWholeDinar(price):'—';
 }
 // The minimum uses the channel's material price. Profit uses each line's
 // permitted reference (or actual cost) and rounds just once per invoice.
