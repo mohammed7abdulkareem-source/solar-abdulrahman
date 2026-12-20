@@ -1,13 +1,21 @@
-// These sections load their own scoped data and can open after profile checking.
-const independentPages=new Set(['userActivity','wholesalePricing','home','salesHistory','paymentHistory','cash','cashTransfers','capital','installations','warehouse','stock','stockMovement','customerDebts','customerCreate','customers','supplierBalances','exchangeRate','operationControl','warranty','users','updates']);
+// These sections have their own protected reads. Never block them on a
+// company-wide ledger that won't be used in the workspace.
+const standalone=new Set(['installations','userActivity','warehouse','stock','stockMovement','paymentHistory','customerPayment','systemPayment','deletionRequests','cashTransfers','wholesalePricing','operationControl','users','updates','warranty','exchangeRate','supplierBalances']);
+const independentPages=new Set([...standalone,'home','salesHistory','cash','capital','customerDebts','customerCreate','customers']);
 export const needsCloudSnapshot=page=>!independentPages.has(page);
 
-// Sections with their own scoped reads should never start the company-wide
-// ledger in the background. Only the columns dashboard includes live figures.
-const standalone=new Set(['installations','userActivity','warehouse','stock','stockMovement','paymentHistory','cashTransfers','wholesalePricing','operationControl','users','updates','warranty','exchangeRate','supplierBalances']);
+// Forms and archive editors share a directory. Only the wholesale editor
+// embeds a sale history; system invoices do not require historical receipts.
+const directoryPages=new Set(['system','salesHistory','customerStatement','customers','customerCreate','customerDebts']);
 export function workspaceSnapshotScope(page,mode){
  if(page==='home')return mode==='columns'?'full':'none';
  if(standalone.has(page))return 'none';
  if(page==='purchase'||page==='purchasesHub')return 'purchases';
+ if(directoryPages.has(page))return 'directory';
+ if(page==='sale')return 'wholesale';
+ if(page==='profit')return 'profit';
+ if(page==='products'||page==='brands')return 'catalog';
+ if(page==='tahseel')return 'quote';
+ if(page==='cash'||page==='capital')return 'finance';
  return 'full';
 }

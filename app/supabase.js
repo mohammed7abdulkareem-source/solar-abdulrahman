@@ -125,7 +125,7 @@ const snapshotLoader=scope=>createLatestLoader(async userId=>{
    ...(fullQuotes?{cost:visibleProductCost(r),...(r.personalPriceBasis?{personalPriceBasis:true}:{})}:{})
   }:mapProduct(r);
   // A null system price means automatic pricing. An absent field conveys no price permission.
-  if(scope==='full'&&fullQuotes&&personal&&r.personalPriceBasis===true){
+  if((scope==='full'||scope==='quote')&&fullQuotes&&personal&&r.personalPriceBasis===true){
    const price=r.systemMaterialPrice;
    if(price===null||Number.isFinite(price)&&price>0)product.systemMaterialPrice=price;
   }
@@ -137,9 +137,10 @@ const snapshotLoader=scope=>createLatestLoader(async userId=>{
  const byInvoice=new Map();for(const item of refreshMaterialBrands([...ti.data,...(receipts.items||[])],p.data)){const list=byInvoice.get(item.transaction_id)||[];list.push(item);byInvoice.set(item.transaction_id,list);}
  return {userId,scope,authorizationKey,cashBalances,brands:b.data.map(x=>({id:x.id,name:x.name})),products,customers:c.data.map(mapCustomer),suppliers:s.data.filter(row=>canAccessSupplier(profile,row)).map(mapSupplier),tx:[...transactions.map(x=>({...mapTx(x,byInvoice.get(x.id)||[]),...(contactsByCreator.get(x.created_by||x.cashbox_user_id)||{})})),...entries,...fxCloudRows(fx.data)].sort((a,b)=>new Date(a.date)-new Date(b.date))};
 });
-const fullSnapshot=snapshotLoader('full'),purchaseSnapshot=snapshotLoader('purchases');
+const snapshotLoaders=new Map(['full','purchases','directory','wholesale','profit','catalog','quote'].map(scope=>[scope,snapshotLoader(scope)]));
 export async function loadCloud(options={}){
- const loadSnapshot=options.scope==='purchases'?purchaseSnapshot:fullSnapshot;
+ const loadSnapshot=snapshotLoaders.get(options.scope??'full');
+ if(!loadSnapshot)throw new Error('تعذّر تحديد نطاق البيانات المطلوب.');
  const {data,error}=await supabase.auth.getSession();if(error)throw error;
  if(!data.session)return {userId:null,authorizationKey:salesAuthorizationKey(null),brands:[],products:[],customers:[],suppliers:[],tx:[],cashBalances:null};
  return loadSnapshot(data.session.user.id,options);

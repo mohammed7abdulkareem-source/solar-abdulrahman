@@ -1,13 +1,16 @@
-import {isNotificationSoundReady, playNotificationSound, soundEnabled} from './notification-sound.mjs';
+import {isNotificationSoundReady, notificationSoundSource, playNotificationSound, soundEnabled} from './notification-sound.mjs';
 
 // Web Push, Realtime and a reconnect poll may all report the same notice.
 // Only a confirmed, unread row supplied by the inbox may trigger an app chime.
-export function createForegroundAlerts(userId, {onPush}) {
+export function createForegroundAlerts(userId, {onPush,deviceEnabled=()=>false}) {
  const worker=navigator.serviceWorker;
  const results=new Map(),waiting=new Map();
  let disposed=false,lastChime=0;
  const focused=()=>!disposed && document.visibilityState==='visible' && document.hasFocus();
- const ready=()=>focused() && soundEnabled(userId) && isNotificationSoundReady();
+ // In device mode answer the worker immediately, without waiting for the
+ // protected inbox query. Realtime arriving first must not play a second tone.
+ const ready=()=>focused() && !(deviceEnabled() && notificationSoundSource(userId)==='device')
+  && soundEnabled(userId) && isNotificationSoundReady();
 
  function remember(id,played){
   results.set(id,played);

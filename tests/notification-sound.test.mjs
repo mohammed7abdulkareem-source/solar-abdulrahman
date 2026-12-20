@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
- bindSoundUser,createNoticeTracker,isNotificationSoundReady,notificationSoundOptions,
+ bindSoundUser,createNoticeTracker,isNotificationSoundReady,notificationSoundOptions,notificationTones,
  playNotificationSound,setNotificationSoundOptions,setSoundEnabled,soundEnabled,soundKey,
  unlockNotificationSound,watchNotificationSound
 } from '../app/notification-sound.mjs';
@@ -85,10 +85,11 @@ test('blocked audio never queues a missed alert and confirmation sound respects 
  assert.equal(await playNotificationSound('test'),false);
  assert.equal(await playNotificationSound(),false);
  assert.deepEqual(notes,[523,659]);
- assert.deepEqual(levels,[.03,.03]);
+ assert.deepEqual(levels,[.06,.06]);
  setNotificationSoundOptions('test',{confirmations:true});
  setSoundEnabled('test',false);
  assert.equal(await playNotificationSound(),true);
+ assert.deepEqual(levels.slice(-2),[.03,.03],'save confirmation keeps the gentler level');
  const second=bindSoundUser('other');
  clear();
  assert.equal(await playNotificationSound(),true);
@@ -98,4 +99,58 @@ test('blocked audio never queues a missed alert and confirmation sound respects 
  assert.equal(audio.state,'suspended');
  second();
  audio.state='closed';
+});
+
+test('a two-note phone chime respects volume, preview, mute, and headroom for a simultaneous save',async t=>{
+ withSettings(t);
+ let audio;
+ const voices=[];
+ window.AudioContext=class{
+  constructor(){audio=this;this.state='suspended';this.currentTime=0;}
+  async resume(){this.state='running';}
+  createOscillator(){
+   const voice={frequency:{},connect(){},start(at){this.at=at;},stop(end=0){this.end=end;}};
+   voices.push(voice);
+   return voice;
+  }
+  createGain(){
+   const voice=voices.at(-1);
+   voice.decay=[];
+   return {gain:{
+    setValueAtTime(){},
+    linearRampToValueAtTime(v){voice.peak=v;},
+    exponentialRampToValueAtTime(v,at){voice.decay.push({v,at});}
+   },connect(){}};
+  }
+ };
+ const release=bindSoundUser('phone');
+ t.after(()=>{release();audio.state='closed';});
+ setSoundEnabled('phone',true);
+ setNotificationSoundOptions('phone',{tone:'chime',volume:100});
+ assert.equal(notificationSoundOptions('phone').tone,'chime');
+ assert.equal(await playNotificationSound('phone',{preview:true}),true);
+ assert.deepEqual(voices.map(v=>v.frequency.value),[880,1319]);
+ assert.equal(voices[0].end,voices[1].at);
+ assert.ok(voices[1].end<.6);
+ const peak=voices[0].peak;
+ assert.ok(peak>.3);
+ assert.ok(voices[0].decay[0].v>=peak*.5&&voices[0].decay[0].at>=.06);
+ assert.ok(voices[0].decay.at(-1).v<=.001);
+ setNotificationSoundOptions('phone',{volume:50});
+ assert.ok(voices.every(v=>v.end===0),'changing volume stops the previous preview');
+ assert.equal(await playNotificationSound('phone'),true);
+ assert.equal(voices.at(-1).peak,peak/2);
+ assert.equal(await playNotificationSound(),true);
+ assert.ok(voices.at(-1).peak<peak/2);
+ assert.equal(await playNotificationSound(),true);
+ assert.deepEqual(voices.filter(v=>v.end>0).map(v=>v.frequency.value),[880,1319,880,1319]);
+ const maxSave=Math.max(...notificationTones.map(tone=>tone.level));
+ for(const tone of notificationTones){
+  assert.ok(tone.alertLevel+maxSave<.8);
+  assert.ok(tone.alertLevel>tone.level);
+ }
+ setSoundEnabled('phone',false);
+ setNotificationSoundOptions('phone',{confirmations:false});
+ assert.equal(await playNotificationSound('phone',{preview:true}),false);
+ assert.ok(voices.every(v=>v.end===0));
 });

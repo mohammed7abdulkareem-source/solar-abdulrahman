@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cloudSnapshotAccess} from '../app/cloud-snapshot-access.mjs';
+import {cloudSnapshotAccess,workspaceChangeTables} from '../app/cloud-snapshot-access.mjs';
 import {salesAuthorizationKey} from '../app/sales-read-scope.mjs';
 import {loadCloud,supabase} from '../app/supabase.js';
 
@@ -198,4 +198,109 @@ test('concurrent purchase and sales reads stay separate for the same user',async
   ['transactions','kind','purchase'],['transaction_items','receipt.kind','purchase'],
   ['transactions','kind','sale','purchase'],['transaction_items','receipt.kind','sale','purchase']
  ].sort());
+});
+
+test('system forms and archive editors fetch only their directory, even as an administrator',async t=>{
+ const profile=office({}, {is_admin:true});
+ const calls=[];
+ t.mock.method(supabase.auth,'getSession',async()=>({data:{session:{user:{id:profile.id}}}}));
+ t.mock.method(supabase,'from',table=>{
+  calls.push(table);
+  return {select(){return this},eq(){return this},single:async()=>({data:profile}),order(){return this},range:async()=>({data:table==='customers'?[{id:9,owner_id:profile.id,customer_type:'system'}]:[]})};
+ });
+ t.mock.method(supabase,'rpc',async name=>{calls.push(name);return {data:[product]};});
+ for(const [scope,expected] of [
+  ['directory',['profiles','solar_inventory','customers']],
+  ['catalog',['profiles','brands','solar_inventory']],
+  ['quote',['profiles','solar_inventory']]
+ ]){
+  calls.length=0;
+  const data=await loadCloud({scope,fresh:true});
+  assert.equal(data.scope,scope);
+  assert.deepEqual(calls.sort(),expected.sort());
+  assert.equal(data.products[0].id,product.id);
+  assert.equal(data.customers.length,scope==='directory'?1:0);
+  assert.equal(data.cashBalances,null);
+  assert.deepEqual(data.tx,[]);
+ }
+ assert.equal(cloudSnapshotAccess(profile,'directory').staff,true);
+ assert.equal(cloudSnapshotAccess(office({sale:true}),'directory').staff,false);
+ assert.equal(cloudSnapshotAccess(office({system:true}),'directory').staff,true);
+ await assert.rejects(loadCloud({scope:'unknown'}));
+});
+
+test('wholesale and admin profit reads have isolated invoice filters, lines and contacts',async t=>{
+ const profile=office({}, {is_admin:true});
+ const calls=[],filters=[];
+ t.mock.method(supabase.auth,'getSession',async()=>({data:{session:{user:{id:profile.id}}}}));
+ t.mock.method(supabase,'from',table=>{
+  calls.push(table);
+  let kinds=[];
+  return {select(){return this},eq(){return this},single:async()=>({data:profile}),order(){return this},
+   in(column,values){filters.push([table,column,...values]);kinds=values;return this},
+   range:async()=>({data:kinds.map((kind,id)=>table==='transactions'?{id,kind,created_by:profile.id,created_at:'2026-12-01'}:{transaction_id:id,product_id:product.id,qty:2,cost:17})})};
+ });
+ t.mock.method(supabase,'rpc',async name=>{
+  calls.push(name);return {data:name==='solar_inventory'?[product]:[{id:profile.id,creatorName:'creator'}]};
+ });
+ const [a,b]=await Promise.all([loadCloud({scope:'wholesale'}),loadCloud({scope:'profit'})]);
+ assert.deepEqual(filters.sort(),[
+  ['transactions','kind','sale'],['transaction_items','receipt.kind','sale'],
+  ['transactions','kind','sale','system'],['transaction_items','receipt.kind','sale','system']
+ ].sort());
+ assert.deepEqual(a.tx.map(row=>row.kind),['sale']);
+ assert.deepEqual(b.tx.map(row=>row.kind),['sale','system']);
+ assert.equal(b.tx[1].items[0].cost,17);
+ assert.equal(a.tx[0].creatorName,'creator');
+ assert.equal(calls.filter(table=>table==='customers').length,1);
+ assert.ok(!calls.some(name=>['suppliers','solar_cash_entries','solar_cash_read_balances','solar_fx','brands'].includes(name)));
+});
+
+test('personal profit relies on the protected report, while wholesale and quotes retain the price projection',async t=>{
+ const profile=office({profit:true,profitUsesWholesalePrice:true,sale:true,system:true,tahseel:true,tahseelFull:true});
+ const calls=[],pages=[];
+ t.mock.method(supabase.auth,'getSession',async()=>({data:{session:{user:{id:profile.id}}}}));
+ t.mock.method(supabase,'from',table=>{
+  calls.push(table);return {select(){return this},eq(){return this},single:async()=>({data:profile}),in(){return this},order(){return this},range:async()=>({data:[]})};
+ });
+ t.mock.method(supabase,'rpc',async(name,params)=>{
+  calls.push(name);
+  if(name==='solar_personal_receipt_snapshot')pages.push(params);
+  return {data:name==='solar_inventory'?[{...product,personalPriceBasis:true,systemMaterialPrice:17000,cost:12000}]:[]};
+ });
+ await loadCloud({scope:'profit'});
+ assert.deepEqual(calls,['profiles']);
+ const quote=await loadCloud({scope:'quote'});
+ assert.equal(quote.products[0].systemMaterialPrice,17000);
+ const sale=await loadCloud({scope:'wholesale'});
+ assert.equal(sale.products[0].cost,12000);
+ assert.deepEqual(pages,[{after_id:null,kinds:['sale']}]);
+ assert.ok(!calls.includes('transaction_items'));
+});
+
+test('finance reads its own report and retains realtime invalidations without loading account history',()=>{
+ const admin=office({}, {is_admin:true}),seller=office({sale:true,cash:true,profit:true});
+ for(const profile of [admin,seller,office({cash:true})]){
+  const data=cloudSnapshotAccess(profile,'finance');
+  for(const key of ['transactions','items','catalog','cashEntries','cashBalances','fxHistory','customers','suppliers'])assert.ok(!data[key],key);
+  for(const scope of ['finance','profit']){
+   assert.deepEqual(workspaceChangeTables(profile,scope),workspaceChangeTables(profile,'full'));
+   assert.ok(workspaceChangeTables(profile,scope).includes('solar_cash_entries'));
+  }
+ }
+ assert.equal(cloudSnapshotAccess(admin,'finance').staff,true);
+ assert.equal(cloudSnapshotAccess(admin,'full').cashBalances,true);
+ assert.deepEqual(workspaceChangeTables(admin,'none'),[]);
+ for(const profile of [office({}, {active:false,is_admin:true}),office({}, {user_type:'installer'}),office({}, {user_type:'warehouse'})]){
+  for(const scope of ['directory','catalog','wholesale','quote','finance','profit']){
+   assert.deepEqual(workspaceChangeTables(profile,scope),[]);
+  }
+ }
+});
+
+test('customer balances still refresh after sales without adding a directory ledger read',()=>{
+ const owner=office({customers:true,sale:true,customerPayment:true});
+ assert.ok(workspaceChangeTables(owner,'directory').includes('transactions'));
+ assert.equal(cloudSnapshotAccess(owner,'directory').transactions,false);
+ assert.ok(!workspaceChangeTables({...owner,active:false},'directory').includes('transactions'));
 });

@@ -5,19 +5,24 @@ import {canOpenPage} from './access-utils.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {supabase} from './supabase';
 import {bindSoundUser,createNoticeTracker,soundEnabled,soundKey,setSoundEnabled,unlockNotificationSound} from './notification-sound.mjs';
-import AdminAnnouncement from './admin-announcement';
+import dynamic from 'next/dynamic';
+import {notificationRefresh} from './notification-refresh.mjs';
 import {enablePush,disablePush,pushSupported,registeredOnThisDevice} from './push-client';
 import {notificationReadBoundary,applyConfirmedNotificationReads,mergeNotificationRows,markAllNotificationsRead,markNotificationIdsRead} from './notification-read-state.mjs';
 import './notification-read.css';
 import AppIcon from './app-icons';
-import {noticeColumns} from './notification-history';
+import {noticeColumns} from './notification-history-data.mjs';
 import {notificationBanners} from './notification-details.mjs';
-import {LinkedNotice,NotificationInbox,NoticeToast} from './notification-inbox';
+import {NoticeToast} from './notice-toast';
 import {createForegroundAlerts} from './foreground-alerts.mjs';
-import NotificationAudioSettings from './notification-audio-settings';
 import './notification-center.css';
 import './notification-details.css';
 import {profitNotificationTarget} from './profit-notification-route.mjs';
+function LoadingPanel(){return <div className="empty" role="status">جاري التحميل…</div>;}
+const LinkedNotice=dynamic(()=>import('./notification-inbox').then(m=>m.LinkedNotice),{loading:LoadingPanel});
+const NotificationInbox=dynamic(()=>import('./notification-inbox').then(m=>m.NotificationInbox),{loading:LoadingPanel});
+const NotificationAudioSettings=dynamic(()=>import('./notification-audio-settings'),{loading:LoadingPanel});
+const AdminAnnouncement=dynamic(()=>import('./admin-announcement'),{loading:LoadingPanel});
 
 function BellIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>}
 function PowerIcon(){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.4 6.4a8 8 0 1 0 11.2 0"/></svg>}
@@ -43,7 +48,7 @@ function PriceNoticeSettings({profile}){
 function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,onStockTransfer,onInbound,onProfit,onDeleteRequest,warehouse=false,admin=false}){
  const [banners,setBanners]=useState([]),toast=banners[0];
  const [tab,setTab]=useState('inbox'),[refresh,setRefresh]=useState(0);
- const [linkedId,setLinkedId]=useState('');
+ const [linkedId,setLinkedId]=useState(''),[composeStarted,setComposeStarted]=useState(false);
  const coordinator=useRef(null),panelOpen=useRef(false),statusRevision=useRef(0);
  const [checking,setChecking]=useState(true);
  const [blocked,setBlocked]=useState(false);
@@ -52,6 +57,14 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
  const currentUser=useRef(userId),sessionEpoch=useRef(0),readAllLock=useRef(false),readController=useRef(null),readingIds=useRef(new Set()),confirmedReads=useRef(new Map()),arrivals=useRef(new Map()),arrivalVersion=useRef(0);currentUser.current=userId;
  const current=(owner,epoch)=>alive.current&&currentUser.current===owner&&sessionEpoch.current===epoch;
  const [enabled,setEnabled]=useState(false),[supported,setSupported]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[notices,setNotices]=useState([]),[open,setOpen]=useState(false),[error,setError]=useState(false);
+ const device=useRef(null);
+ function deviceEnabled(){
+  if(!pushSupported()||Notification.permission!=='granted')return false;
+  // Cover the initial subscription check, even if a push arrives at launch.
+  try{return device.current!==false&&localStorage.getItem('solar_push_user')===userId;}
+  catch{return device.current===true;}
+ }
+ function deviceState(value){device.current=value;setEnabled(value);}
  function receive(rows,initial=false,realtime=false){
   if(!alive.current)return;
   const fresh=initial?(tracker.current.baseline(rows),[]):tracker.current.receive(rows,realtime);
@@ -127,9 +140,9 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   setBlocked(supported&&Notification.permission==='denied');
   try{
    const active=await registeredOnThisDevice(userId);
-   if(revision===statusRevision.current)setEnabled(active);
+   if(revision===statusRevision.current)deviceState(active);
   }catch{
-   if(revision===statusRevision.current)setEnabled(false);
+   if(revision===statusRevision.current)deviceState(false);
   }finally{
    if(revision===statusRevision.current)setChecking(false);
   }
@@ -157,8 +170,16 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   setBanners([]);tracker.current=createNoticeTracker();
   void checkDevice();void load(true);
   const epoch=sessionEpoch.current,checkingArrivals=new Set();
+  const updates=notificationRefresh({
+   visible:()=>current(userId,epoch)&&document.visibilityState==='visible'&&navigator.onLine!==false,
+   refresh:()=>void load(),
+   checkDevice:()=>{
+    if(panelOpen.current)setRefresh(n=>n+1);
+    void checkDevice();
+   }
+  });
   async function arrival(id){
-   if(!current(userId,epoch)||!id||checkingArrivals.has(id))return;
+   if(!current(userId,epoch)||!id||checkingArrivals.has(id)||tracker.current.has(id))return;
    checkingArrivals.add(id);
    try{
     // Re-check visibility under the active user for both worker and realtime events.
@@ -168,28 +189,27 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
     receive([n],false,true);
     setNotices(v=>mergeNotificationRows(v,[n],confirmedReads.current));
     setUnreadTotal(null);
-    void load();
+    updates.schedule();
    }catch{/* The next foreground refresh retries the inbox. */}
    finally{checkingArrivals.delete(id);}
   }
-  coordinator.current=createForegroundAlerts(userId,{onPush:arrival});
+  coordinator.current=createForegroundAlerts(userId,{onPush:arrival,deviceEnabled});
   const channel=supabase.channel('notices-'+userId).on('postgres_changes',{
    event:'INSERT',schema:'public',table:'solar_notifications',filter:'user_id=eq.'+userId
-  },({new:row})=>{if(row?.user_id===userId)void arrival(row.id);}).subscribe();
-  const update=()=>{if(document.visibilityState==='visible')void load();};
+  },({new:row})=>{if(row?.user_id===userId)void arrival(row.id);}).subscribe(updates.status);
+  const update=()=>updates.schedule();
   const resume=()=>{
    if(document.visibilityState!=='visible'){setBanners([]);return;}
-   update();
-   if(panelOpen.current)setRefresh(n=>n+1);
-   void checkDevice();
+   updates.schedule(true);
   };
   const settings=e=>{
    if(e.detail?.userId!==userId)return;
    ++statusRevision.current;
-   setEnabled(!!e.detail.enabled);setChecking(false);
+   deviceState(!!e.detail.enabled);setChecking(false);
   };
+  const storage=e=>{if(e.key==='solar_push_user'||e.key===null){device.current=null;void checkDevice();}};
   const unlock=()=>{if(soundEnabled(userId))void unlockNotificationSound();};
-  const timer=setInterval(update,10000);
+  window.addEventListener('storage',storage);
   window.addEventListener('solar-inbound-receipt-changed',update);
   window.addEventListener('focus',update);
   window.addEventListener('online',resume);
@@ -200,7 +220,8 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   return ()=>{
    alive.current=false;latestLoad.current++;sessionEpoch.current++;statusRevision.current++;
    readController.current?.abort();coordinator.current?.dispose();supabase.removeChannel(channel);
-   clearInterval(timer);
+   updates.stop();
+   window.removeEventListener('storage',storage);
    window.removeEventListener('solar-inbound-receipt-changed',update);
    window.removeEventListener('focus',update);
    window.removeEventListener('online',resume);
@@ -307,6 +328,7 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
  if(admin)tabs.push(['send','إرسال إشعار']);
  function switchTab(next){
   setTab(next);setLinkedId('');setReadMessage('');
+  if(next==='send')setComposeStarted(true);
   if(next==='settings'&&!busy)void checkDevice();
  }
  function refreshInbox(){
@@ -358,10 +380,10 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
       </div>}
       {message&&<p role={error?'alert':'status'} className={error?'pushMessage error':'pushMessage'}>{message}</p>}
      </section>
-     <NotificationAudioSettings userId={userId}/>
+     <NotificationAudioSettings userId={userId} deviceEnabled={enabled} checking={checking}/>
      <PriceNoticeSettings profile={profile}/>
     </div>}
-    {admin&&<div className="noticeCompose" hidden={tab!=='send'}><AdminAnnouncement onSent={()=>load()}/></div>}
+    {admin&&composeStarted&&<div className="noticeCompose" hidden={tab!=='send'}><AdminAnnouncement onSent={()=>load()}/></div>}
    </section>
   </div>,document.body)}
  </div>;

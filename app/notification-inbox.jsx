@@ -2,7 +2,8 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import AppIcon from './app-icons';
 import StructuredNotification from './structured-notification';
-import {structuredNotification,notificationPreview} from './notification-details.mjs';
+import {NoticeIcon} from './notice-toast';
+import {structuredNotification} from './notification-details.mjs';
 import {releaseNotice} from './release-notice.mjs';
 import {noticeColumns,useNotificationHistory} from './notification-history';
 import {supabase} from './supabase';
@@ -10,36 +11,6 @@ import {supabase} from './supabase';
 const baghdad={timeZone:'Asia/Baghdad'};
 const day=new Intl.DateTimeFormat('ar-IQ',{...baghdad,day:'numeric',month:'long',year:'numeric'});
 const time=new Intl.DateTimeFormat('ar-IQ',{...baghdad,hour:'numeric',minute:'2-digit'});
-
-function noticeIcon(n){
- const event=n.event||'';
- if(event.startsWith('profit_'))return 'chart';
- if(event.startsWith('stock_transfer_')||n.stock_transfer_id)return 'truck';
- if(n.inbound_receipt_id||event.startsWith('warehouse_')||event==='purchase_received')return 'warehouse';
- if(n.transfer_id||event.startsWith('cash_'))return 'wallet';
- if(n.delete_request_id||event==='invoice_deleted')return 'trash';
- if(event==='wholesale_prices_updated')return 'tag';
- if(event==='system_prices_updated')return 'sun';
- if(n.job_id)return 'tools';
- return event==='admin_message'?'building':'info';
-}
-
-function NoticeIcon({notice,release}){
- const icon=release?'refresh':noticeIcon(notice);
- return <span className={'noticeGlyph '+icon}><AppIcon name={icon} size={19}/></span>;
-}
-
-export function NoticeToast({notice,onOpen,onClose}){
- const {title,body}=notificationPreview(notice);
- const release=releaseNotice(notice);
- return <aside className={'notificationToast noticeBanner'+(release?' noticeReleaseToast':'')} role="status" dir="rtl">
-  <button type="button" className="noticeBannerBody" onClick={onOpen}>
-   <NoticeIcon notice={notice} release={release}/>
-   <span><b>{title}</b><span>{release?'عرض تفاصيل التحديث':body}</span></span>
-  </button>
-  <button type="button" className="noticeIconButton" aria-label="إخفاء التنبيه" onClick={onClose}><AppIcon name="close" size={18}/></button>
- </aside>;
-}
 
 function ReleaseCard({notice,release,onOpen}){
  return <article className={'noticeRelease'+(notice.read_at?' read':'')} data-notification-id={notice.id} aria-label={notice.title}>

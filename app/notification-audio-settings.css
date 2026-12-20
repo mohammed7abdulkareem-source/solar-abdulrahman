@@ -67,7 +67,14 @@
  accent-color:#087568;
  cursor:pointer;
 }
-.noticeAudioTones {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.noticeAudioSource,.noticeAudioTones {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.noticeAudioSource {padding:4px;background:#eff5f6;border-radius:14px}
+.notificationPanel .noticeAudioSource button {gap:4px;color:#335662;background:transparent}
+.notificationPanel .noticeAudioSource button[aria-pressed=true] {color:white;background:#096c62}
+.noticeAudioSource svg {flex-shrink:0}
+.noticeSoundHelp {border-block:1px solid #e3ebed;padding-block:3px}
+.noticeSoundHelp summary {color:#155b63;font-size:14px;font-weight:bold;line-height:1.7;cursor:pointer;padding-block:10px}
+.notificationPanel .noticeSoundHelp p {padding-bottom:8px}
 .noticeAudioTones svg {flex-shrink:0}
 .notificationPanel .noticeAudioTones button {background:#f8fafb;border-color:#dee7e9;color:#375663;gap:3px}
 .notificationPanel .noticeAudioTones button[aria-pressed=true] {color:#075e53;border-color:#69b7a7;background:#e3f5f0}
@@ -99,7 +106,8 @@
 .notificationPanel .noticeAudio .noticeAudioPreview {background:#087568;color:#fff}
 .notificationPanel .noticeAudio :focus-visible {outline:3px solid #138f80;outline-offset:2px}
 .notificationPanel .noticeAudio p {margin:0;font-size:13px;line-height:1.7;color:#516971}
-.notificationPanel .noticeAudio p[role] {color:#913b29}
+.notificationPanel .noticeAudio p[role=alert] {color:#913b29}
+.notificationPanel .noticeAudio p[role=status].noticeAudioTested {color:#09665b}
 @media(max-width:360px){
  .notificationPanel .noticeAudio {padding:10px}
  .noticeAudioHeading h3 {font-size:15px;gap:4px}

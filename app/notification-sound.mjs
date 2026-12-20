@@ -1,11 +1,13 @@
 export const soundKey=userId=>'solar-notification-sound:'+userId;
 const optionsKey=userId=>'solar-notification-audio:'+userId;
+const sourceKey=userId=>'solar-notification-source:'+userId;
 const temporarySettings=new Map();
 
 export const notificationTones=[
- {id:'classic',label:'كلاسيكية',notes:[740,988,740],interval:.17,level:.2},
- {id:'gentle',label:'هادئة',notes:[523,659],interval:.25,level:.15},
- {id:'clear',label:'واضحة',notes:[784,988,1175],interval:.15,level:.24}
+ {id:'classic',label:'كلاسيكية',notes:[740,988,740],interval:.17,level:.2,alertLevel:.4},
+ {id:'gentle',label:'هادئة',notes:[523,659],interval:.25,level:.15,alertLevel:.3},
+ {id:'clear',label:'واضحة',notes:[784,988,1175],interval:.15,level:.24,alertLevel:.48},
+ {id:'chime',label:'رنين',notes:[880,1319],interval:.18,tail:.13,level:.22,alertLevel:.44}
 ];
 
 function setting(key){
@@ -14,7 +16,8 @@ function setting(key){
 }
 
 function storeSetting(userId,key,value){
- stopPreview();
+ stopNotes(alertNotes);
+ stopNotes(saveNotes);
  let saved=true;
  try{
   localStorage.setItem(key,value);
@@ -35,6 +38,16 @@ export function setSoundEnabled(userId,enabled){
  return storeSetting(userId,soundKey(userId),enabled?'on':'off');
 }
 
+// The native channel is preferred only on devices receiving Web Push.
+// Keep the existing tone, volume and local mute independent of that choice.
+export function notificationSoundSource(userId){
+ return setting(sourceKey(userId))==='app'?'app':'device';
+}
+
+export function setNotificationSoundSource(userId,source){
+ return storeSetting(userId,sourceKey(userId),source==='app'?'app':'device');
+}
+
 function validOptions(options){
  const tone=notificationTones.find(choice=>choice.id===options?.tone) || notificationTones[0];
  const volume=Number.isFinite(options?.volume)?Math.max(5,Math.min(100,Math.round(options.volume))):70;
@@ -53,7 +66,7 @@ export function setNotificationSoundOptions(userId,changes){
 }
 
 export function watchNotificationSound(userId,listener){
- const keys=[soundKey(userId),optionsKey(userId)];
+ const keys=[soundKey(userId),optionsKey(userId),sourceKey(userId)];
  const changed=event=>{
   if(event.detail?.userId===userId)listener();
  };
@@ -73,11 +86,13 @@ export function watchNotificationSound(userId,listener){
 let context=null;
 let lastAlert=null;
 let account=null;
-const previewNotes=new Set();
+// One alert and one quieter confirmation can play together. Repeated taps
+// replace a sequence rather than stacking gain on small phone speakers.
+const alertNotes=new Set(),saveNotes=new Set();
 
-function stopPreview(){
- for(const oscillator of previewNotes)oscillator.stop();
- previewNotes.clear();
+function stopNotes(notes){
+ for(const oscillator of notes)oscillator.stop();
+ notes.clear();
 }
 
 export function bindSoundUser(userId){
@@ -85,7 +100,8 @@ export function bindSoundUser(userId){
  account=binding;
  return ()=>{
   if(account===binding){
-   stopPreview();
+   stopNotes(alertNotes);
+   stopNotes(saveNotes);
    account=null;
   }
  };
@@ -124,38 +140,44 @@ export async function playNotificationSound(userId,{preview=false}={}){
   if(lastAlert?.userId===userId&&performance.now()-lastAlert.at<900)return false;
  }else if(!await unlockNotificationSound())return false;
  if(binding!==account)return false;
- if(preview&&!soundEnabled(userId)&&!options.confirmations)return false;
+ const alert=Boolean(userId&&(!preview||soundEnabled(userId)));
+ if(preview&&!alert&&!options.confirmations)return false;
  const tone=notificationTones.find(choice=>choice.id===options.tone);
+ const notes=alert?alertNotes:saveNotes;
+ const peak=(alert?tone.alertLevel:tone.level)*options.volume/100;
  try{
-  stopPreview();
+  stopNotes(notes);
   const start=context.currentTime;
   tone.notes.forEach((frequency,index)=>{
    const oscillator=context.createOscillator();
    const gain=context.createGain();
    const at=start+index*tone.interval;
+   const end=at+tone.interval+(index===tone.notes.length-1?tone.tail||0:0);
    oscillator.type='sine';
    oscillator.frequency.value=frequency;
    gain.gain.setValueAtTime(0,at);
-   gain.gain.linearRampToValueAtTime(tone.level*options.volume/100,at+.02);
-   gain.gain.exponentialRampToValueAtTime(.001,at+tone.interval-.02);
+   gain.gain.linearRampToValueAtTime(peak,at+(alert ? .01 : .02));
+   // Sustain the audible part of an alert before the soft decay. The save
+   // cue retains its short, low-level envelope even at full alert volume.
+   if(alert)gain.gain.exponentialRampToValueAtTime(peak*.6,at+tone.interval*.42);
+   gain.gain.exponentialRampToValueAtTime(alert ? .0001 : .001,end-.02);
    oscillator.connect(gain);
    gain.connect(context.destination);
    oscillator.start(at);
-   oscillator.stop(at+tone.interval);
-   if(preview){
-    previewNotes.add(oscillator);
-    oscillator.onended=()=>previewNotes.delete(oscillator);
-   }
+   oscillator.stop(end);
+   notes.add(oscillator);
+   oscillator.onended=()=>notes.delete(oscillator);
   });
   if(userId&&!preview)lastAlert={userId,at:performance.now()};
   return true;
- }catch{return false;}
+ }catch{stopNotes(notes);return false;}
 }
 
 export function createNoticeTracker(){
  const ids=new Set();
  let initialized=false;
  return {
+  has(id){return ids.has(id);},
   baseline(rows){
    rows.forEach(r=>ids.add(r.id));
    initialized=true;

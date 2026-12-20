@@ -51,4 +51,4 @@ import './general-workspace.css';
 import PWARegister from './pwa-register';
 export const metadata={title:'عبدالرحمن سولار',description:'إدارة فرع الطاقة الشمسية',manifest:'/manifest.webmanifest',icons:{icon:[{url:'/icon-192.png',sizes:'192x192',type:'image/png'},{url:'/icon-512.png',sizes:'512x512',type:'image/png'}],apple:[{url:'/apple-touch-icon.png',sizes:'180x180',type:'image/png'}]}};
 export const viewport={width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#123c48'};
-export default function Layout({children}){return <html lang="ar" dir="rtl"><head><link rel="preload" as="font" href="/fonts/noto-naskh-arabic-regular.woff2" type="font/woff2" crossOrigin="anonymous"/></head><body className="premiumSolar">{children}<PWARegister/></body></html>}
+export default function Layout({children}){return <html lang="ar" dir="rtl"><head><link rel="preconnect" href="https://afxxaafsuscwyjzrnagc.supabase.co" crossOrigin="anonymous"/><link rel="preload" as="font" href="/fonts/noto-naskh-arabic-regular.woff2" type="font/woff2" crossOrigin="anonymous"/></head><body className="premiumSolar">{children}<PWARegister/></body></html>}
