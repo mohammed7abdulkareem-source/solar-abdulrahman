@@ -4,7 +4,8 @@ import {userDisplayName} from './user-name-utils.mjs';
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useOperationStatus} from './operation-controls';
-import SystemPricingNotice from './system-pricing-notice';
+import SystemPriceField from './system-pricing-notice';
+import {priceDistance,systemPricePreview} from './system-price-preview.mjs';
 import {readSystemMaterialPrices,useSystemMaterialPrices} from './use-system-material-prices';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {systemMinimumQuote,systemMaterialTotal,systemEditStock,systemEconomicsChanged,belowSystemMinimum,systemEditPricingPercent} from './system-pricing-utils.mjs';
@@ -47,6 +48,15 @@ export default function SystemInvoiceEditor({profile,original,customers,staff,pr
  }
  const {data:pricingStatus,error:pricingStatusError,reload:reloadPricing}=useOperationStatus(),pricingReady=!!pricingStatus&&!pricingStatusError&&typeof pricingStatus.systemFreePricing==='boolean';
  const requiredPercent=systemEditPricingPercent(pricingStatus,original,items,total),minimumQuote=materialsTotal===null||requiredPercent==null?null:systemMinimumQuote(items,requiredPercent,original.expenses||0,installationExpenses,'materialPrice'),belowMinimum=!!minimumQuote&&total!==''&&belowSystemMinimum(total,minimumQuote.minimum);
+ const lineError=invoiceError(items.map(i=>({...i,price:0})),products,'system');
+ const preview=systemPricePreview({
+  items,materialsTotal,pricesReady:materialPrices.ready,priceError:materialPrices.error,
+  inventoryReady:inventory.ready,inventoryError:inventory.error,lineError,price:total,expenses
+ });
+ const priceGap=preview.afterExpenses??preview.difference;
+ const priceNotice=priceGap<0&&!belowMinimum&&<p className="systemEditPriceWarning">
+  سعر البيع أقل من {preview.afterExpenses!=null?'المواد والمصاريف':'مجموع المواد'} بمقدار <b>{priceDistance(priceGap)}</b>
+ </p>;
  const minimumRequest=useRef(null),activeTerms=useRef(''),[checkingMinimum,setCheckingMinimum]=useState(false);
  activeTerms.current=JSON.stringify([original.id,salesAuthorizationKey(profile),items.map(i=>[i.id,i.qty]),total,expenses,pricingStatus?.systemMarkupPercent,pricingStatus?.systemFreePricing]);
  useEffect(()=>()=>minimumRequest.current?.abort(),[]);
@@ -74,7 +84,7 @@ export default function SystemInvoiceEditor({profile,original,customers,staff,pr
  const d=salesDocument({...changes,draft:true,party_name:party,created_at:original.date,customer_address:address,customer_phone:changes.customerPhone,installerName:keepPrior?original.installerName:userDisplayName(installer),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))});
  async function save(){
   if(busy)return;setError('');if(!materialPrices.ready){setError(materialPrices.error||'انتظر تحميل أسعار المواد.');return;}if(!pricingReady){setError('انتظر تأكيد سياسة تسعير المنظومات أو حدّث الحالة.');return;}if(belowMinimum){setError('أقل سعر بيع مسموح: '+money(minimumQuote.minimum)+' د.ع؛ الربح الكلي لا يقل عن '+minimumQuote.percent+'٪');return;}
-  const invalid=canEditExpenses&&(!Number.isFinite(installationExpenses)||installationExpenses<0||installationExpenses>1e9)?'أدخل مصاريف تنصيب صحيحة':!inventory.ready?'انتظر تحميل المخزن':!party?'اختر الزبون':!installer&&!(keepPrior&&unchanged)?'اختر مهندس التنصيب المسموح لحسابك':!address.trim()?'اكتب عنوان التنصيب':scheduleEnabled&&(!date||!time)?'حدد يوم وساعة الموعد أو اختر بدون موعد':!Number.isFinite(Number(total))||Number(total)<=0?'اكتب سعر المنظومة':invoiceError(items.map(i=>({...i,price:0})),products,'system')||warrantyError(warranty,items);
+  const invalid=canEditExpenses&&(!Number.isFinite(installationExpenses)||installationExpenses<0||installationExpenses>1e9)?'أدخل مصاريف تنصيب صحيحة':!inventory.ready?'انتظر تحميل المخزن':!party?'اختر الزبون':!installer&&!(keepPrior&&unchanged)?'اختر مهندس التنصيب المسموح لحسابك':!address.trim()?'اكتب عنوان التنصيب':scheduleEnabled&&(!date||!time)?'حدد يوم وساعة الموعد أو اختر بدون موعد':!Number.isFinite(Number(total))||Number(total)<=0?'اكتب سعر المنظومة':lineError||warrantyError(warranty,items);
   if(invalid){setError(invalid);return;}if(scheduleEnabled&&!keepPrior&&(booking?.key!==bookingSelectionKey(date,installerId,time,original.id)||!booking.valid)){setError(booking?.conflict?'الموعد محجوز؛ اختر وقتًا آخر.':'انتظر تحميل الحجوزات أو أعد تحديث الجدول.');return;}setBusy(true);try{if(await onUpdate(original,changes))await onSaved();}catch(e){setError(e.message||'تعذر حفظ التعديل.');}finally{setBusy(false);}
  }
  return <InvoiceShell kind="system" title="تعديل فاتورة بيع منظومة" className="systemWorkspace" currency="IQD" saving={busy} editing={{number:original.receiptNo,date:original.date}}><WarehouseField inventory={inventory} disabled label="مخزن تجهيز المنظومة"/>
@@ -85,8 +95,19 @@ export default function SystemInvoiceEditor({profile,original,customers,staff,pr
   {scheduleEnabled&&<><div className="deskDates"><InvoiceField label="موعد التنصيب · اختياري"><input aria-label="تاريخ تعديل التنصيب" disabled={keepPrior} type="date" value={date} onChange={e=>setDate(e.target.value)}/></InvoiceField><InvoiceField label="الساعة"><input aria-label="ساعة تعديل التنصيب" disabled={keepPrior} type="time" value={time} onChange={e=>setTime(e.target.value)}/></InvoiceField></div>
   {!keepPrior&&<InstallationCalendar date={date} selectedInstallerId={installerId} selectedTime={time} excludeInvoiceId={original.id} onAvailability={setBooking} onEngineerChange={setInstallerId} onPick={v=>{setInstallerId(v.installerId);setDate(v.date);setTime(v.time);}}/>}</>}
   <div className="deskBody"><InvoiceCatalog availableOnly products={products} items={items} query={query} onQuery={setQuery} onAdd={p=>setItems(current=>current.some(i=>i.id===p.id)?current:[{...p,qty:''},...current])}/><InvoiceItems kind="system" materialPricesReady={materialPrices.ready} materialPriceError={materialPrices.error} products={products} items={items} onEdit={(id,key,value)=>setItems(current=>current.map(i=>i.id===id?{...i,[key]:value}:i))} onRemove={id=>setItems(current=>current.filter(i=>i.id!==id))}/></div>
-  <SystemPricingNotice status={pricingStatus} error={materialPrices.error||pricingStatusError} reload={()=>{materialPrices.refresh();void reloadPricing();}} quote={minimumQuote} hiddenCost={materialPrices.ready&&materialsTotal===null} price={total} minimumActionLabel={checkingMinimum?'جاري تحديث أسعار المواد…':sourceInvoice!==null?'استخدام الحد الأدنى الحالي للمنظومة':undefined} minimumActionDisabled={checkingMinimum||busy} onUseMinimum={minimumQuote?useCurrentMinimum:undefined}/><div className="deskFooterFields"><InvoiceField label="سعر المنظومة · د.ع"><MoneyInput aria-label="تعديل سعر المنظومة" value={total} onChange={setTotal}/></InvoiceField><InvoiceField label="ملاحظات الفاتورة"><textarea aria-label="ملاحظات تعديل المنظومة" value={notes} maxLength={4000} onChange={e=>setNotes(e.target.value)}/></InvoiceField></div>
+  <SystemPriceField editing historical={sourceInvoice!==null} preview={preview} price={total} onChange={setTotal}
+   expenses={expenses} status={pricingStatus} error={materialPrices.error||pricingStatusError}
+   reload={()=>{materialPrices.refresh();void reloadPricing();}}
+   quote={minimumQuote} belowMinimum={belowMinimum}
+   minimumActionLabel={checkingMinimum?'جارٍ تحديث أسعار المواد…':sourceInvoice!==null?'استخدام الحد الأدنى الحالي للمنظومة':undefined}
+   minimumActionDisabled={checkingMinimum||busy} onUseMinimum={minimumQuote?useCurrentMinimum:undefined}
+  />
+  <div className="deskFooterFields systemEditNotes">
+   <InvoiceField label="ملاحظات الفاتورة · اختياري">
+    <textarea aria-label="ملاحظات تعديل المنظومة" value={notes} maxLength={4000} onChange={e=>setNotes(e.target.value)}/>
+   </InvoiceField>
+  </div>
   <section className="systemExpenseEditor"><h3>مصاريف التنصيب</h3>{canEditExpenses?<><InvoiceField label="مصاريف التنصيب المعتمدة · د.ع"><MoneyInput aria-label="تعديل مصاريف التنصيب المعتمدة" value={installationAmount} onChange={setInstallationAmount}/></InvoiceField><button type="button" className="workflowSecondary" disabled={busy} onClick={()=>setInstallationAmount('0')}>مسح المصاريف — يعتمد عند الحفظ</button><p>التخفيض يرجع فرق المصاريف إلى قاصة من دفعها، والزيادة تخصم فرق المبلغ فقط. الفارغ أو الصفر يلغي المصاريف عند حفظ التعديل.</p></>:<p>المصاريف المعتمدة: {money(installationExpenses)} د.ع. تعديلها يحتاج صلاحية اعتماد مصاريف التنصيب.</p>}<p>تغيير المواد يعيد مراجعة التجهيز والغلق؛ تُحفظ الفاتورة وتصحيح المصاريف معًا.</p></section>
-  <WarrantyEditor value={warranty} items={items} onChange={setWarranty}/><InvoiceSummary total={total} entries={[["مجموع أسعار المواد",materialsTotal===null?"—":formatWholeDinar(materialsTotal)+' د.ع'],["المصاريف المحفوظة",money(expenses)+' د.ع']]}/>{error&&<p className="workflowError" role="alert">{error}</p>}<InvoiceActions saveDisabled={checkingMinimum||!inventory.ready||!pricingReady||!materialPrices.ready||belowMinimum} saving={busy} onSave={save} saveLabel="حفظ التعديل" onCancel={onCancel} documentHtml={a4(d.title,d.body,d.total,'مسودة تعديل غير محفوظة')} documentName={'تعديل-منظومة-'+original.receiptNo}/>
+  <WarrantyEditor value={warranty} items={items} onChange={setWarranty}/><InvoiceSummary total={total} empty={!Number(total)} entries={[["مجموع أسعار المواد",preview.state!=="ready"?"—":formatWholeDinar(preview.total)+' د.ع'],["مصاريف الفاتورة والتنصيب",money(expenses)+' د.ع']]}/>{error&&<p className="workflowError" role="alert">{error}</p>}<InvoiceActions saveHint={priceNotice} saveDisabled={checkingMinimum||!inventory.ready||!pricingReady||!materialPrices.ready||belowMinimum} saving={busy} onSave={save} saveLabel="حفظ التعديل" onCancel={onCancel} documentHtml={a4(d.title,d.body,d.total,'مسودة تعديل غير محفوظة')} documentName={'تعديل-منظومة-'+original.receiptNo}/>
  </InvoiceShell>;
 }

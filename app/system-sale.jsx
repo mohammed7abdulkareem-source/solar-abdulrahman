@@ -1,7 +1,8 @@
 'use client';
 import {formatWholeDinar} from './money-format.mjs';
 import {useOperationStatus} from './operation-controls';
-import SystemPricingNotice from './system-pricing-notice';
+import SystemPriceField from './system-pricing-notice';
+import {systemPricePreview,priceDistance} from './system-price-preview.mjs';
 import {useSystemMaterialPrices} from './use-system-material-prices';
 import {systemMinimumQuote,materialTotal,systemMaterialTotal,belowSystemMinimum} from './system-pricing-utils.mjs';
 import {selectableInstallers} from './installer-assignments.mjs';
@@ -23,7 +24,7 @@ import {a4} from './document-template.mjs';
 import ReportActions from './report-actions';
 import {salesDocument} from './sales-document.mjs';
 import dynamic from 'next/dynamic';
-import {fmt,rawMoney,moneyValue,openA4,saveA4,shareA4} from './invoice-helpers';
+import {fmt,openA4,saveA4,shareA4} from './invoice-helpers';
 const InstallationCalendar=dynamic(()=>import('./installation-calendar'),{loading:()=> <div role="status">جاري تحميل المواعيد…</div>});
 
 const steps=['العميل','التنصيب','المواد','السعر','المراجعة'];
@@ -34,17 +35,18 @@ function jumpToStep(number){
  section?.scrollIntoView({block:'start'});
 }
 
-function StepHeading({number,title,complete}){
+function StepHeading({number,title,complete,priceWarning}){
  return <div className="systemFormHeading">
   <span>{number}</span>
   <h2 id={'system-title-'+number}>{title}</h2>
-  {complete&&<small><AppIcon name="check" size={15}/>مكتمل</small>}
+  {priceWarning?<small className="systemPriceCaution"><AppIcon name="info" size={15}/>تنبيه</small>
+   :complete&&<small><AppIcon name="check" size={15}/>مكتمل</small>}
  </div>;
 }
 
-function SaleStep({number,title,complete,className,children}){
+function SaleStep({number,title,complete,priceWarning,className,children}){
  return <section id={'system-step-'+number} tabIndex={-1} aria-labelledby={'system-title-'+number} className={'systemFormStep '+className}>
-  <StepHeading number={number} title={title} complete={complete}/>
+  <StepHeading number={number} title={title} complete={complete} priceWarning={priceWarning}/>
   {children}
  </section>;
 }
@@ -56,7 +58,8 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
  const [draftItems,setItems]=useState([]),[q,setQ]=useState(''),[party,setParty]=useState(initialParty),[salePrice,setSalePrice]=useState(''),[notes,setNotes]=useState(''),[selectedId,setInstallerId]=useState(null),[booking,setBooking]=useState(null),[scheduleEnabled,setScheduleEnabled]=useState(false),[installDate,setInstallDate]=useState(''),[installTime,setInstallTime]=useState(''),[address,setAddress]=useState('');
  const catalogVersion=useMemo(()=>JSON.stringify(catalogProducts||[]),[catalogProducts]);
  const inventory=useWarehouseInventory({invoiceKind:'system',versionKey:catalogVersion}),products=inventory.products;
- const valuedItems=currentSaleItems(draftItems,products,[],usesPersonalSalePrices(contact));
+ const personalPrices=usesPersonalSalePrices(contact);
+ const valuedItems=currentSaleItems(draftItems,products,[],personalPrices);
  const materialPrices=useSystemMaterialPrices(valuedItems,null,salesAuthorizationKey(contact));
  const items=materialPrices.items.map(item=>newSaleItemWithApprovedPrice(item,item.materialPrice));
  const materialsTotal=systemMaterialTotal(items),hiddenCost=hasHiddenSaleCost(items);
@@ -71,7 +74,7 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
   const d=salesDocument({creatorName:userDisplayName(contact),creatorPhone:contact?.phone,warehouseId:Number(inventory.warehouseId),warehouseName:inventory.warehouseName,warranty:warrantyPolicy(warranty,items),draft:true,kind:'system',receipt_no:'مسودة',party_name:party,created_at:new Date().toISOString(),installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customers.find(c=>c.name===party)?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,total:Number(salePrice||0),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))},customerCopy);
   return a4(d.title,d.body,d.total,d.subtitle);
  };
- const shareWarehouse=async()=>shareA4('وصل-منظومة-مخزني','وصل مخزني'+' - '+(party||'')+'\n'+items.map(i=>i.name+' × '+i.qty).join('\n')+(materialsTotal===null?'':'\nمجموع أسعار المواد: '+formatWholeDinar(materialsTotal)+' د.ع'),doc(false));
+ const shareWarehouse=()=>shareA4('وصل-منظومة-مخزني','وصل مخزني - '+(party||''),doc(false));
  const checks=systemSaleChecks({
   party,inventory,installer,installers,address,scheduleEnabled,installDate,installTime,installerId,booking,
   items,products,materialPrices,pricingReady,pricingStatus,pricingStatusError,materialsTotal,minimumQuote,
@@ -79,6 +82,11 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
  });
  const firstIssue=checks.findIndex(Boolean);
  const ready=firstIssue===-1;
+ const preview=systemPricePreview({
+  items,materialsTotal,pricesReady:materialPrices.ready,priceError:materialPrices.error,
+  inventoryReady:inventory.ready,inventoryError:inventory.error,lineError:checks[2],price:salePrice
+ });
+ const priceWarning=preview.difference<0;
  const linesReady=inventory.ready&&!checks[2];
  useEffect(()=>{if(saved)jumpToStep('saved');},[saved]);
  const saveSystem=async()=>{
@@ -106,14 +114,18 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
    if(!ok.receiptNo)alert('تم حفظ المنظومة وإسناد مهمة التنصيب للمهندس')
   }finally{setSaving(false)}
  };
- const saveHint=!ready&&<div role="status">
+ const saveHint=ready?priceWarning&&<button type="button" className="systemReviewIssue systemReviewPriceAlert" onClick={()=>jumpToStep(4)}>
+  <b>سعر البيع أقل من مجموع المواد</b>
+  <strong>{priceDistance(preview.difference)}</strong>
+  <span>اضغط لمراجعة السعر قبل الحفظ.</span>
+ </button>:<div role="status">
   <button type="button" className="systemReviewIssue" onClick={()=>jumpToStep(firstIssue+1)}>
    <b>أكمل الخطوة {firstIssue+1} · {steps[firstIssue]}</b>
    <span>{checks[firstIssue]}</span>
   </button>
  </div>;
  const review=<div className="systemReview" id="system-step-5" tabIndex={-1} aria-labelledby="system-title-5">
-  <StepHeading number={5} title="مراجعة الفاتورة" complete={ready}/>
+  <StepHeading number={5} title="مراجعة الفاتورة" complete={ready} priceWarning={priceWarning}/>
   <dl>
    {[
     ['العميل',party,1],['مخزن التجهيز',inventory.warehouseName,1],
@@ -137,10 +149,11 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
   <InvoiceShell kind="system" title="فاتورة بيع منظومة" saving={saving} className="systemWorkspace azmSystemSale" checkoutIntro={review}>
    <nav className="systemProgress" aria-label="خطوات فاتورة المنظومة">
     {steps.map((text,index)=>{
-     const complete=index<4?!checks[index]:ready;
-     return <button type="button" key={text} data-complete={complete} aria-current={(ready?4:firstIssue)===index?'step':undefined}
-      aria-label={text+(complete?'، مكتمل':'')} onClick={()=>jumpToStep(index+1)}>
-      <span>{complete?<AppIcon name="check" size={16}/>:index+1}</span>{text}
+     const warning=priceWarning&&index>=3;
+     const complete=index===4?ready:!checks[index]&&(index!==3||linesReady);
+     return <button type="button" key={text} data-warning={warning} data-complete={complete&&!warning} aria-current={(ready?4:firstIssue)===index?'step':undefined}
+      aria-label={text+(warning?'، راجع السعر':complete?'، مكتمل':'')} onClick={()=>jumpToStep(index+1)}>
+      <span>{warning?<AppIcon name="info" size={16}/>:complete?<AppIcon name="check" size={16}/>:index+1}</span>{text}
      </button>;
     })}
    </nav>
@@ -164,19 +177,32 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
     <div className="deskBody"><InvoiceCatalog placeholder="المادة أو الكود" availableOnly products={products} items={items} query={q} onQuery={setQ} onAdd={add}/><InvoiceItems products={products} items={items} kind="system" materialPricesReady={materialPrices.ready} materialPriceError={materialPrices.error} onEdit={(id,k,value)=>setItems(items.map(i=>i.id===id?{...i,[k]:value}:i))} onRemove={id=>setItems(items.filter(i=>i.id!==id))}/></div>
     {items.length>0&&checks[2]&&<p className="systemLineWarning" role="status">{checks[2]}</p>}
    </SaleStep>
-   <SaleStep number={4} title="السعر والضمان" className="systemPricingSection" complete={!checks[3]}>
-    <SystemPricingNotice newSale status={pricingStatus} error={materialPrices.error||pricingStatusError} reload={()=>{materialPrices.refresh();void reloadPricing();}} quote={linesReady?minimumQuote:null} hiddenCost={materialPrices.ready&&materialsTotal===null} price={salePrice} onUseMinimum={linesReady&&minimumQuote?()=>setSalePrice(String(minimumQuote.minimum)):undefined}/>
-   <div className="deskFooterFields deskSystemFields"><InvoiceField label="سعر المنظومة · د.ع"><input aria-label="سعر المنظومة" required dir="ltr" inputMode="decimal" placeholder="أدخل سعر المنظومة" value={moneyValue(salePrice)} onChange={e=>setSalePrice(rawMoney(e.target.value))}/></InvoiceField><InvoiceField label="ملاحظات الفاتورة · اختياري"><textarea aria-label="ملاحظات الفاتورة" placeholder="تعليمات التجهيز أو تفاصيل إضافية" value={notes} onChange={e=>setNotes(e.target.value)}/></InvoiceField></div>
-    <WarrantyEditor value={warranty} items={items} onChange={setWarranty}/>
-    <p className="systemExpenseNotice"><b>مصاريف التنصيب</b> يرفعها المهندس بعد التجهيز. تُخصم من الربح عند اعتمادها وإغلاق الملف.</p>
-    <button type="button" className="systemReviewJump" onClick={()=>jumpToStep(5)}>مراجعة الفاتورة<AppIcon name="chevron" size={16}/></button>
+   <SaleStep number={4} title="تسعير المنظومة" className="systemPricingSection" complete={linesReady&&!checks[3]} priceWarning={priceWarning}>
+    <SystemPriceField
+     preview={preview} price={salePrice} onChange={setSalePrice} onMaterials={()=>jumpToStep(3)}
+     status={pricingStatus} error={materialPrices.error||pricingStatusError}
+     reload={()=>{materialPrices.refresh();void reloadPricing();}}
+     quote={minimumQuote} belowMinimum={belowMinimum}
+     onUseMinimum={minimumQuote?()=>setSalePrice(String(minimumQuote.minimum)):undefined}
+    />
+    <p className="systemExpenseNotice"><AppIcon name="info" size={17}/>
+     <span>تُخصم مصاريف التنصيب من الربح عند اعتمادها وإغلاق الملف.</span>
+    </p>
+    <div className="systemInvoiceOptions">
+     <InvoiceField label="ملاحظات الفاتورة · اختياري">
+      <textarea aria-label="ملاحظات الفاتورة" rows={2} placeholder="تعليمات التجهيز أو تفاصيل إضافية"
+       value={notes} onChange={e=>setNotes(e.target.value)}/>
+     </InvoiceField>
+     <WarrantyEditor value={warranty} items={items} onChange={setWarranty}/>
+    </div>
+    <button type="button" className="systemReviewJump" onClick={()=>jumpToStep(5)}>التالي · مراجعة الفاتورة<AppIcon name="chevron" size={16}/></button>
    </SaleStep>
    <InvoiceSummary entries={[
     ['عدد الأصناف',items.length],
     ['مجموع الكميات',items.length?materialItemTotal(items):'—'],
-    ['مجموع أسعار المواد بالمفرد',!linesReady||materialsTotal===null?'—':formatWholeDinar(materialsTotal)+' د.ع'],
-    ['الربح قبل مصاريف التنصيب',!linesReady||!Number(salePrice)?'—':hiddenCost||cost===null?'يُحسب عند الحفظ':fmt(profit)+' د.ع']
-   ]} label="سعر المنظومة" total={salePrice} empty={!salePrice}/>
+    ['مجموع أسعار المواد بالمفرد',preview.state==='ready'?formatWholeDinar(preview.total)+' د.ع':'—'],
+    [personalPrices?'ربح المستخدم قبل مصاريف التنصيب':'ربح الشركة حسب الكلفة الفعلية',!linesReady||!Number(salePrice)?'—':preview.state==='hidden'||hiddenCost||cost===null?'يُحسب عند الحفظ':fmt(profit)+' د.ع']
+   ]} label="سعر المنظومة" total={salePrice} empty={!Number(salePrice)}/>
    <InvoiceActions saveHint={saveHint} saveDisabled={!ready} documentHtml={()=>doc(true)} draftTitle="معاينة وطباعة نسخة العميل"
     documentName={'فاتورة-منظومة-'+(party||'عميل')} saving={saving} onSave={saveSystem} saveLabel="حفظ المنظومة وإسناد التنصيب">
     <button onClick={()=>openA4(doc(false))}>معاينة النسخة المخزنية</button><button onClick={()=>saveA4(doc(false),'وصل-منظومة-مخزني')}>حفظ نسخة المخزن</button><button onClick={()=>shareWarehouse()}>مشاركة للمخزن</button>

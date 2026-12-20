@@ -1,0 +1,146 @@
+/* Keep the material reference, the editable price and its comparison together.
+   Both new and saved system invoices use this control. */
+.systemWorkspace .systemPriceField {
+ --quote-ink:#143e50;
+ --quote-muted:#405f6c;
+ --quote-line:#cbdfe4;
+ --quote-risk:#942e1e;
+ display:grid;gap:12px;min-width:0;max-width:100%;width:100%;
+ grid-template-columns:minmax(0,1fr);color:var(--quote-ink);
+ container:system-price / inline-size;
+ font-size:15px;line-height:1.6;
+}
+.systemPriceField .systemPriceComparison {
+ display:grid;gap:9px;grid-template-columns:minmax(0,1fr);min-width:0;
+}
+.systemPriceField .systemPriceReference {
+ display:grid;gap:4px;
+ padding:12px 15px;border-radius:13px;
+ color:#fff;background:linear-gradient(112deg,#173f55,#0c565b);
+}
+.systemPriceField .systemPriceReferenceTitle,
+.systemPriceField .systemPriceReferenceValue,
+.systemPriceField .systemPriceLabel,
+.systemPriceField .systemPriceDifference,
+.systemPriceField .systemPriceExpenses,
+.systemPriceField .systemPricingPolicy .systemPriceFloor {
+ display:flex;align-items:center;justify-content:space-between;
+ flex-wrap:wrap;gap:5px 10px;min-width:0;
+}
+.systemPriceField .systemPriceReferenceTitle {justify-content:flex-start;gap:5px 7px;font-weight:700;font-size:16px}
+.systemPriceField .systemPriceReferenceTitle svg {flex:none;color:#b0e9de}
+.systemPriceField .systemPriceReferenceTitle small {
+ font-size:13px;font-weight:500;color:#e1f5f1;margin-inline-start:auto;
+}
+.systemPriceField .systemPriceReferenceValue>strong {
+ display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;
+ font-variant-numeric:tabular-nums;font-size:clamp(23px,6.35vw,29px);line-height:1.4;
+ color:#fff;overflow-wrap:anywhere;
+}
+.systemPriceField .systemPriceReferenceValue>strong small {font-size:15px;color:#dbf4ed}
+.systemPriceField .systemPriceReferenceValue>span {font-size:14px}
+.systemPriceField .systemPriceReference[data-ready=false] {
+ background:#eff6f8;color:var(--quote-ink);border:1px solid var(--quote-line);
+}
+.systemPriceField .systemPriceReference[data-ready=false] svg {color:var(--quote-muted)}
+body.premiumSolar .appContent .systemPriceField .systemPriceReferenceValue>button {
+ display:flex;gap:4px;align-items:center;justify-content:center;
+ min-width:44px;min-height:44px;padding:6px 10px;border-radius:10px;margin-inline-start:auto;
+ background:#ffffff12!important;color:#fff!important;border:1px solid #ffffff63;
+ box-shadow:none;font-weight:700;font-size:14px!important;line-height:1.45;
+}
+
+body.premiumSolar .appContent .systemPriceField .systemPriceReference[data-ready=false] button {
+ background:#fff!important;color:#0b615c!important;border-color:#afcdd0;
+}
+body.premiumSolar .appContent .systemPriceField .systemPriceLabel label {
+ color:var(--quote-ink)!important;font-weight:700;font-size:17px!important;line-height:1.6;
+ margin:0;display:block;
+}
+.systemPriceField .systemPriceLabel>span {
+ background:#e7f4f0;color:#106358;border-radius:7px;
+ padding:2px 10px;font-size:14px;font-weight:700;
+}
+.systemPriceField .systemPriceEntry {
+ display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;
+ background:#fff;border:1.5px solid #81a7b0;border-radius:11px;
+ min-height:55px;
+}
+body.premiumSolar .smoothFrame .appContent .systemWorkspace .systemPriceField .systemPriceEntry input.moneyInput {
+ border:0!important;min-width:0;min-height:52px!important;width:100%;height:auto;
+ font-size:21px!important;font-weight:700;line-height:1.4;padding:8px 12px!important;
+ font-variant-numeric:tabular-nums;text-align:right;color:var(--quote-ink)!important;
+ background:transparent!important;box-shadow:none!important;outline:none!important;
+ scroll-margin-block:130px 78px;
+}
+.systemPriceField .systemPriceEntry input::placeholder {font-size:16px;color:#536e7b;font-weight:400}
+.systemPriceField .systemPriceEntry>span {
+ padding-inline:13px;border-inline-start:1px solid #cfdee4;
+ color:var(--quote-muted);font-weight:700;font-size:16px;
+}
+.systemPriceField .systemPriceEntry:focus-within {
+ border-color:#007463;box-shadow:0 0 0 3px #00746326;
+}
+.systemPriceField .systemPriceEntry[data-low=true] {border-color:#bb4225}
+.systemPriceField .systemPriceEntry[data-low=true]:focus-within {box-shadow:0 0 0 3px #bb422526}
+.systemPriceField .systemPriceResult:empty {display:none}
+.systemPriceField .systemPriceDifference,.systemPriceField .systemPriceExpenses {
+ border-radius:10px;padding:9px 12px;font-size:15px;line-height:1.6;
+ min-height:47px;overflow-wrap:anywhere;
+}
+.systemPriceField .systemPriceDifference>span {display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.systemPriceField .systemPriceDifference svg {flex:none}
+.systemPriceField .systemPriceDifference strong {font-size:17px;font-variant-numeric:tabular-nums}
+.systemPriceField .systemPriceDifference[data-tone=empty] {background:#f0f6f8;color:#405f6c}
+.systemPriceField .systemPriceDifference[data-tone=empty]>span {font-weight:400;font-size:14px}
+.systemPriceField .systemPriceDifference[data-tone=gain] {background:#e6f6ef;color:#066354}
+.systemPriceField .systemPriceDifference[data-tone=loss] {background:#fff0eb;color:var(--quote-risk);border:1px solid #f3c2b2}
+.systemPriceField .systemPriceResult[data-below=true] .systemPriceDifference[data-tone=gain],
+.systemPriceField .systemPriceDifference[data-tone=equal] {background:#fff4dd;color:#7f480b}
+body.premiumSolar .appContent .systemWorkspace .systemPriceField .systemPricingPolicy {
+ background:#f1f6fb;color:#214964;border:1px solid #cbdfeb;padding:11px 13px;
+ margin:0;border-radius:12px;line-height:1.65;font-size:15px;overflow-wrap:anywhere;
+}
+.systemPriceField .systemPriceFloor strong {font-size:18px;line-height:1.5}
+.systemPriceField .systemPricingPolicy .systemPricingLow {
+ padding:0;font-size:15px;color:var(--quote-risk)!important;margin:6px 0 0;
+ background:none;border:none;
+}
+body.premiumSolar .appContent .systemPriceField .systemPricingPolicy button {
+ color:#195072!important;border:1px solid #9cbbcc;background:#fff!important;
+ padding:8px 12px;min-height:44px;font-size:15px!important;
+}
+body.premiumSolar .appContent .systemWorkspace .systemPriceField .systemPricingPolicy:is(.error,[data-below=true]) {
+ color:var(--quote-risk);background:#fff5f0;border-color:#efc7b8;
+}
+body.premiumSolar .appContent .systemWorkspace .deskCheckout .systemEditPriceWarning {
+ padding:10px 13px;margin:12px 0 0;border-radius:10px;line-height:1.65;font-size:15px;
+ color:#872c1c;background:#fff0eb;border:1px solid #f3c2b2;
+}
+.systemWorkspace .systemEditPriceWarning b {display:inline-block}
+body.premiumSolar .appContent .systemWorkspace .systemEditNotes {
+ grid-template-columns:minmax(0,1fr);margin:0;padding:0;
+}
+@container system-price (max-width:310px){
+ .systemPriceField .systemPriceReferenceValue>button>span {display:none}
+ .systemPriceField .systemPriceReference {padding:10px 12px}
+ .systemPriceField .systemPriceReferenceTitle {font-size:15px}
+ .systemPriceField .systemPriceReferenceValue>strong {font-size:22px}
+ .systemPriceField .systemPriceDifference {padding:8px 10px;gap:3px 7px}
+ .systemPriceField .systemPriceDifference>span {font-size:14px}
+ .systemPriceField .systemPriceDifference>strong {font-size:16px}
+}
+@container system-price (min-width:590px){
+ .systemPriceField .systemPriceComparison {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;row-gap:7px;
+ }
+ .systemPriceField .systemPriceReference {
+  grid-row:1/3;grid-column:1;align-content:center;
+ }
+ .systemPriceField .systemPriceResult {grid-column:1/-1}
+ .systemPriceField .systemPricingPolicy.required {
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;
+ }
+ .systemPriceField .systemPricingPolicy.required button {grid-row:1;grid-column:2;margin:0}
+ .systemPriceField .systemPricingLow {grid-column:1/-1}
+}
