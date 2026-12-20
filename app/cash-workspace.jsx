@@ -1,4 +1,5 @@
 'use client';
+import './cash-finance-v2.css';
 import {pushWorkspaceLocation} from './workspace-history.mjs';
 import dynamic from 'next/dynamic';
 import {useEffect,useMemo,useRef,useState}from'react';

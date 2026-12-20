@@ -1,4 +1,5 @@
 'use client';
+import './tahseel.css';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import AppIcon from './app-icons';

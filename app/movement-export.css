@@ -1,0 +1,6 @@
+.movementExport {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.appFrame .movementExport>.movementExportToggle {display:flex;gap:9px;align-items:center;justify-content:flex-start;background:#103b49;border:1px solid #103b49;border-radius:13px;color:white;font-weight:700;font-size:15px;padding:11px 14px;margin:0;line-height:1.55;min-height:48px;box-shadow:none}
+.movementExportToggle svg {flex:none}
+.movementExportToggle svg:last-child {margin-inline-start:auto;transform:rotate(-90deg)}
+.movementExportToggle[aria-expanded=true] svg:last-child {transform:rotate(90deg)}
+.movementExport .reportExport {margin:0}

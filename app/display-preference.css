@@ -1,0 +1,74 @@
+/* Reuse the two installed Solar Naskh files. Relative to their standard
+   108% adjustment, 121% enlarges glyphs by 12% without changing rem layout,
+   scaling icons, or affecting exported documents. */
+@font-face {
+ font-family:"Solar Reading";
+ src:url('/fonts/noto-naskh-arabic-regular.woff2') format('woff2');
+ size-adjust:121%;
+ font-weight:100 500;
+ font-display:swap;
+}
+@font-face {
+ font-family:"Solar Reading";
+ src:url('/fonts/noto-naskh-arabic-bold.woff2') format('woff2');
+ size-adjust:121%;
+ font-weight:600 900;
+ font-display:swap;
+}
+@media screen {
+ body.premiumSolar[data-solar-text="large"] {
+  --p-font:"Solar Reading","Solar Naskh",Tahoma,Arial,serif;
+ }
+ body[data-solar-text="large"] :where(main,.workspaceDialog,.noticeCenter) :where(p,label,summary,small,button,[role="tab"]) {
+  overflow-wrap:anywhere;
+ }
+}
+body.premiumSolar .smoothFrame .workspaceAccountActions .displayPreferenceToggle {
+ width:100%;
+ min-height:52px!important;
+ height:auto;
+ display:flex;
+ align-items:center;
+ justify-content:flex-start;
+ gap:12px;
+ background:#fff;
+ border:0;
+ border-bottom:1px solid #edf2f4;
+ border-radius:0;
+ padding:12px 8px;
+ color:#2b5362;
+ font-size:14px;
+ text-align:start;
+}
+.displayPreferenceToggle:focus-visible {
+ outline:2px solid #00796b;
+ outline-offset:-2px;
+}
+.displayPreferenceIndicator {
+ flex:none;
+ display:flex;
+ align-items:center;
+ margin-inline-start:auto;
+ width:38px;
+ height:22px;
+ padding:3px;
+ background:#657c86;
+ border-radius:22px;
+}
+.displayPreferenceIndicator::before {
+ content:"";
+ width:16px;
+ height:16px;
+ background:white;
+ border-radius:50%;
+}
+.displayPreferenceToggle[aria-checked="true"] .displayPreferenceIndicator {
+ background:#00796b;
+ justify-content:flex-end;
+}
+.displayPreferenceHint {
+ margin:0;
+ padding-inline:8px;
+ font-size:13px;
+ color:#863e20;
+}

@@ -213,3 +213,30 @@ body.premiumSolar .smoothFrame .sectionDesignPopover .sectionDesignSwitch button
 .smoothFrame .sectionDesignPopover .sectionDesignSwitch b {font-size:14px}
 .smoothFrame .sectionDesignPopover .sectionDesignSwitch small {color:#506975;font-size:12px}
 .generalDesignTheme .generalDirectory .generalSectionGroup[data-count="1"] .generalSectionCard {grid-column:1/-1}
+
+/* Keep the quick bar readable across all six section designs. */
+@media screen and (max-width:900px) {
+ body.premiumSolar .smoothFrame.appFrame > .appMobileBar > :is(a,button) {
+  font-size:clamp(11px,3.2vw,13px)!important;
+  color:#375568;
+  font-weight:600;
+  gap:3px;
+  line-height:1.45;
+ }
+ body.premiumSolar .smoothFrame.appFrame > .appMobileBar > :is([aria-current=page],[aria-expanded=true]) {
+  color:#066555!important;
+  background:#edf8f5!important;
+ }
+ body.premiumSolar .smoothFrame.appFrame > .appMobileBar > :is([aria-current=page],[aria-expanded=true]) > span:first-child {
+  color:white!important;
+  background:#066d62!important;
+ }
+ body.premiumSolar .smoothFrame.appFrame .premiumMobileBrand small {
+  font-size:13px;
+  font-weight:600;
+ }
+}
+.smoothFrame :is(.appMobileBar,.premiumTopbar,.workspaceAccountActions,.movementReportWorkspace,.dashboardHome) :is(button,a,select):focus-visible {
+ outline:3px solid #c88b21;
+ outline-offset:2px;
+}

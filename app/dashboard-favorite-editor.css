@@ -1,0 +1,63 @@
+/* Native dialog with an independently scrollable chooser. */
+body.premiumSolar .smoothFrame .dashboardFavoriteDialog {
+ color:#103b49;background:white;overflow:hidden;max-height:92dvh;width:min(540px,100%);
+}
+.dashboardFavoriteDialog .workspaceDialogBody {
+ display:flex;flex-direction:column;max-height:min(92dvh,820px);padding:12px 18px 0;
+}
+body.premiumSolar .smoothFrame .dashboardFavoriteDialog .workspaceDialogBody > header {
+ flex:none;position:relative;top:0;padding:7px 0;margin:0;background:white;color:#103b49;
+}
+.dashboardFavoriteDialog .workspaceDialogBody > header h2 {font-size:21px;color:#103b49}
+.dashboardFavoriteDialog .favoriteEditorHint {flex:none}
+.dashboardFavoriteDialog .favoriteEditorHint p {margin:0 0 9px;color:#496878;font-size:14px;line-height:1.6}
+body.premiumSolar .smoothFrame .dashboardFavoriteDialog .workspaceSectionSearch {
+ display:flex;align-items:center;gap:10px;margin:0;border-radius:12px;
+}
+body.premiumSolar .smoothFrame .dashboardFavoriteDialog .workspaceSectionSearch input[type=search] {
+ min-width:0;min-height:44px;font-size:16px!important;color:#103b49;
+}
+.dashboardFavoriteDialog .workspaceSectionSearch:focus-within {outline:2px solid #08806d;outline-offset:1px}
+.favoriteSelectionCount {
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ color:#35546a;font-size:14px;padding:10px 0;
+}
+.favoriteSelectionCount strong {flex:none;color:#006658}
+.favoriteSelection {display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:8px}
+body.premiumSolar .smoothFrame .favoriteSelection button {
+ display:flex;align-items:center;gap:8px;border-radius:10px;white-space:nowrap;flex:none;
+ color:#075d53;background:#e7f7ef;border:1px solid #bfdfd4;padding:5px 10px;min-height:42px;font-size:14px;
+}
+.favoriteEditorList {
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+ padding:0 1px;scrollbar-width:thin;border-block:1px solid #e2ecef;
+}
+.favoriteEditorList fieldset {min-width:0;border:0;padding:0;margin:0}
+.favoriteEditorList legend {
+ color:#35546a;font-size:14px;background:#f2f6f8;width:100%;line-height:1.6;
+ font-weight:700;border-radius:9px;padding:6px 10px;
+}
+body.premiumSolar .smoothFrame .favoriteEditorList .favoriteChoice {
+ display:flex;gap:10px;align-items:center;margin:0;padding:8px 10px;min-height:47px;background:#fff;
+ border-bottom:1px solid #eff4f6;border-radius:0;cursor:pointer;color:#103b49;font-size:16px;
+}
+.dashboardFavoriteDialog .favoriteEditorList .favoriteChoice > span {flex:1;font-size:15px;line-height:1.55}
+.favoriteEditorList .favoriteChoice svg {color:#426578}
+body.premiumSolar .smoothFrame .favoriteChoice input[type=checkbox] {
+ width:20px;height:20px;accent-color:#00796b;margin:0;flex:none;
+}
+body.premiumSolar .smoothFrame .favoriteEditorList .favoriteChoice[data-selected=true] {color:#006658;background:#f2fbf8}
+body.premiumSolar .smoothFrame .favoriteEditorList .favoriteChoice[data-disabled=true] {color:#70878d;cursor:default}
+.favoriteEditorActions {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+body.premiumSolar .smoothFrame .favoriteEditorActions button {
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;color:#fff;
+ background:#00796b;border:1px solid #00796b;border-radius:12px;padding:6px 8px;font-size:16px;
+}
+body.premiumSolar .smoothFrame .favoriteEditorActions button:last-child {
+ background:white;border-color:#d0dee1;color:#35546a;
+}
+@media(max-height:515px){
+ .dashboardFavoriteDialog .favoriteEditorHint p,.dashboardFavoriteDialog .favoriteSelection {display:none}
+ .dashboardFavoriteDialog .workspaceDialogBody {padding-block-start:2px}
+ .favoriteSelectionCount {padding-block:4px}
+}

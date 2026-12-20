@@ -122,3 +122,12 @@ details.stockScope ul{margin:5px 0 0;padding-inline-start:18px}
  .inventoryDashboard[data-price-viewer] .inventoryRowPrices {grid-column:3;margin:0}
  .inventoryDashboard[data-price-viewer] .inventoryStockList .inventoryQty {text-align:center}
 }
+
+.inventoryDashboard .inventoryRows .inventoryMaterial .stockOpenMovement {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ border:1px solid #c7e6df;border-radius:10px;background:#eef9f6;color:#056859;
+ font-size:14px;font-weight:700;line-height:1.45;box-shadow:none;
+ padding:7px 10px;min-height:38px;width:fit-content;max-width:100%;margin:6px 0 0;
+}
+.inventoryDashboard .stockOpenMovement svg {flex:none}
+.inventoryDashboard .inventoryRows .inventoryMaterial .stockOpenMovement:hover {background:#def3ed}

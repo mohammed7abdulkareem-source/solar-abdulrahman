@@ -1,4 +1,5 @@
 'use client';
+import './party-balances.css';
 import {userDisplayName} from './user-name-utils.mjs';
 
 import PhoneActions from './phone-actions';

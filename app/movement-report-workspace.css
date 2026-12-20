@@ -237,7 +237,6 @@
   .movementReportSummary .movementReportEdit { margin-inline-start: auto; }
   .movementReportWorkspace .mlCellBalance { font-size: .9375rem; }
   .movementReportWorkspace .mlDirection button { min-height: 40px; }
-  .movementReportWorkspace .mlCompactTable .mlColBalance { width: 99px; }
 }
 
 .movementReportFilterGrid,
@@ -348,19 +347,4 @@
   .movementReportWorkspace .movementDoc time { white-space: normal; text-align: end; }
   .movementReportWorkspace .movementAmount small { line-height: 1.5; }
   .movementReportWorkspace .movementReportActions { padding: 10px 12px; }
-}
-
-@media (max-width: 700px) {
-  /* Keep date, operation, signed quantity and its saved balance together
-     in the first mobile viewport. The wider detail columns remain scrollable. */
-  .movementReportWorkspace .mlCompactTable { min-width: 576px; }
-  .movementReportWorkspace .mlCompactTable.withPrices { min-width: 678px; }
-  .movementReportWorkspace .mlCompactTable .mlColDate { width: 78px; }
-  .movementReportWorkspace .mlCompactTable .mlColType { width: 70px; }
-  .movementReportWorkspace .mlCompactTable .mlColQuantity { width: 65px; }
-  .movementReportWorkspace .mlCompactTable .mlColBalance { width: 79px; }
-  .movementReportWorkspace .mlCompactTable .mlColPrice { width: 102px; }
-  .movementReportWorkspace .mlCompactTable .mlColParty { width: 188px; }
-  .movementReportWorkspace .mlCompactTable .mlColReceipt { width: 96px; }
-  .movementReportWorkspace .mlCompactTable :is(th, td):not(.mlCellParty) { padding-inline: 4px; }
 }

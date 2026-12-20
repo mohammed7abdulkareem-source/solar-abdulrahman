@@ -27,6 +27,7 @@ const customer=page=>page.getByRole('combobox',{name:'بحث عميل الكشف
 const exactRows=page=>page.getByTestId('material-movement-table').locator('tbody tr[data-movement-id]');
 const resultRows=page=>page.locator('.movementEntry[data-movement-id]');
 const actions=page=>page.locator('[data-active-movement-mode] .reportExport');
+const exportToggle=page=>page.getByRole('button',{name:'طباعة الكشف وحفظه ومشاركته',exact:true});
 const number=value=>Number(value.replaceAll(',','').replaceAll('−','-'));
 const ids=rows=>rows.map(row=>row.id);
 async function chooseMaterial(page,code){
@@ -40,6 +41,7 @@ async function chooseCustomer(page,id){
 async function assertClear(page){
  assert.equal(await page.locator('.mlCompactTable,.movementEntry,.movementTotals,.mlCurrentMetric').count(),0);
  assert.equal(await actions(page).count(),0);
+ assert.equal(await exportToggle(page).count(),0);
 }
 async function rowsMatch(page,expected,{exact=false}={}){
  const locator=exact?exactRows(page):resultRows(page);
@@ -58,6 +60,10 @@ async function rowsMatch(page,expected,{exact=false}={}){
  }
 }
 async function documentMatches(page,ctx,rows,label){
+ assert.equal(await actions(page).count(),0,'PDF controls mount only when requested');
+ assert.equal(await exportToggle(page).getAttribute('aria-expanded'),'false');
+ await exportToggle(page).click();
+ assert.equal(await exportToggle(page).getAttribute('aria-expanded'),'true');
  const html=await h.report(page,ctx,actions(page),label);
  const rendered=await page.evaluate(source=>{
   const doc=new DOMParser().parseFromString(source,'text/html');
@@ -101,7 +107,11 @@ try{
  await page.getByRole('option',{name:new RegExp(codeA)}).click();await rowsMatch(page,ledgerA.rows,{exact:true});
  assert.equal(number(await page.getByTestId('material-current-qty').innerText()),22);
  assert.equal(await material(page).count(),0);await exactRows(page).first().getByRole('button').click();
- await page.locator('[data-movement-detail="'+ledgerA.rows[0].id+'"]').waitFor();
+ const details=page.locator('[data-movement-detail="'+ledgerA.rows[0].id+'"]');
+ await details.waitFor();
+ const preceding=details.getByText('الرصيد قبل الحركة',{exact:true}).locator('..').locator('bdi');
+ assert.equal(number(await preceding.innerText()),30);
+ assert.deepEqual((await page.locator('.mlFigures bdi').allInnerTexts()).map(number),[0,8,-8]);
  await h.layout(page,'ledger-after-each-movement',page.locator('.mlCompactTableScroll'));
  const materialHtml=await documentMatches(page,ctx,ledgerA.rows,'one-material');
  assert.ok(materialHtml.includes(codeA));assert.ok(!materialHtml.includes(codeB));
@@ -120,6 +130,9 @@ try{
  await h.layout(page,'customer-one-material',resultRows(page).first());
  const customerHtml=await documentMatches(page,ctx,two,'one-material-one-customer');
  assert.ok(customerHtml.includes(codeA));assert.ok(customerHtml.includes(sharedCustomer));assert.ok(customerHtml.includes('-411602'));
+ await page.getByLabel('نوع المستند',{exact:true}).selectOption('sale');
+ await rowsMatch(page,two);
+ assert.equal(await actions(page).count(),0,'changing a report closes stale export controls');
  await edit(page);await assertClear(page);await chooseCustomer(page,A);await submit(page).click();await rowsMatch(page,one);
  await edit(page);await chooseMaterial(page,codeB);assert.ok(await submit(page).isDisabled(),'changing material clears the prior customer');
  await customer(page).fill(sharedCustomer);await page.getByRole('option',{name:/-411601$/}).waitFor();
@@ -152,10 +165,41 @@ try{
  const generalHtml=await documentMatches(page,ctx,all,'all-materials-all-pages');
  const footer=await page.evaluate(html=>[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('.warehouseMovementReport tfoot .wmIn bdi,.warehouseMovementReport tfoot .wmOut bdi')].map(e=>e.textContent),generalHtml);
  assert.deepEqual(footer.map(number),[all.filter(r=>r.inQty>0).length,all.filter(r=>r.outQty>0).length]);
+ // Reordering and filtering change the visible set, never the ledger balances.
+ const sort=page.getByRole('button',{name:'ترتيب الحركات',exact:true});
+ await sort.click();
+ await rowsMatch(page,[...all].reverse().slice(0,30));
+ assert.equal(await actions(page).count(),0);
+ await sort.click();
+ const search=page.getByLabel('بحث داخل النتائج',{exact:true});
+ await search.fill(codeA);
+ await rowsMatch(page,ledgerA.rows);
+ await page.getByLabel('تصفية اتجاه الحركة',{exact:true}).selectOption('out');
+ await page.getByLabel('نوع المستند',{exact:true}).selectOption('sale');
+ const sales=ledgerA.rows.filter(r=>r.kind==='sale'&&r.outQty>0);
+ await rowsMatch(page,sales);
+ const receipt=sales[0].receiptNo;
+ await search.fill(codeA+' #'+receipt);
+ await rowsMatch(page,sales.filter(r=>r.receiptNo===receipt));
+ await page.getByRole('button',{name:'مسح التصفية',exact:true}).click();
+ await rowsMatch(page,all.slice(0,30));
+ assert.equal(await search.inputValue(),'');
+ h.checks.liveSearchAndSortKeepBalances=true;
  await edit(page);await assertClear(page);await page.getByLabel('بحث المستند أو الطرف').fill(sharedProduct);await submit(page).click();await rowsMatch(page,twins);
  await edit(page);await assertClear(page);const dates=page.getByLabel('من تاريخ',{exact:true});
  await dates.fill('2099-01-10');await page.getByLabel('إلى تاريخ',{exact:true}).fill('2099-01-01');assert.ok(await submit(page).isDisabled());
  await page.getByRole('alert').filter({hasText:'تاريخ النهاية'}).waitFor();
+ await page.getByRole('button',{name:'مسح معايير الكشف',exact:true}).click();
+ await page.getByLabel('بحث المستند أو الطرف').fill(codeA);
+ await submit(page).click();
+ await rowsMatch(page,ledgerA.rows);
+ const first=ledgerA.rows[0];
+ await resultRows(page).first().getByRole('button',{name:/كشف حركة/}).click();
+ await rowsMatch(page,ledgerA.rows.filter(r=>r.warehouseId===first.warehouseId),{exact:true});
+ await edit(page);
+ assert.equal(await page.getByLabel('مخزن كشف المادة',{exact:true}).inputValue(),String(first.warehouseId));
+ assert.equal(await page.getByLabel('عرض الأسعار المثبتة بالمستند',{exact:true}).isChecked(),false);
+ h.checks.drillDownByMaterialAndWarehouse=true;
  h.checks.generalIndependentSaldoTotalsAndStaleCustomerResponse=true;
 
  const sellerOptions=await inventory(seller,'movement_customers',{productId:A});

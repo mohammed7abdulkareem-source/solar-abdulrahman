@@ -1,5 +1,6 @@
 export {warehouseReceiptDocument as warehouseDocument} from './warehouse-receipt-document.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
+import {materialQuantity,materialItemTotal} from './material-quantity.mjs';
 export const quantity=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:3});
 export const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const movementLabel={purchase:'شراء / دخول',sale:'جملة / خروج',system:'منظومة / خروج',transfer_reserved:'حجز لطلب نقل',transfer_cancelled:'إلغاء حجز النقل',stock_adjustment:'تسوية رصيد',transfer_in:'نقل وارد',transfer_out:'نقل صادر',transfer_return_in:'إلغاء نقل / دخول',transfer_return_out:'إلغاء نقل / خروج'};
@@ -12,8 +13,51 @@ export function inboundMovementCaption(row){
 export const warehouseDate=s=>new Date(s).toLocaleDateString('ar-IQ',{timeZone:'Asia/Baghdad'});
 export function filteredStock(rows,query='',brand='',category='',available=false){const q=normalizeSearch(query);return rows.filter(p=>(!available||Number(p.qty)>0)&&(!brand||p.brand===brand)&&(!category||p.category===category)&&normalizeSearch([p.name,p.code,p.brand,p.category].join(' ')).includes(q));}
 export function quantityDocument(rows){return '<table><thead><tr><th>الكود</th><th>المادة / البراند / الصنف</th><th>الرصيد</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+escapeHtml(p.code)+'</td><td>'+escapeHtml(p.name)+'<br><small>'+escapeHtml([p.brand,p.category].filter(Boolean).join(' • '))+'</small></td><td>'+quantity(p.qty)+'</td></tr>').join('')+'</tbody></table>';}
-export function movementDocument(rows,{formatQuantity=quantity,totals:providedTotals,countMovements=false}={}){
- const splitNotes=value=>{const chars=Array.from(String(value||''));return Array.from({length:Math.ceil(chars.length/260)},(_,i)=>chars.slice(i*260,(i+1)*260).join(''));};
- const totals=providedTotals??rows.reduce((sum,r)=>({in:sum.in+Number(r.inQty||0),out:sum.out+Number(r.outQty||0)}),{in:0,out:0});
- return '<section class="warehouseMovementReport"><style>.warehouseMovementReport table{table-layout:fixed;font-size:11px}.warehouseMovementReport th{background:#e8f1f6!important;color:#173b4f!important;font-weight:800!important}.warehouseMovementReport th,.warehouseMovementReport td{border:1px solid #aebfca!important;line-height:1.65;padding:7px 5px}.warehouseMovementReport td:nth-child(2){text-align:start}.warehouseMovementReport bdi{font-variant-numeric:tabular-nums}.warehouseMovementReport .wmIn,.warehouseMovementReport .wmIn bdi{color:#096b50!important}.warehouseMovementReport .wmOut,.warehouseMovementReport .wmOut bdi{color:#a72e36!important}.warehouseMovementReport .wmBalance{background:#eff5f9!important;font-weight:800!important}.warehouseMovementReport tfoot td{background:#e9f5ef!important;font-weight:800!important}.warehouseMovementReport p{font-size:11px;line-height:1.8}</style><table data-pdf-paginate data-pdf-keep-footer-with-row><colgroup><col style="width:18%"><col style="width:40%"><col style="width:13%"><col style="width:13%"><col style="width:16%"></colgroup><thead><tr><th>التاريخ / الوصل</th><th>المادة / الطرف / المخزن</th><th>داخل</th><th>خارج</th><th>الرصيد بعد الحركة</th></tr></thead><tbody>'+rows.map(r=>{const notes=splitNotes(r.note),receiving=inboundMovementCaption(r);return '<tr data-movement-id="'+escapeHtml(r.id)+'"><td>'+escapeHtml(warehouseDate(r.date))+'<br>وصل #'+escapeHtml(r.receiptNo)+'</td><td><b>'+escapeHtml(r.name)+'</b><br>'+escapeHtml(r.warehouseName||'')+'<br>'+escapeHtml((r.kind==='stock_adjustment'?'':(r.party||'زبون نقدي')+' · ')+(movementLabel[r.kind]||r.kind))+(receiving?'<br><small>'+escapeHtml(receiving)+'</small>':'')+(notes.length?'<br><small>'+escapeHtml(notes[0])+'</small>':'')+'</td><td class="wmIn"><bdi>'+formatQuantity(r.inQty)+'</bdi></td><td class="wmOut"><bdi>'+formatQuantity(r.outQty)+'</bdi></td><td class="wmBalance"><bdi>'+formatQuantity(r.balance)+'</bdi></td></tr>'+notes.slice(1).map(note=>'<tr data-note-for="'+escapeHtml(r.id)+'"><td>تكملة ملاحظات وصل #'+escapeHtml(r.receiptNo)+'</td><td colspan="4">'+escapeHtml(note)+'</td></tr>').join('');}).join('')+(!rows.length?'<tr><td colspan="5">لا توجد حركات مطابقة للفترة والبحث.</td></tr>':'')+'</tbody><tfoot><tr><td colspan="2">'+(countMovements?'عدد حركات الدخول والخروج':'مجموع كميات الحركات الظاهرة')+'</td><td class="wmIn"><bdi>'+formatQuantity(totals.in)+'</bdi></td><td class="wmOut"><bdi>'+formatQuantity(totals.out)+'</bdi></td><td>لكل مادة ومخزن رصيد مستقل</td></tr></tfoot></table><p>عدد الحركات: '+formatQuantity(rows.length)+' · الرصيد بعد الحركة يخص المادة في مخزنها ويشمل الحركات السابقة. الكميات والمجاميع تخص نتائج البحث المعروضة.</p></section>';
+const movementClock=new Intl.DateTimeFormat('en-GB',{
+ timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+});
+export function warehouseMovementTime(value){
+ const date=value&&new Date(value);
+ return date&&Number.isFinite(date.getTime())?movementClock.format(date).replace(', ',' · '):'—';
+}
+
+// A hidden supplier receipt is still an authorized stock movement. Only
+// inventory fields are visible on it, even in the search index and PDF.
+export function movementReference(row){
+ if(String(row.id).startsWith('restricted:')){
+  return {party:'بيانات محجوبة',receipt:'—',receiving:'',note:'',restricted:true};
+ }
+ const receipt=String(row.receiptNo??'').trim();
+ return {
+  party:row.kind==='stock_adjustment'?'':String(row.party??'').trim()||'غير مسجّل',
+  receipt:receipt?'#'+receipt:'—',receiving:inboundMovementCaption(row),note:row.note||'',restricted:false
+ };
+}
+
+function movementDocumentLine(row,format){
+ const {party,receipt,receiving,note}=movementReference(row);
+ const chars=Array.from(String(note));
+ const notes=Array.from({length:Math.ceil(chars.length/260)},(_,i)=>chars.slice(i*260,(i+1)*260).join(''));
+ const type=movementLabel[row.kind]||row.kind||'حركة';
+ const identity=[row.code,row.brand,row.category].filter(Boolean).join(' · ');
+ const stamp=escapeHtml(warehouseMovementTime(row.date)).replace(' · ','<br>');
+ const extra=[identity,row.warehouseName,party,receiving,notes[0]].filter(Boolean).map(value=>'<br>'+escapeHtml(value)).join('');
+ return '<tr data-movement-id="'+escapeHtml(row.id)+'"><td><bdi>'+stamp+'</bdi><br><b>'+escapeHtml(type)+'</b> <bdi>'+escapeHtml(receipt)+'</bdi></td>'+
+  '<td><b>'+escapeHtml(row.name)+'</b>'+extra+'</td>'+
+  '<td class="wmIn"><bdi>'+format(row.inQty)+'</bdi></td><td class="wmOut"><bdi>'+format(row.outQty)+'</bdi></td>'+
+  '<td class="wmBalance"><bdi>'+format(row.balance)+'</bdi></td></tr>'+
+  notes.slice(1).map(rest=>'<tr data-note-for="'+escapeHtml(row.id)+'"><td>تكملة البيان <bdi>'+escapeHtml(receipt)+'</bdi></td><td colspan="4">'+escapeHtml(rest)+'</td></tr>').join('');
+}
+
+export function movementDocument(rows,{formatQuantity=materialQuantity,totals,countMovements=false}={}){
+ const total=field=>totals?formatQuantity(totals[field]):countMovements?
+  formatQuantity(rows.filter(row=>Number(row[field+'Qty'])>0).length):materialItemTotal(rows.map(row=>({qty:row[field+'Qty']??0})));
+ const css='<style>.warehouseMovementReport table{width:100%;table-layout:fixed;font-size:11px}.warehouseMovementReport th{background:#e8f1f6!important;color:#173b4f!important;font-weight:800!important}.warehouseMovementReport th,.warehouseMovementReport td{border:1px solid #aebfca!important;line-height:1.55;padding:5px;overflow-wrap:anywhere}.warehouseMovementReport td:nth-child(2){text-align:start;white-space:pre-wrap}.warehouseMovementReport bdi{font-variant-numeric:tabular-nums;direction:ltr}.warehouseMovementReport .wmIn,.warehouseMovementReport .wmIn bdi{color:#096b50!important}.warehouseMovementReport .wmOut,.warehouseMovementReport .wmOut bdi{color:#a72e36!important}.warehouseMovementReport .wmBalance{background:#eff5f9!important;font-weight:800!important}.warehouseMovementReport tfoot td{background:#e9f5ef!important;font-weight:800!important}.warehouseMovementReport p{font-size:11px;line-height:1.8}</style>';
+ const lines=rows.length?rows.map(row=>movementDocumentLine(row,formatQuantity)).join(''):'<tr><td colspan="5">لا توجد حركات مطابقة للفترة والبحث.</td></tr>';
+ return '<section class="warehouseMovementReport">'+css+
+  '<table data-pdf-paginate data-pdf-keep-footer-with-row><colgroup><col style="width:20%"><col style="width:38%"><col style="width:13%"><col style="width:13%"><col style="width:16%"></colgroup>'+
+  '<thead><tr><th>التوقيت / المستند</th><th>المادة / المخزن / الطرف</th><th>دخول</th><th>خروج</th><th>الرصيد بعد الحركة</th></tr></thead>'+
+  '<tbody>'+lines+'</tbody><tfoot><tr><td colspan="2">'+(countMovements?'عدد حركات الدخول والخروج':'مجموع كميات الحركات الظاهرة')+'</td>'+
+  '<td class="wmIn"><bdi>'+total('in')+'</bdi></td><td class="wmOut"><bdi>'+total('out')+'</bdi></td>'+
+  '<td>لكل مادة ومخزن رصيد مستقل</td></tr></tfoot></table><p>عدد الحركات '+formatQuantity(rows.length)+' · توقيت بغداد. الرصيد بعد الحركة يخص المادة في مخزنها، ويشمل الحركات السابقة حتى عند تصفية الكشف.</p></section>';
 }

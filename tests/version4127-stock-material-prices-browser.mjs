@@ -112,6 +112,7 @@ async function verify(h){
  await view.getByLabel('إخفاء الأرصدة الصفرية',{exact:true}).check();
  await h.layout(page,'scoped-total-inventory',autoRow);
  const exportActions=page.locator('.inventoryBalanceExport .reportExport');
+ await page.locator('.inventoryBalanceExport .movementExportToggle[aria-expanded="false"]').click();
  const totalPDF=await h.report(page,ctx,exportActions,'scoped-total');
  assert.ok(totalPDF.includes('2,271,985.25')&&totalPDF.includes('1,274,000'));
  for(const sentinel of ['999,999','111,123.45','مخزن خارج الصلاحية'])assert.ok(!totalPDF.includes(sentinel));
@@ -120,9 +121,11 @@ async function verify(h){
  assert.ok((await branch.locator('[data-stock-product="'+items.auto+'"]').innerText()).includes('980,000'));
  assert.ok((await view.locator('[data-stock-warehouse="'+b+'"] [data-stock-product="'+items.auto+'"]').innerText()).includes('294,000'));
  await h.layout(page,'scoped-grouped-inventory',branch);
+ await page.locator('.inventoryBalanceExport .movementExportToggle[aria-expanded="false"]').click();
  const grouped=await h.report(page,ctx,exportActions,'scoped-warehouses');
  assert.ok(grouped.includes('980,000')&&grouped.includes('294,000')&&grouped.includes('2,271,985.25'));
  await toggle.uncheck();assert.equal(await value.count(),0);
+ await page.locator('.inventoryBalanceExport .movementExportToggle[aria-expanded="false"]').click();
  const quantityPDF=await h.report(page,ctx,exportActions,'scoped-quantity');
  assert.ok(!quantityPDF.includes('98,000')&&!quantityPDF.includes('130,000')&&!quantityPDF.includes('2,271,985.25'),'quantity PDF includes a price');
  const {page:capital}=await h.open(marked,'/?section=capital');

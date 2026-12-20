@@ -24,3 +24,19 @@ export function materialItemTotal(items){
  const value=scale?digits.slice(0,-scale)+'.'+digits.slice(-scale):digits;
  return materialQuantity((sum<0n?'-':'')+value);
 }
+
+// Preserve exact totals for numeric strings beyond JS' decimal precision, but
+// keep ordinary quantities numeric for existing comparisons and book values.
+export function sumMaterialQuantities(values){
+ const formatted=materialItemTotal(values.map(qty=>({qty:qty??0})));
+ if(formatted==='—')return null;
+ const decimal=formatted.replaceAll(',','').replace('−','-');
+ const number=Number(decimal);
+ return materialQuantity(number)===formatted?number:decimal;
+}
+
+export function materialDifference(incoming,outgoing){
+ if(incoming==null||outgoing==null)return null;
+ const out=String(outgoing);
+ return sumMaterialQuantities([incoming,out.startsWith('-')?out.slice(1):'-'+out]);
+}

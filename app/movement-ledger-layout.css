@@ -1,0 +1,159 @@
+.movementReportWorkspace {
+ --ink:#103b49;--text:#38596b;--line:#d6e3e9;--green:#056957;--red:#a2343d;
+ color:var(--ink);font-variant-numeric:tabular-nums;gap:16px;
+}
+.movementReportWorkspace :is(.mlWorkspace,.mlWorkspace *,.mmPicker *) {min-width:0;box-sizing:border-box}
+.movementReportWorkspace .movementReportHeader {margin:0;padding:2px 0 4px}
+body.premiumSolar .smoothFrame .appContent .movementReportWorkspace[data-active-movement-mode=chooser] .workspaceHead.movementReportHeader {
+ background:linear-gradient(115deg,#155465,#103b49 76%)!important;padding:clamp(16px,3vw,30px)!important;
+ display:grid!important;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;border:0!important;border-radius:18px!important;
+}
+.movementReportHeader .movementHeaderGlyph {width:48px;height:48px;border-radius:14px;background:#ffffff14;display:grid;place-items:center;color:#ffe2a0;border:1px solid #ffffff32}
+body.premiumSolar .smoothFrame .appContent .movementReportWorkspace .movementReportHeader .movementHeaderGlyph+div h1 {color:#fff!important;font-size:clamp(23px,3vw,29px)!important;line-height:1.35}
+body.premiumSolar .smoothFrame .appContent .movementReportWorkspace .movementReportHeader .movementHeaderGlyph+div p {color:#e2f4f4!important;font-size:15px!important;margin:4px 0 0;line-height:1.6}
+.appFrame .movementReportWorkspace .movementReportChoice {border:1px solid var(--line);border-radius:16px;padding:18px;gap:14px;box-shadow:0 4px 10px #103b4905}
+.movementReportWorkspace .movementChoiceText strong {font-size:18px;color:var(--ink)}
+.movementReportWorkspace .movementChoiceText small {font-size:14px;color:var(--text)}
+.movementReportWorkspace .movementChoiceIcon {color:white;background:var(--movement-accent)}
+.movementReportWorkspace .movementReportChoice:hover {border-color:var(--movement-accent)}
+.movementReportWorkspace .movementReportHeader h1:focus,.movementReportWorkspace .mlTableSection:focus {outline:0}
+.movementReportWorkspace .movementReportHeader h1 {scroll-margin-top:90px}
+.mlWorkspace {width:100%;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr)}
+.mlWorkspace :is(bdi,time) {direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+.movementReportWorkspace .mlFilters {border-radius:16px}
+.mlWorkspace .mlFilterGrid,.mlWorkspace .mlFilterGrid label {display:grid;gap:8px}
+body.premiumSolar .smoothFrame .appContent .movementReportWorkspace .movementReportCriteria :is(.mmPickerLabel label,.mlFilterGrid label,.mlPriceSwitch) {font-size:14px!important; color:#173e4b!important;font-weight:700!important}
+.movementReportWorkspace .mlFilters :is(input[type=date],select) {margin:0;padding:8px;background:#f7fafb;border:1px solid var(--line);width:100%;font-size:15px;border-radius:10px}
+body.premiumSolar .smoothFrame .appContent .movementReportWorkspace .movementReportCriteria .mmPickerSearch input:not([type=checkbox]):not([type=radio]):not([type=hidden]) {
+ border:none!important;background:transparent!important;box-shadow:none!important;outline:none!important;padding-inline:1px!important;font-size:16px!important
+}
+.mmPicker .mmPickerResultCount,.mmPicker .mmMaterialIdentity small {font-size:13px;color:var(--text)}
+.mmPicker .mmMaterialIdentity b {font-size:16px}
+.mlPriceSwitch {display:flex;align-items:center;gap:8px}
+.mlPriceSwitch input[type=checkbox] {width:19px;height:19px;accent-color:#077566}
+.mlPeriods,.mlDirection {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:4px;gap:4px;background:#eef4f6;border-radius:12px}
+.mlWorkspace :is(.mlPeriods,.mlDirection) button {display:flex;align-items:center;justify-content:center;color:#38596b;background:transparent;border:1px solid transparent;padding:4px 1px;min-height:40px;line-height:1.4;font-size:14px;font-weight:700;border-radius:9px;box-shadow:none}
+.mlWorkspace :is(.mlPeriods,.mlDirection) button[aria-pressed=true] {background:#007467;color:white}
+.mlWorkspace :is(.mlError,.mlEmpty,.mlHint,.mlTableNote,.mlReservationSummary) {padding:10px 12px;line-height:1.65;margin:0;font-size:14px;color:var(--text);overflow-wrap:anywhere}
+.mlWorkspace .mlHint {background:#eff6fa;border-radius:10px}
+.mlWorkspace .mlError {background:#fff4f2;color:#8f3034;border-radius:10px}
+.mlWorkspace .mlReservationSummary {color:#745420;background:#fffaed;border-radius:10px;display:flex;gap:6px;flex-wrap:wrap}
+.mlWorkspace .mlCompactProduct.movementReportSummary {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;border:1px solid var(--line);padding:16px;border-radius:16px;background:white}
+.mlCompactProduct .mlSelectedSummary h2 {font-size:20px;font-weight:800;line-height:1.45;width:fit-content}
+.mlSelectedSummary p {margin:2px 0;font-size:14px;width:fit-content}
+.mlSelectedSummary small {font-size:13px}
+.mlCompactProduct .mlCurrentMetric {display:grid;min-width:90px;max-width:36vw;background:#103b49;align-self:stretch;align-content:center;gap:4px;border-radius:12px}
+.mlCompactProduct .mlCurrentMetric strong {font-size:25px;color:white;line-height:1.3}
+.mlCompactProduct .mlCurrentMetric small {font-size:13px;color:#d2eee7}
+.mlSummaryActions {display:flex;gap:8px;grid-column:1/-1}
+.mlSummaryActions :is(.mlRefresh,.movementReportEdit),.mlWorkspace .mlPagination button {display:inline-flex;margin:0;align-items:center;justify-content:center;padding:7px 12px;min-height:42px;gap:6px;color:#066756;background:#f1fbf8;border:1px solid #c6e4dc;border-radius:11px;font-size:14px;font-weight:700;box-shadow:none}
+.mlSummaryActions .movementReportEdit {flex:1}
+.mlWorkspace .mlTableSection {display:grid;gap:10px;grid-template-columns:minmax(0,1fr);scroll-margin-top:86px}
+.mlSummaryIntro,.mlWorkspace .mlTableCaption,.mlPagination {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.mlSummaryIntro strong {font-size:17px}
+.mlSummaryIntro small,.mlTableCaption>span {font-size:14px;color:var(--text)}
+.mlWorkspace .mlOrder {display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:#e4f4ef;color:#075d53;border:1px solid #bddcd4;border-radius:10px;font-size:14px;min-height:40px;font-weight:700}
+.mlOrder svg {transform:rotate(90deg)}
+.mlOrder[aria-pressed=true] svg {transform:rotate(-90deg)}
+.mlWorkspace .mlResetFilters {padding:5px 9px;color:#056957;border:1px solid #bfddd8;border-radius:9px;min-height:36px;background:white;font-size:14px}
+.mlFigures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mlFigures>div {color:#173f56;background:#eaf3fa;border:1px solid #cadfea;display:grid;align-content:start;gap:6px;border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px}
+.mlFigures bdi {font-size:clamp(19px,3vw,24px);font-weight:800;line-height:1.35;text-align:right}
+.mlFigures .mlIn {color:var(--green);background:#e5f6ee;border-color:#bee4d4}
+.mlFigures .mlOut {color:var(--red);background:#fff1ee;border-color:#f4d2cc}
+.mlWorkspace .mlResultTools {display:grid;align-items:center;grid-template-columns:minmax(184px,1fr) minmax(145px,.7fr) minmax(0,1.1fr);gap:8px}
+.mlResultTools :is(input,select) {background:#fff;border:1px solid #c8dbe3;padding:9px 12px;font-size:16px;height:46px;max-width:100%;margin:0;border-radius:11px}
+.mlWorkspace .mlResultTools .mlDirection {background:#e1ecee}
+.mlWorkspace .mlCompactTableScroll {max-width:100%;overflow-x:auto;border-radius:15px;border:1px solid var(--line);background:white}
+.mlCompactTable {width:100%;border-collapse:collapse;table-layout:fixed;line-height:1.5}
+.mlCompactTable caption,.mlCompactTable .mlMobileLabel {display:none}
+.mlCompactTable .mlColParty {width:21%}
+.mlCompactTable .mlColReceipt {width:9%}
+.mlCompactTable :is(th,td) {text-align:center;padding:10px 5px;background:white;color:var(--ink);border:0;border-block-end:1px solid var(--line);font-size:14px;vertical-align:middle;overflow-wrap:anywhere;white-space:normal}
+.mlCompactTable th {color:white;background:var(--ink);font-weight:700}
+.mlCompactTable :is(.mlCellDate,.mlCellParty) small {display:block;font-size:13px;color:var(--text)}
+.mlCompactTable .mlCellParty {font-weight:700}
+.mlCellParty small svg {vertical-align:middle;margin-inline-end:4px}
+.mlCellDate time {display:block;font-size:13px}
+.mlWorkspace .mlCompactTable .mlRowDetailButton {font-size:14px;color:#17546a;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;font-weight:700;line-height:1.55;white-space:normal;box-shadow:none;border:none;background:#eef5f8;padding:7px;border-radius:9px}
+.mlRowDetailButton svg {transform:rotate(-90deg);flex:none}
+.mlRowDetailButton[aria-expanded=true] svg {transform:rotate(90deg)}
+.mlWorkspace .reservation .mlCellType .mlRowDetailButton {color:#825512;background:#fff4d9}
+.mlCompactTable .mlSignedQuantity,.mlCompactTable .mlCellBalance {font-weight:800;font-size:17px}
+.mlCompactTable .mlCellBalance {color:#124863;background:#ebf4fa}
+.mlCompactTable .in {color:var(--green)}
+.mlCompactTable .out {color:var(--red)}
+.mlCompactTable tfoot :is(td,th) {background:#e8f5ef;color:var(--ink);border:0}
+.mlTableTotals span {display:block}
+.mlExpandedContent {text-align:start;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(168px,100%),1fr));gap:12px}
+.mlExpandedContent>div {display:grid;align-content:start}
+.mlExpandedContent>div>span {color:#526a78;font-size:13px}
+.mlExpandedContent p {grid-column:1/-1;margin:0;white-space:pre-wrap}
+.mlCompactTable .mlExpandedRow td {padding:14px;background:#f6fafb}
+.mlLastBalances,.mlWorkspace .mlSupplement {display:grid;gap:10px;border-radius:14px;padding:14px;background:white;border:1px solid var(--line);font-size:15px;font-weight:700}
+.mlLastBalances>div,.mlLastBalances>div>span,.mlSupplement summary {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.mlLastBalances>div>span {color:#164960;padding:6px 10px;background:#ebf4fa;border-radius:9px}
+.mlLastBalances small,.mlSupplement small {font-size:13px;font-weight:500;color:var(--text)}
+.mlWorkspace .mlTableNote {padding:0}
+.mlSupplement summary {cursor:pointer;min-height:36px}
+.mlSupplement summary small {margin-inline-start:auto}
+.mlSupplement summary::after {content:'+';font-size:20px}
+.mlSupplement[open] summary::after {content:'−'}
+.mlSupplementBody,.mlWarehouseGrid {display:grid;gap:10px;margin-top:8px;font-weight:400}
+.mlWarehouseGrid {grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}
+.mlWarehouseGrid article {padding:12px;border-radius:11px;border:1px solid var(--line)}
+.mlWarehouseGrid h3 {font-size:16px;margin:0 0 7px;display:flex;align-items:center;gap:6px}
+.mlWarehouseGrid article>div>span {display:flex;gap:5px;justify-content:space-between;font-size:14px;line-height:1.9;overflow-wrap:anywhere}
+.mlWarehouseGrid .mlPeriodIn {color:var(--green)}
+.mlWarehouseGrid .mlPeriodOut {color:var(--red)}
+.mlWarehouseGrid b {direction:ltr}
+.mlWarehouseGrid .mlCurrentStock {border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-weight:700}
+@media(min-width:960px){
+ .mlWorkspace .mlCompactProduct.movementReportSummary {grid-template-columns:minmax(0,1fr) auto auto}
+ .mlCompactProduct .mlSummaryActions {grid-column:3;align-items:center}
+}
+@media(max-width:760px){
+ .movementReportWorkspace .movementReportHeader h1 {font-size:21px}
+ .movementReportWorkspace .movementReportHeader .movementReportBack {padding-inline:8px;gap:4px}
+ .movementReportWorkspace .mlCompactWorkspace .mlFilterFooter {flex-direction:column;align-items:stretch;gap:6px;padding-top:6px}
+ .movementReportWorkspace .mlCompactWorkspace .mlFilterFooter > :is(.mlPrimary,label) {flex:0 0 auto;width:100%}
+ .movementReportWorkspace .mlCompactTableScroll .mlCompactTable {min-width:0;width:100%}
+ .mlCompactRow .mlCellDate time {text-align:left}
+ .appFrame .movementReportWorkspace .movementReportChoice {grid-template-columns:auto 1fr auto;gap:12px;padding:15px}
+ .movementReportWorkspace .movementChoiceText {grid-column:2;grid-row:1}
+ .movementReportWorkspace .movementChoiceIcon {width:40px;height:40px}
+ .mlWorkspace .mlCompactProduct.movementReportSummary {gap:10px;padding:12px}
+ .mlCompactProduct .mlSelectedSummary h2 {font-size:17px}
+ .mlFigures {gap:5px}
+ .mlFigures>div {gap:4px;padding:9px;font-size:14px;line-height:1.5}
+ .mlWorkspace .mlResultTools {grid-template-columns:1.3fr 1fr;gap:7px}
+ .mlResultTools>input {grid-column:1/-1}
+ .mlResultTools select.mlQuickFilter {padding-inline:6px;font-size:14px}
+ .mlWorkspace .mlCompactTableScroll {overflow:visible;border:0;border-radius:0;background:none}
+ .mlCompactTable,.mlCompactTable tbody,.mlCompactTable .mlExpandedRow {display:block}
+ .mlCompactTable :is(thead,tfoot) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .mlCompactTable .mlCompactRow {display:grid;grid-template-columns:minmax(0,1fr) minmax(92px,36%);align-items:center;gap:8px 10px;background:white;border-radius:15px;padding:12px;border:1px solid var(--line);margin-top:9px}
+ .mlCompactTable .mlCompactRow:first-child {margin-top:0}
+ .mlCompactTable .mlCompactRow>td {padding:0;display:block;border:none;background:transparent;text-align:start;width:auto}
+ .mlCompactTable .mlMobileLabel {display:inline}
+ .mlCompactRow .mlCellType {grid-area:1/1}
+ .mlWorkspace .mlCompactTable .mlRowDetailButton {justify-content:space-between;min-height:39px;text-align:start}
+ .mlCompactRow .mlSignedQuantity {grid-area:1/2;font-size:22px;text-align:end!important}
+ .mlCompactRow .mlCellParty {grid-area:2/1;font-size:15px}
+ .mlCompactTable .mlCompactRow .mlCellBalance {grid-area:2/2;display:grid;align-content:center;align-self:stretch;padding:6px;text-align:center;border-radius:10px;background:#edf5fa}
+ .mlCellBalance .mlMobileLabel {font-size:12px;font-weight:600;color:#35546a}
+ .mlCompactRow .mlCellReceipt {grid-area:3/1;color:#476475}
+ .mlCompactRow .mlCellDate {grid-area:3/2;text-align:end!important}
+ .mlCompactRow .mlCellDate time,.mlCompactRow .mlCellDate small {font-size:12px;line-height:1.3}
+ .mlCompactTable .mlCompactRow .mlCellPrice {grid-area:4/1/5/-1;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px;gap:10px}
+ .mlCompactTable .mlExpandedRow td {width:100%;display:block;border:1px solid var(--line);border-radius:0 0 14px 14px}
+ .mlCompactRow:has([aria-expanded=true]) {border-radius:14px 14px 0 0}
+ .mlExpandedContent {grid-template-columns:1fr 1fr;gap:9px}
+}
+@media(max-width:370px){
+ .mlFigures>div {padding:7px 4px;font-size:13px}
+ .mlWorkspace :is(.mlPeriods,.mlDirection) button {font-size:13px}
+ .mlWorkspace .mlResultTools {grid-template-columns:minmax(0,1fr)}
+ .mlWorkspace .mlFilterGrid input[type=date] {padding-inline:4px;font-size:13px}
+ .mlFilterFooter {flex-wrap:wrap}
+}

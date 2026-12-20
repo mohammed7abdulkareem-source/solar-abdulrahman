@@ -1,4 +1,5 @@
 'use client';
+import './period-sales.css';
 import {useEffect,useState} from 'react';
 import AppIcon from './app-icons';
 

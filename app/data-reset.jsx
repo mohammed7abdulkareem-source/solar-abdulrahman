@@ -1,4 +1,5 @@
 'use client';
+import './data-reset.css';
 import {useRef,useState} from 'react';
 import {supabase,verifyResetPassword} from './supabase';
 

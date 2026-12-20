@@ -1,4 +1,5 @@
 'use client';
+import './sales-history.css';
 import {isAdministrator} from './access-utils.mjs';
 import {userDisplayName} from './user-name-utils.mjs';
 import {useEffect,useRef,useState} from 'react';

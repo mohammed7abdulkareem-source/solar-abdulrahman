@@ -71,6 +71,7 @@ async function exercise(h){
  const formatted=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:4});
  const compare=async(node,val)=>{await node.waitFor();assert.equal(numeric(await node.innerText()),val);};
  const report=async(label,c,s,group=false)=>{
+  await page.locator('.inventoryBalanceExport .movementExportToggle[aria-expanded="false"]').click();
   const source=await h.report(page,ctx,page.locator('.inventoryBalanceExport .reportExport'),label);
   const rendered=await page.evaluate(html=>new DOMParser().parseFromString(html,'text/html').body.textContent,source);
   const headers=await page.evaluate(html=>Array.from(new DOMParser().parseFromString(html,'text/html').querySelectorAll('thead th')).map(th=>th.textContent),source);

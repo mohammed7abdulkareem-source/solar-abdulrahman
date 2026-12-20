@@ -62,6 +62,7 @@ try{
  assert.equal(await group(p,primary).count(),0);
  await costToggle(p).check();assert.equal(await metric(p,'value'),9.125*87654+4*12345);
  assert.equal(await zeroToggle(p).isChecked(),true);
+ await p.locator('.inventoryBalanceExport .movementExportToggle[aria-expanded="false"]').click();
  const aggregateHtml=await h.report(p,ctx,actions(p),'aggregate-valued');
  assert.ok(aggregateHtml.includes('87,654'));assert.ok(aggregateHtml.includes('V4116-STOCK-B'));assert.ok(!aggregateHtml.includes('V4116-STOCK-Z'));
  await costToggle(p).uncheck();
@@ -69,6 +70,7 @@ try{
  assert.equal(await row(group(p,secondary),a).count(),1);assert.equal(await row(group(p,secondary),b).count(),0);
  assert.equal(await row(view(p),a).count(),2);assert.equal(await row(view(p),zero).count(),0);
  await h.layout(p,'stock-by-warehouse',row(group(p,primary),a));
+ await p.locator('.inventoryBalanceExport .movementExportToggle[aria-expanded="false"]').click();
  const groupedHtml=await h.report(p,ctx,actions(p),'scoped-quantities');
  const report=await p.evaluate(html=>{
   const doc=new DOMParser().parseFromString(html,'text/html');
@@ -111,6 +113,7 @@ try{
  await radio(employee.page,'حسب المخزن').check();await row(group(employee.page,primary),a).waitFor();await metrics(employee.page,2,3.125,6);
  assert.equal(await costToggle(employee.page).count(),0);assert.equal(await group(employee.page,secondary).count(),0);
  assert.equal(await select(employee.page).locator('option[value="'+secondary+'"]').count(),0);
+ await employee.page.locator('.inventoryBalanceExport .movementExportToggle[aria-expanded="false"]').click();
  const ownHtml=await h.report(employee.page,employee.ctx,actions(employee.page),'warehouse-employee');
  assert.ok(ownHtml.includes(primaryName));assert.ok(!ownHtml.includes(secondaryName));assert.doesNotMatch(ownHtml,/87,654|12,345|77,777/);
  assert.equal(fingerprint(),original);Object.assign(h.checks,{scopeAndExactFractions:true,reservedOnlyAndTrueZero:true,matchingDocuments:true,confirmedScopeAcrossLateReplyAndRetry:true,financialAndStockFingerprintUnchanged:true});

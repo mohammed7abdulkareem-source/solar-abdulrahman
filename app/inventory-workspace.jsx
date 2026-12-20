@@ -3,6 +3,7 @@ import {useCallback,useEffect,useId,useMemo,useRef,useState} from 'react';
 import AppIcon from './app-icons';
 import TransferActions from './transfer-changes';
 import ReportActions from './report-actions';
+import MovementExport from './movement-export';
 import {StockReconciliation} from './reconciliation-workspace';
 import {inventoryCall,useInventoryRequest,useWarehouseInventory,WarehouseField} from './warehouse-data';
 import {filteredStock,quantity,escapeHtml as e,warehouseDate} from './warehouse-utils.mjs';
@@ -13,7 +14,7 @@ import {visibleBalancePrices} from './inventory-balance-prices.mjs';
 import {usesPersonalSalePrices} from './inventory-valuation.mjs';
 import {a4 as documentA4} from './document-template.mjs';
 import {inventoryBalanceDocument,inventoryBalanceView,stockValue,stockMoney,stockUnitPrice,balancePriceSource,stockPriceColumns,stockWarehouseScope} from './inventory-balance-report.mjs';
-import {materialQuantity} from './material-movement-utils.mjs';
+import {materialQuantity,materialItemTotal} from './material-quantity.mjs';
 import './inventory-balance.css';
 
 export const transferStatus=(status,preparedAt)=>status==='cancelled'&&preparedAt?'ملغى قبل الاستلام':({pending:'بانتظار التجهيز',awaiting_receipt:'بانتظار استلام الرئيسي',posted:'تم التجهيز ✓',cancelled:'ملغى قبل التجهيز',reversed:'ملغى ومعكوس'}[status]||status);
@@ -23,12 +24,14 @@ export function transferDocument(t,priced=false){
  const method=t.inbound||t.directInbound||t.expectsMainReceipt?'<div><b>طريقة الدخول</b> '+(t.directInbound?'دخول مباشر':'بتأكيد مسؤول المخزن')+'</div>':'';
  const meta='<div class="meta"><div><b>وصل نقل</b> #'+e(t.receiptNo)+'</div><div>التاريخ: '+e(warehouseDate(t.date))+'</div><div>المخزن المصدر: '+e(t.fromName)+'</div><div>المخزن المستلم: '+e(t.toName)+'</div><div>المسؤول: '+e(t.actor)+'</div><div>الحالة: '+e(transferStatus(t.status,t.preparedAt))+'</div>'+method+receiptLine+'</div>';
  const table='<table data-pdf-paginate><thead><tr><th>ت</th><th>المادة / البراند</th><th>الكمية</th>'+(priced?'<th>كلفة الوحدة د.ع</th><th>الكلفة د.ع</th>':'')+'</tr></thead><tbody>'+t.items.map((i,n)=>'<tr><td>'+(n+1)+'</td><td>'+e(i.name)+'<br><small>'+e([i.code,i.brand,i.category].filter(Boolean).join(' • '))+'</small></td><td>'+quantity(i.qty)+'</td>'+(priced?'<td>'+formatWholeDinar(i.unitCost)+'</td><td>'+formatWholeDinar(i.unitCost*i.qty)+'</td>':'')+'</tr>').join('')+'</tbody></table>';
- return '<section class="inventoryTransferReport">'+meta+'<div class="documentCounts"><span>عدد المواد: '+quantity(t.items.length)+'</span><span>الكمية الإجمالية: '+quantity(t.items.reduce((sum,i)=>sum+Number(i.qty||0),0))+'</span><span>'+ (priced?'الكلف المثبتة · دينار عراقي IQD':'كشف كميات بدون أسعار')+'</span></div>'+(t.preparedBy?'<div class="meta"><div>جهّزها: '+e(t.preparedBy)+'</div><div>تاريخ التجهيز: '+e(warehouseDate(t.preparedAt))+'</div></div>':'')+table+'<p>نقل داخلي بالكلفة المثبّتة عند النقل. لا يغيّر الأرباح أو القاصات.</p>'+(t.note?'<div class="notes"><b>ملاحظات النقل</b><br>'+e(t.note)+'</div>':'')+'</section>';
+ return '<section class="inventoryTransferReport">'+meta+'<div class="documentCounts"><span>عدد المواد: '+quantity(t.items.length)+'</span><span>الكمية الإجمالية: '+materialItemTotal(t.items)+'</span><span>'+ (priced?'الكلف المثبتة · دينار عراقي IQD':'كشف كميات بدون أسعار')+'</span></div>'+(t.preparedBy?'<div class="meta"><div>جهّزها: '+e(t.preparedBy)+'</div><div>تاريخ التجهيز: '+e(warehouseDate(t.preparedAt))+'</div></div>':'')+table+'<p>نقل داخلي بالكلفة المثبّتة عند النقل. لا يغيّر الأرباح أو القاصات.</p>'+(t.note?'<div class="notes"><b>ملاحظات النقل</b><br>'+e(t.note)+'</div>':'')+'</section>';
 }
-function StockRows({rows,columns,unitOnly=false}){
+function StockRows({rows,columns,unitOnly=false,onOpenMovement,warehouseId}){
  return <div className="inventoryRows">{rows.length?rows.map(p=><article key={p.id} data-stock-product={p.id}>
   <div className="inventoryMaterial"><b dir="auto">{p.name}</b>
-   <small><bdi>{p.code}</bdi>{[p.brand,p.category].filter(Boolean).map((mark,i)=><span key={i}> · {mark}</span>)}</small></div>
+   <small><bdi>{p.code}</bdi>{[p.brand,p.category].filter(Boolean).map((mark,i)=><span key={i}> · {mark}</span>)}</small>
+   {onOpenMovement&&<button className="stockOpenMovement" type="button" aria-label={'حركة المادة '+p.name+' '+p.code} onClick={()=>onOpenMovement(p.id,warehouseId)}><AppIcon name="exchange" size={15}/>حركة المادة<AppIcon name="chevron" size={13}/></button>}
+  </div>
   <div className="inventoryQty"><small>متاح</small><strong><bdi dir="ltr">{materialQuantity(p.qty)}</bdi></strong>
    {!unitOnly&&Number(p.reservedQty)!==0&&p.reservedQty!=null&&<small className="inventoryReserved">محجوز للنقل <bdi>{materialQuantity(p.reservedQty)}</bdi></small>}</div>
   {columns.length>0&&<div className="inventoryRowPrices">{columns.map(col=>{
@@ -55,20 +58,20 @@ function StockScope({scope}){
  if(scope.names.length<=3)return <p className="stockScope">{count} · {scope.names.join('، ')}</p>;
  return <details className="stockScope"><summary>{count}</summary><ul>{scope.names.map((name,i)=><li key={i}>{name}</li>)}</ul></details>;
 }
-export default function InventoryWorkspace({profile,a4=documentA4,onChanged,initialTransferId=''}){
+export default function InventoryWorkspace({profile,a4=documentA4,onChanged,onOpenMovement,initialTransferId=''}){
  const [selectedTab,setTab]=useState(initialTransferId?'transfers':'balances'),[mode,setMode]=useState('total');
  const [query,setQuery]=useState(''),[hideZero,setHideZero]=useState(true);
  const role=salesRole(profile),engineer=profile.user_type==='installer',viewer=engineer||isPriceViewer(profile),balancesOnly=!!role||engineer;
  const [selection,setSelection]=useState(()=>viewer||profile.permissions?.stockViewConfigured===true?stockPricePermissions(profile):{});
  const tab=balancesOnly?'balances':selectedTab;
  const radioName=useId(),split=mode==='warehouses',balances=tab==='balances';
- const permissions=stockPricePermissions(profile);
+ const permissions=useMemo(()=>stockPricePermissions(profile),[profile]);
  const versionKey=JSON.stringify([profile.id,profile.user_type,role,permissions]);
  const viewerChannel=engineer?'installer':viewer?(role==='wholesaleViewer'?'wholesale':'retail'):null;
  const inventory=useWarehouseInventory({aggregate:true,byWarehouse:balances&&split,balancePrices:balances,viewerChannel,versionKey});
- const scope=stockWarehouseScope(inventory.warehouses,inventory.warehouseId),warehouseName=scope.label;
+ const scope=useMemo(()=>stockWarehouseScope(inventory.warehouses,inventory.warehouseId),[inventory.warehouses,inventory.warehouseId]),warehouseName=scope.label;
  const options=stockPriceColumns({prices:permissions}).filter(col=>inventory.pricePermissions?.[col.key]===true);
- const prices=visibleBalancePrices(permissions,inventory.pricePermissions,selection);
+ const prices=useMemo(()=>visibleBalancePrices(permissions,inventory.pricePermissions,selection),[permissions,inventory.pricePermissions,selection]);
  const columns=stockPriceColumns({prices});
  const view=useMemo(()=>{
   if(!inventory.ready||!balances)return null;
@@ -80,7 +83,10 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,init
    warehouseId:inventory.warehouseId,byWarehouse:split,query,hideZero
   });
  },[inventory.ready,inventory.products,inventory.warehouses,inventory.warehouseBalances,inventory.warehouseId,split,balances,viewer,query,hideZero]);
- const doc=view&&!viewer?inventoryBalanceDocument(view,{warehouseName,warehouseNames:scope.names,byWarehouse:split,prices,hideZero,query}):null;
+ const renderBalances=useCallback(()=>{
+  const doc=inventoryBalanceDocument(view,{warehouseName,warehouseNames:scope.names,byWarehouse:split,prices,hideZero,query});
+  return a4(doc.title,doc.body,doc.total,doc.subtitle);
+ },[a4,view,warehouseName,scope,split,prices,hideZero,query]);
  function changed(){inventory.refresh();onChanged?.();}
  return <section className="inventoryWorkspace inventoryDashboard" dir="rtl" data-price-viewer={viewer||undefined}>
   <header className="inventoryHeading"><span className="inventoryHeadingIcon"><AppIcon name="warehouse" size={25}/></span>
@@ -116,11 +122,11 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,init
         {!viewer&&<> · <bdi>{materialQuantity(w.available)}</bdi> متاح{columns.map(col=><span key={col.key} className="stockGroupValue">{col.value} <bdi>{stockMoney(w[col.total])}</bdi></span>)}</>}
        </small>
       </header>
-      <StockRows rows={w.rows} columns={columns} unitOnly={viewer}/>
-     </section>):<p className="inventoryEmpty">لا توجد مخازن مسموحة لعرض أرصدتها.</p>:<StockRows rows={view.rows} columns={columns} unitOnly={viewer}/>}
+      <StockRows onOpenMovement={onOpenMovement} warehouseId={w.id} rows={w.rows} columns={columns} unitOnly={viewer}/>
+     </section>):<p className="inventoryEmpty">لا توجد مخازن مسموحة لعرض أرصدتها.</p>:<StockRows onOpenMovement={onOpenMovement} warehouseId={inventory.warehouseId} rows={view.rows} columns={columns} unitOnly={viewer}/>}
     </section></>}
    {inventory.loading&&<p role="status" className="inventoryEmpty">جاري تحميل أرصدة المواد…</p>}
-   {!viewer&&<section className="inventoryBalanceExport" aria-label="تصدير أرصدة المخزون"><h3>كشف أرصدة المخزون</h3><ReportActions showPrint enabled={!!view} html={doc?a4(doc.title,doc.body,doc.total,doc.subtitle):''} filename={(split?'أرصدة-حسب-المخزن-':'مجموع-الأرصدة-')+warehouseName}/></section>}
+   {!viewer&&<section className="inventoryBalanceExport" aria-label="تصدير أرصدة المخزون"><h3>كشف أرصدة المخزون</h3><MovementExport key={JSON.stringify([versionKey,inventory.warehouseId,split,prices,hideZero,query])} enabled={!!view} render={renderBalances} filename={(split?'أرصدة-حسب-المخزن-':'مجموع-الأرصدة-')+warehouseName}/></section>}
    {!balancesOnly&&inventory.canAdjust&&inventory.warehouseId&&inventory.ready&&<StockReconciliation key={inventory.warehouseId} warehouseId={inventory.warehouseId} products={inventory.products} onChanged={changed}/>}
    {!balancesOnly&&inventory.canAdjust&&!inventory.warehouseId&&<p className="inventoryHint">اختر مخزناً محدداً لإجراء تسوية الجرد عليه.</p>}
   </section>}
