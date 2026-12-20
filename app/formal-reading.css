@@ -1,0 +1,131 @@
+/* Shared screen typography. The print renderer embeds its own Naskh faces. */
+@media screen {
+ body.premiumSolar {
+  --reading-heading:clamp(21px,2.5vw,26px);
+  --reading-label:14px;
+  --reading-note:13px;
+  --reading-ink:#173d4b;
+  --reading-muted:#405f6d;
+  font-synthesis:none;
+  font-kerning:normal;
+ }
+ body.premiumSolar :is(.smoothFrame,.noticeCenter,.loginCard) :is(h1,h2,h3,h4,legend,label,button,summary,th) {
+  letter-spacing:normal;
+ }
+ body.premiumSolar :is(.smoothFrame,.noticeCenter) :is(time,bdi,input[type=number],input[inputmode=decimal]) {
+  font-variant-numeric:lining-nums tabular-nums;
+ }
+ body.premiumSolar .smoothFrame .appContent > main > .top h2,
+ body.premiumSolar .smoothFrame .workspaceDialogBody > header h2 {
+  font-size:var(--reading-heading)!important;
+  font-weight:700;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+ }
+ .smoothFrame .workspaceAccountDialog .accountGroupLabel {
+  color:#37616a;font-size:var(--reading-note);line-height:1.6;
+  margin:10px 0 2px;padding:6px 10px;background:#eff5f6;border-radius:8px;
+ }
+ .smoothFrame .workspaceAccountActions :is(button,div) {min-width:0}
+ .smoothFrame .workspaceAccountActions .workspaceLogout {margin-top:8px}
+ .smoothFrame .workspaceAccountDialog footer {font-size:var(--reading-note);color:#486773;margin:12px 0 0}
+ .smoothFrame .workspaceSectionLinks b {font-size:var(--reading-label)}
+ .smoothFrame .workspaceAccountDialog .workspaceAccountIdentity small {font-size:var(--reading-note)}
+ body.premiumSolar .smoothFrame .workspaceDialog .workspaceSectionSearch input:not([type=checkbox]):not([type=radio]),
+ body.premiumSolar .smoothFrame .appContent .inventoryDashboard .inventoryFilterPair .inventorySearch input[type=search] {
+  box-shadow:none!important;background:transparent!important;border:0!important;
+  outline:none!important;padding-inline:0!important;min-width:0;font-size:16px!important;
+ }
+ .smoothFrame :is(.workspaceDialog .workspaceSectionSearch,.inventoryFilterPair .inventorySearch):focus-within {
+  outline:2px solid #087569;outline-offset:1px;
+ }
+ /* Preserve the palettes chosen for each directory while aligning their type. */
+ body.premiumSolar .smoothFrame .appContent .dashboardHome .generalDirectory .generalSectionCard b {
+  font-size:clamp(14px,3.9vw,16px);line-height:1.55;overflow-wrap:anywhere;
+ }
+ body.premiumSolar .smoothFrame .appContent .generalGroupTitle h2 {font-size:18px;line-height:1.5}
+ .smoothFrame .dashboardHome .dashboardDirectoryWelcome p {font-size:15px;line-height:1.6}
+ .smoothFrame .dashboardHome .dashboardFavoriteLinks a {font-size:15px;line-height:1.5}
+
+ /* Align the form labels shared across the invoice, stock and report screens. */
+ body.premiumSolar .smoothFrame .appContent :is(
+  .inventoryFilterPair .warehouseLocationField,.inventoryFilterSearch,
+  .inventoryBalanceTools .stockHideZero,.inventoryBalanceTools .stockPriceToggle,
+  .stockToggles legend,.stockModes legend,.salesArchive .salesFilterPanel label,
+  .invoiceWorkspace .deskLabel,.invoiceWorkspace .warehouseLocationField,
+  .insightFilterFields label,.profitCustomPeriod label,.activityCustom label,
+  .installationExtraFilters label,.purchaseHubCriteria label,.cfFilterGrid label
+ ) {
+  font-size:var(--reading-label)!important;font-weight:700;line-height:1.65;
+  color:var(--reading-ink);
+ }
+ body.premiumSolar .smoothFrame .appContent .inventoryBalanceTools .stockPriceToggle[data-checked=true] {color:var(--price-ink)}
+ body.premiumSolar .smoothFrame .appContent :is(
+  .inventoryBalanceMetrics dt,.inventoryHeading .stockScope,.inventoryMaterial small,.inventoryQty small,
+  .purchaseHubAmount time,.purchaseHubIdentity>span,.purchaseHubWarehouse,
+  .deskMaterial small,.saleHistoryInstallation,.reportReadingHint,.reportScopeStrip,.reportExportStatus
+ ) {font-size:var(--reading-note);line-height:1.65}
+ .smoothFrame .inventoryStockList .stockPricePair>div {font-size:14px}
+ .smoothFrame .inventoryStockList .stockPricePair>div small {font-size:12px}
+ .smoothFrame .inventoryStockList .stockPricePair>div+div {font-size:13px}
+ .smoothFrame .inventoryStockList .stockPricePair>div strong {font-size:16px}
+ .smoothFrame .inventoryBalanceTools .stockPriceToggle {min-height:46px}
+ .smoothFrame .inventoryPresentationControls {gap:10px 16px}
+ .smoothFrame .inventoryBalanceTools .stockModes label span {font-size:14px}
+ .smoothFrame .inventoryDashboard {--stock-muted:var(--reading-muted)}
+
+ body.premiumSolar .smoothFrame .appContent .invoiceWorkspace > .deskHeader {
+  padding:clamp(13px,2.5vw,20px)!important;
+  border-radius:16px!important;
+  background:linear-gradient(110deg,#133f51,#0d5357)!important;
+  border:0!important;
+  display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;
+ }
+ body.premiumSolar .smoothFrame .appContent .invoiceWorkspace > .deskHeader h1 {
+  font-weight:700;font-size:var(--reading-heading)!important;line-height:1.5;
+  color:white!important;margin:0!important;
+ }
+ .smoothFrame .invoiceWorkspace > .deskHeader > div:first-child > small {display:none!important}
+ body.premiumSolar .smoothFrame .appContent .deskHeader .deskHeaderMeta {
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;
+  font-size:var(--reading-note);margin:0;
+ }
+ body.premiumSolar .smoothFrame .appContent .deskHeader .deskHeaderMeta > :is(span,time) {
+  background:none!important;padding:0!important;border:none!important;
+  font-size:inherit!important;line-height:1.65;color:#e4f4f4!important;
+ }
+ body.premiumSolar .smoothFrame .appContent .deskHeader .deskHeaderMeta > span:first-child {
+  font-weight:700;color:#ffe2a0!important;
+ }
+ .smoothFrame .invoiceWorkspace .deskHeaderMeta time {direction:ltr;unicode-bidi:isolate}
+ body.premiumSolar .noticeCenter .noticeText :is(small,time) {font-size:13px;line-height:1.6}
+ body.premiumSolar .noticeCenter .noticeText :is(b,strong) {font-size:16px;line-height:1.65}
+ body.premiumSolar .noticeCenter .noticeDevice p {font-size:14px;line-height:1.7}
+
+ /* The wholesale checkout uses a dark panel even on wide screens. */
+ body.premiumSolar .appContent .saleWorkspace .deskCheckout .reportExportButtons.withPrint {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ }
+ body.premiumSolar .appContent .saleWorkspace .deskCheckout .reportButton {
+  min-height:44px;padding:7px 4px;gap:5px;font-size:var(--reading-note)!important;
+ }
+ body.premiumSolar .appContent .saleWorkspace .deskCheckout :is(.reportExportStatus,.deskSummaryDetails span,.deskGrand>span,.deskBaseTotal) {
+  font-size:var(--reading-note)!important;line-height:1.65;color:#e8faf7!important;
+ }
+ .smoothFrame .saleWorkspace .deskCheckout .deskSummaryDetails>div {
+  flex-wrap:wrap;gap:3px 8px;overflow-wrap:anywhere;
+ }
+ .smoothFrame .saleWorkspace .deskCheckout .deskSummaryDetails b {font-size:15px}
+ body.premiumSolar .appContent .saleWorkspace .deskCheckout .deskActions button {font-size:var(--reading-label)!important}
+}
+@media screen and (max-width:374px) {
+ body.premiumSolar .appContent .invoiceWorkspace .deskSaleMeta {grid-template-columns:minmax(0,1fr)}
+ .smoothFrame .salesArchive .salesFilterPanel.card.form :is(.recordDateShortcuts,.archiveSearchSubmit) {grid-column:1/-1}
+ .smoothFrame .salesArchive .salesFilterPanel .recordDateShortcuts button {flex:1 1 0;min-width:0}
+}
+@media screen and (min-width:375px) and (max-width:429px) {
+ body.premiumSolar .appContent .invoiceWorkspace .deskSaleMeta {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+}
+@media screen and (max-width:389px) {
+ .smoothFrame .salesArchive .salesFilterPanel.card.form :is(.archiveSearchField,.archiveUserFilter) {grid-column:1/-1}
+}

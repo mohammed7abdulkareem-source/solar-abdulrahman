@@ -33,9 +33,10 @@ function DashboardHeading({profile,query,onQuery,onRefresh,refreshing,canFindMat
     onQuery('');
     input.current?.focus();
   }
-  return <header className="dashboardSectionFinder">
+  return <header className="dashboardSectionFinder azmFinder">
+    <img className="dashboardAzm" src="/azm-solar.svg" alt="عزم الشرق سولار" width="150" height="48"/>
     <div className="dashboardDirectoryWelcome">
-      <div><p>أهلًا {userDisplayName(profile)}</p><h1>{materials ? 'بحث المواد' : 'أقسام البرنامج'}</h1></div>
+      <div className="dashboardGreeting"><p>أهلًا <bdi>{userDisplayName(profile)}</bdi></p><h1>{materials ? 'بحث المواد' : 'أقسام البرنامج'}</h1></div>
       <div className="dashboardHomeActions">
       {!materials&&onFavorite&&<button type="button" className="dashboardFavoriteTrigger" onClick={onFavorite} title="تخصيص المفضلة" aria-label="تخصيص المفضلة" aria-haspopup="dialog">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill={hasFavorites?'currentColor':'none'} strokeLinejoin="round" strokeWidth="1.8"><path d="M12 2.4 15 8.7 22 9.5 17 14.3 18.3 21.3 12 17.9 5.7 21.3 7 14.3 2 9.5 9 8.7Z"/></svg>

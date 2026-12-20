@@ -38,11 +38,6 @@ body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionFinder {
   box-shadow:0 7px 19px #102f4719;
   gap:18px;color:#fff;
 }
-.generalDashboard .dashboardSectionFinder:before {
-  content:'';position:absolute;z-index:-1;inset:0 auto 0 0;
-  width:min(56%,620px);pointer-events:none;
-  mask-image:linear-gradient(90deg,#000 55%,transparent);background:url(/solar-terrace.svg) 60% bottom / cover no-repeat;
-}
 .generalDashboard .dashboardDirectoryWelcome p {
   display:flex;align-items:center;gap:8px;line-height:1.5;color:#ffe4ab;font-size:15px;
 }
@@ -139,16 +134,11 @@ body.premiumSolar .generalDesignTheme .generalDirectory .generalGroupTitle h2 {f
 @media(max-width:900px){
   body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionFinder {padding:16px;gap:12px}
   body.premiumSolar .smoothFrame .generalDashboard .dashboardFinderControls {max-width:none;gap:8px}
-  .generalDashboard .dashboardSectionFinder:before {background-size:auto 100%;background-position:center bottom}
 }
 @media(max-width:700px){
   body.premiumSolar .smoothFrame.generalDesignTheme .appContent > main.home {padding:12px 13px calc(110px + env(safe-area-inset-bottom))!important}
   body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionFinder {padding:14px;margin-bottom:14px;gap:10px}
   body.premiumSolar .smoothFrame .generalDashboard .dashboardDirectoryWelcome .dashboardRefresh span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .generalDashboard .dashboardSectionFinder:before {
-    width:66%;height:calc(100% - 40px);
-    background:url(/solar-terrace.svg) 45% bottom / auto 100% no-repeat;
-  }
   body.premiumSolar .smoothFrame .generalDashboard .dashboardFinderControls {
     flex-direction:column;align-items:stretch;gap:9px;
   }
@@ -240,3 +230,13 @@ body.premiumSolar .smoothFrame .sectionDesignPopover .sectionDesignSwitch button
  outline:3px solid #c88b21;
  outline-offset:2px;
 }
+
+body.premiumSolar .smoothFrame .premiumMobileBrand > img,
+body.premiumSolar :is(.loginCard,.installFirstCard) > img.azmAppLogo {
+ display:block;object-fit:contain;flex:none;padding:0;border:0;background:white!important;
+ border-radius:24%;box-shadow:0 0 0 1px #123a471a,0 2px 8px #031e3214!important;
+}
+body.premiumSolar .smoothFrame .premiumMobileBrand > img {width:40px;height:40px}
+body.premiumSolar .loginPage .loginCard > p:not([role=alert]) {font-size:15px;line-height:1.7;color:#426274}
+body.premiumSolar .loginPage .loginCard :is(input,button) {font-size:16px}
+body.premiumSolar .loginPage .loginCard input::placeholder {color:#566f7b;opacity:1}

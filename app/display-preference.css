@@ -23,23 +23,6 @@
   overflow-wrap:anywhere;
  }
 }
-body.premiumSolar .smoothFrame .workspaceAccountActions .displayPreferenceToggle {
- width:100%;
- min-height:52px!important;
- height:auto;
- display:flex;
- align-items:center;
- justify-content:flex-start;
- gap:12px;
- background:#fff;
- border:0;
- border-bottom:1px solid #edf2f4;
- border-radius:0;
- padding:12px 8px;
- color:#2b5362;
- font-size:14px;
- text-align:start;
-}
 .displayPreferenceToggle:focus-visible {
  outline:2px solid #00796b;
  outline-offset:-2px;

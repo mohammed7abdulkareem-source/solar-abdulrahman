@@ -97,3 +97,42 @@
  .cfLedgerSummary .cfCurrencySummary{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cfCurrencySummary>strong{grid-column:1/-1}
 }
+
+/* Cash amounts and their units share the available width, including on narrow screens. */
+@media screen {
+ .smoothFrame .cashFinanceV2 .cfHeader .cfHeading small {
+  color:#d7eeed;font-size:14px;line-height:1.6;letter-spacing:normal;
+ }
+ .smoothFrame .cashFinanceV2 .cfHeader .cfHeading h1 {font-size:var(--reading-heading);margin:0;line-height:1.45}
+ .smoothFrame .cashFinanceV2 .cfAvailableHeading {font-size:15px}
+ .smoothFrame .cashFinanceV2 .cfAvailableHeading>small {font-size:13px;color:#446471}
+ .smoothFrame .cashFinanceV2 .cfBalanceCards {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;
+ }
+ .smoothFrame .cashFinanceV2 .cfBalanceCards .cfBalanceCard {
+  display:grid;grid-template-columns:auto minmax(0,1fr);
+  align-items:center;gap:12px;padding:14px;min-height:0;
+ }
+ .smoothFrame .cashFinanceV2 .cfBalanceCards .cfBalanceCard>.cfCurrencyIcon {
+  display:grid;place-items:center;width:38px;height:38px;align-self:center;
+ }
+ .smoothFrame .cashFinanceV2 .cfBalanceCards .cfBalanceCard>small {
+  font-size:11px;line-height:1.5;top:12px;left:12px;
+ }
+ .smoothFrame .cashFinanceV2 .cfBalanceCards .cfBalanceCard>div>span {
+  font-size:14px;font-weight:600;line-height:1.55;color:#37596a;
+  padding-inline-end:38px;margin-bottom:5px;display:block;
+ }
+ .smoothFrame .cashFinanceV2 .cfBalanceCards .cfBalanceCard bdi {
+  display:flex;align-items:baseline;justify-content:flex-end;gap:0 6px;flex-wrap:wrap;
+  white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0;
+  font-size:clamp(20px,5.3vw,25px);line-height:1.4;font-weight:700;letter-spacing:normal;
+ }
+ .smoothFrame .cashFinanceV2 .cfBalanceCards .cfBalanceCard bdi.cfLongAmount {font-size:clamp(16px,4vw,19px)}
+ .smoothFrame .cashFinanceV2 .cfBalanceCards .cfBalanceCard bdi small {
+  margin:0;line-height:1.5;font-size:14px;white-space:nowrap;
+ }
+ .smoothFrame .cashFinanceV2 :is(.cfPendingFoot time,.cfPendingParties small,.cfPendingNote,.cfPendingStatus) {
+  font-size:13px;line-height:1.6;
+ }
+}

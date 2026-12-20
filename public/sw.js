@@ -1,11 +1,11 @@
-const CACHE='abdulrahman-solar-v4-2-0';
-const CORE=['/manifest.webmanifest','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/fonts/noto-naskh-arabic-regular.woff2','/fonts/noto-naskh-arabic-bold.woff2'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
+const CACHE='abdulrahman-solar-v4-2-1';
+const CORE=['/manifest.webmanifest','/icon-32.png?v=azm1','/icon-192.png?v=azm1','/icon-512.png?v=azm1','/icon-maskable.png?v=azm1','/apple-touch-icon.png?v=azm1','/azm-badge.png','/azm-solar.svg','/fonts/noto-naskh-arabic-regular.woff2','/fonts/noto-naskh-arabic-bold.woff2'];
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(src=>new Request(src,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('abdulrahman-solar-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
 // Never cache authenticated data or HTML; an offline screen must not show stale accounts.
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
- if(event.request.method!=='GET'||url.origin!==self.location.origin||!CORE.includes(url.pathname))return;
+ if(event.request.method!=='GET'||url.origin!==self.location.origin||!CORE.includes(url.pathname+url.search))return;
  event.respondWith(caches.open(CACHE).then(cache=>cache.match(event.request)).then(file=>file||fetch(event.request)).catch(()=>fetch(event.request)));
 });
 
@@ -63,7 +63,7 @@ self.addEventListener('push',event=>{
   const played=await foregroundSound(data).catch(()=>false);
   if(await pushIdentity()!==data.userId)return;
   await self.registration.showNotification(data.title||'عبدالرحمن سولار',{
-   body:data.body||'لديك تحديث جديد في البرنامج',icon:'/icon-192.png',badge:'/icon-192.png',
+   body:data.body||'لديك تحديث جديد في البرنامج',icon:'/icon-192.png?v=azm1',badge:'/azm-badge.png',
    tag:'solar-'+data.id,lang:'ar',dir:'rtl',data:{id:data.id,inboundReceiptId:data.inboundReceiptId,deleteRequestId:data.deleteRequestId,profitTransferRequestId:data.profitTransferRequestId,jobId:data.jobId,userId:data.userId,transferId:data.transferId,stockTransferId:data.stockTransferId,event:data.event,invoiceKind:data.invoiceKind},
    ...(played?{silent:true}:{silent:false,vibrate:[200,90,200]}),
    requireInteraction:['warehouse_new','warehouse_reopened','stock_transfer_pending','inbound_receipt_pending'].includes(data.event),

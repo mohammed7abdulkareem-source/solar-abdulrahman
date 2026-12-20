@@ -1,0 +1,296 @@
+/* System sales share InvoiceCatalog and InvoiceItems with wholesale and purchases.
+   Size each row from its usable width, including when checkout sits beside it. */
+.azmSystemSale .systemMaterials .deskBody {
+  --sm-ink:#103d4e;
+  --sm-teal:#076e61;
+  --sm-muted:#456570;
+  --sm-blue:#205884;
+  --sm-line:#d4e2e7;
+  display:flex!important;
+  flex-direction:column;
+  align-items:stretch;
+  gap:14px;
+  margin:0;
+  width:100%;
+  height:auto;
+  min-height:0;
+  container:system-lines / inline-size;
+}
+.azmSystemSale .systemMaterials .deskCatalogSearch {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  position:relative;
+  gap:8px;
+}
+.azmSystemSale .systemMaterials .deskCatalogSearch>svg {
+  pointer-events:none;
+  inset-inline-start:10px;
+  color:var(--sm-muted);
+}
+body.premiumSolar .appContent .azmSystemSale .systemMaterials .deskCatalogSearch>input[data-invoice-search] {
+  min-width:0;
+  width:100%;
+  min-height:48px!important;
+  padding:9px 35px 9px 8px!important;
+  border:1px solid #a8c3cc!important;
+  border-radius:11px;
+  background:white!important;
+  color:var(--sm-ink)!important;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskCatalogSearch>button {
+  border:1px solid #acd5cc;
+  border-radius:11px;
+  padding:8px 12px;
+  background:#ecf8f5;
+  color:var(--sm-teal);
+  min-height:48px;
+  font-size:15px!important;
+  font-weight:700;
+  white-space:nowrap;
+}
+.azmSystemSale .systemMaterials .deskCatalogSearch>button[aria-expanded=true] {
+  box-shadow:inset 0 0 0 1px var(--sm-teal)!important;
+}
+.azmSystemSale .systemMaterials .deskCatalogList {
+  min-height:0;
+  max-height:min(40dvh,340px)!important;
+  padding:4px;
+  border-color:var(--sm-line);
+  border-radius:14px;
+  box-shadow:0 12px 28px #103d4e1c;
+}
+.azmSystemSale .systemMaterials .deskProduct {
+  padding:10px;
+  gap:9px;
+  border-radius:9px;
+  color:var(--sm-ink);
+  line-height:1.5;
+  white-space:normal;
+}
+.azmSystemSale .systemMaterials .deskProduct>span:nth-child(2) {
+  min-width:0;
+  overflow-wrap:anywhere;
+  text-align:start;
+}
+.azmSystemSale .systemMaterials .deskProduct b {font-size:16px}
+.azmSystemSale .systemMaterials :is(.deskProduct small,.deskEmptySmall,.deskEmpty p) {
+  color:var(--sm-muted);
+  font-size:14px;
+  line-height:1.6;
+}
+.azmSystemSale .systemMaterials .deskProduct .deskAdd {
+  font-size:14px;
+  color:var(--sm-teal);
+  background:#e8f6f1;
+  border-radius:8px;
+}
+.azmSystemSale .systemMaterials .deskProduct:disabled {opacity:1;background:#f3f6f7}
+.azmSystemSale .systemMaterials .deskProduct:disabled .deskAdd {color:var(--sm-muted);background:#e6edf0}
+.azmSystemSale .systemMaterials .deskProduct:not(:disabled):is(:hover,:focus-visible) {background:#eff8f6}
+.azmSystemSale .systemMaterials .deskItems {
+  background:none;
+  border:none;
+  border-radius:0;
+  overflow:visible;
+}
+.azmSystemSale .systemMaterials .deskItems>.deskSectionTitle {
+  position:static;
+  flex-wrap:wrap;
+  padding:0 0 10px;
+  background:none;
+}
+.azmSystemSale .systemMaterials .deskSectionTitle h2 {color:var(--sm-ink)}
+.azmSystemSale .systemMaterials .deskSectionTitle>span {
+  font-size:14px;
+  color:var(--sm-blue);
+  background:#ebf3fa;
+  padding:3px 10px;
+  border-radius:8px;
+}
+.azmSystemSale .systemMaterials .deskEmpty {
+  background:#f5f9fa;
+  border-radius:14px;
+  color:var(--sm-ink);
+}
+.azmSystemSale .systemMaterials .deskEmpty h3 {color:inherit;font-size:16px}
+.azmSystemSale .systemMaterials .deskEmpty>span {display:none}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable {display:block!important;width:100%}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable thead {display:none!important}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tbody {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tbody tr {
+  display:grid!important;
+  grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
+  align-items:start;
+  gap:10px;
+  padding:12px!important;
+  background:#fff;
+  border:1px solid var(--sm-line);
+  border-radius:14px;
+  position:relative;
+  scroll-margin-block:90px 120px;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tbody tr.deskOver {
+  background:#fff9f6;
+  border-color:#dc9d93;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>td {
+  min-width:0;
+  padding:0!important;
+  border:0!important;
+  background:none!important;
+  line-height:1.5;
+  color:var(--sm-ink)!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>:is(.deskIndex,.deskStock) {
+  display:none!important;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>.deskMaterial {
+  grid-column:1/-1;
+  display:block!important;
+  min-height:44px;
+  padding-inline-end:52px!important;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskMaterial>b {
+  color:var(--sm-ink)!important;
+  display:inline-block;
+  font-size:17px;
+  line-height:1.45;
+  max-width:100%;
+}
+.azmSystemSale .systemMaterials .deskTable .deskProductDetails {
+  display:flex;
+  align-items:center;
+  gap:4px 10px;
+  margin-top:5px;
+  flex-wrap:wrap;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskMaterial small {
+  color:var(--sm-muted)!important;
+  font-size:14px;
+  line-height:1.55;
+  margin:0;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskMaterial .deskInlineStock {
+  display:inline-block;
+  color:var(--sm-teal)!important;
+  font-weight:700;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskMaterial .deskWarning {
+  display:block;
+  color:#ab301e!important;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>td[data-label]:not(.deskStock) {
+  display:flex!important;
+  gap:4px;
+  flex-direction:column;
+  align-items:stretch;
+  text-align:center;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable td[data-label]::before {
+  content:attr(data-label);
+  display:block;
+  text-align:center;
+  margin:0;
+  font-size:14px;
+  line-height:1.5;
+  color:var(--sm-muted)!important;
+  font-weight:600;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable .deskQuantity input {
+  min-height:46px!important;
+  max-width:none;
+  width:100%;
+  padding:6px!important;
+  color:var(--sm-ink)!important;
+  background:#fff!important;
+  border:1px solid #8eacb7!important;
+  border-radius:10px;
+  font-size:17px!important;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable .deskQuantity input[aria-invalid=true] {
+  border-color:#b63422!important;
+  color:#a82a18!important;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable :is(.deskUnitPrice,.deskLineSum)>b {
+  display:grid;
+  place-items:center;
+  min-height:46px;
+  padding:6px 4px;
+  border:none;
+  border-radius:10px;
+  font-size:16px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  overflow:visible;
+  font-variant-numeric:tabular-nums;
+  background:#f0f6fa;
+  color:var(--sm-blue)!important;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable .deskLineSum>b {
+  background:#eaf7f3;
+  color:var(--sm-teal)!important;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>.deskRemoveCell {
+  display:block!important;
+  position:absolute;
+  inset:10px auto auto 10px;
+}
+.premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable .deskRemove {
+  display:grid;
+  place-items:center;
+  border-radius:11px;
+  background:#fff5f1;
+  border:1px solid #efd3ca;
+  color:#ab3527;
+  padding:0;
+  width:44px;
+  min-height:44px!important;
+  font-size:24px;
+  line-height:1;
+}
+@container system-lines (max-width:360px) {
+  .azmSystemSale .systemMaterials :is(.deskProductMark,.deskCatalogSearch button svg) {display:none}
+  .premiumSolar .appContent .azmSystemSale .systemMaterials .deskCatalogSearch>button {padding-inline:8px}
+}
+@container system-lines (max-width:439px) {
+  .premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>td.deskLineSum[data-label] {
+    grid-column:1/-1!important;
+    flex-direction:row;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 10px!important;
+    background:#eaf7f3!important;
+    border-radius:10px;
+    gap:10px;
+  }
+  .premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable .deskLineSum>b {
+    min-height:0;
+    padding:0;
+  }
+}
+@container system-lines (min-width:440px) {
+  .premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tbody tr {
+    grid-template-columns:minmax(0,.75fr) repeat(2,minmax(0,1fr));
+  }
+  .premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>.deskLineSum {grid-column:auto!important}
+}
+@container system-lines (min-width:710px) {
+  .premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tbody tr {
+    grid-template-columns:minmax(0,2fr) minmax(100px,.72fr) repeat(2,minmax(0,1fr)) 44px;
+    gap:14px;
+    align-items:center;
+    padding:14px!important;
+  }
+  .premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>.deskMaterial {
+    grid-column:auto;
+    padding-inline-end:0!important;
+  }
+  .premiumSolar .appContent .azmSystemSale .systemMaterials .deskTable tr>.deskRemoveCell {position:static}
+}

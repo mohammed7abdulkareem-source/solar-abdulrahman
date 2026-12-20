@@ -7,7 +7,7 @@ export async function previewDeviceSound(){
  if(!registration?.active||!registration.showNotification)
   throw new Error('تعذّر تشغيل إشعار التجربة. حدّث الصفحة ثم جرّب مجدداً.');
  await registration.showNotification('عبدالرحمن سولار',{
-  body:'تجربة نغمة الإشعارات على هذا الجهاز',icon:'/icon-192.png',badge:'/icon-192.png',
+  body:'تجربة نغمة الإشعارات على هذا الجهاز',icon:'/icon-192.png?v=azm1',badge:'/azm-badge.png',
   lang:'ar',dir:'rtl',tag:'solar-tone-preview',renotify:true,silent:false,vibrate:[200,90,200]
  });
 }

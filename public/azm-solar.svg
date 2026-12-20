@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="46 55 1250 400" role="img" aria-label="AZM Solar">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#138aef"/><stop offset=".58" stop-color="#169fff"/><stop offset="1" stop-color="#43bcff"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#45d482"/><stop offset="1" stop-color="#19b76a"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffcb36"/><stop offset="1" stop-color="#f49a06"/>
+    </linearGradient>
+    <path id="upper" d="M60 232 146 93Q160 70 189 70H442L356 209Q342 232 313 232Z"/>
+    <clipPath id="pane"><use href="#upper"/></clipPath>
+  </defs>
+
+  <g id="azm">
+    <use href="#upper" fill="url(#blue)"/>
+    <g clip-path="url(#pane)" stroke="white" stroke-width="4" opacity=".24">
+      <path d="m59 232 101-162m-6 162L255 70m-6 162L350 70m-6 162L445 70M80 151h320"/>
+    </g>
+    <path d="M60 280 146 419Q160 442 189 442H442L356 303Q342 280 313 280Z" fill="url(#green)"/>
+    <g transform="translate(409 256)">
+      <circle r="43" fill="url(#sun)"/>
+      <path d="M0-61v-15M0 61v15M61 0h15M43-43l11-11M43 43l11 11" fill="none" stroke="#f5aa14" stroke-linecap="round" stroke-width="12"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#fff" stroke-width="41" stroke-linejoin="miter">
+    <path d="M555 297 643 90h16l88 207M588 224h124M815 91h170L826 276h175M1080 297V91h12l84 132 84-132h12v206"/>
+  </g>
+  <g fill="none" stroke="#ffe5a2" stroke-width="15" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M654 367c-23-15-65-13-65 7 0 26 68 10 68 39 0 21-46 24-71 6"/>
+    <rect x="733" y="359" width="76" height="72" rx="36"/>
+    <path d="M891 360v69h60M1016 429l35-70h5l35 70M1030 405h47M1169 429v-68h40c35 0 35 39 1 39h-41m36 0 30 29"/>
+  </g>
+</svg>

@@ -9,16 +9,16 @@ import {moneyInput} from './supplier-utils.mjs';
 import ReportActions from './report-actions';
 import {belowSystemMinimum,formatMaterialUnitPrice} from './system-pricing-utils.mjs';
 const number=value=>Number(value||0).toLocaleString('en-US',{maximumFractionDigits:2});
-export function InvoiceShell({title,header,children,saving=false,editing=null,className='',currency='IQD',kind='sale'}){
+export function InvoiceShell({title,header,checkoutIntro,children,saving=false,editing=null,className='',currency='IQD',kind='sale'}){
  const {paused,reload}=useInvoiceOperation(kind);
  const all=Children.toArray(children),checkout=all.filter(c=>[InvoiceSummary,InvoiceActions].includes(c.type)),body=all.filter(c=>!checkout.includes(c));
- return <section className={'invoiceWorkspace '+className} aria-label={title}>{header||<header className="deskHeader"><div><small>المبيعات والمشتريات / {editing?'مراجعة الفاتورة':'فاتورة جديدة'}</small><h1>{title}</h1></div><div className="deskHeaderMeta"><span>{editing?'تعديل فاتورة #'+editing.number:'فاتورة جديدة'}</span><time>{new Date(editing?.date||Date.now()).toLocaleDateString('en-GB',{timeZone:'Asia/Baghdad'})}</time><span>{currency==='USD'?'الدولار الأمريكي · USD':'الدينار العراقي · IQD'}</span></div></header>}{paused&&<div className="operationPausedNotice" role="alert"><div><b>{kind==='purchase'?'الشراء متوقف مؤقتًا':'البيع متوقف مؤقتًا'}</b><span>أوقفت الإدارة هذا القسم مؤقتًا.</span></div><button type="button" onClick={reload}>تحديث الحالة</button></div>}<fieldset className="deskForm" disabled={saving||paused}><div className="deskMain">{body}</div>{checkout.length>0&&<aside className="deskCheckout"><h2>ملخص الفاتورة</h2>{checkout}</aside>}</fieldset></section>;
+ return <section className={'invoiceWorkspace '+className} aria-label={title}>{header||<header className="deskHeader"><div><small>المبيعات والمشتريات / {editing?'مراجعة الفاتورة':'فاتورة جديدة'}</small><h1>{title}</h1></div><div className="deskHeaderMeta"><span>{editing?'تعديل فاتورة #'+editing.number:'فاتورة جديدة'}</span><time>{new Date(editing?.date||Date.now()).toLocaleDateString('en-GB',{timeZone:'Asia/Baghdad'})}</time><span>{currency==='USD'?'الدولار الأمريكي · USD':'الدينار العراقي · IQD'}</span></div></header>}{paused&&<div className="operationPausedNotice" role="alert"><div><b>{kind==='purchase'?'الشراء متوقف مؤقتًا':'البيع متوقف مؤقتًا'}</b><span>أوقفت الإدارة هذا القسم مؤقتًا.</span></div><button type="button" onClick={reload}>تحديث الحالة</button></div>}<fieldset className="deskForm" disabled={saving||paused}><div className="deskMain">{body}</div>{checkout.length>0&&<aside className="deskCheckout">{checkoutIntro??<h2>ملخص الفاتورة</h2>}{checkout}</aside>}</fieldset></section>;
 }
 export function InvoiceField({label,children,className=''}){return <div className={'deskField '+className}><div className="deskLabel">{label}</div>{children}</div>}
-export function InvoiceCatalog({products,items,query,onQuery,onAdd,availableOnly=false}){
+export function InvoiceCatalog({products,items,query,placeholder="ابحث عن اسم المادة أو الكود…",onQuery,onAdd,availableOnly=false}){
  const [open,setOpen]=useState(false),words=normalizeSearch(query).split(/\s+/).filter(Boolean),matches=!open?[]:products.filter(p=>{const text=normalizeSearch([p.name,p.code,p.brand,p.category].join(' '));return (!availableOnly||Number(p.qty)>0)&&words.every(w=>text.includes(w));});
  function add(p){onAdd(p);setOpen(false);onQuery('');}
- return <aside className="deskCatalog" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}><div className="deskCatalogSearch"><AppIcon name="search" size={18}/><input data-invoice-search aria-label="البحث عن مادة" onFocus={()=>setOpen(true)} onKeyDown={e=>{if(e.key==='Escape')setOpen(false);if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();const first=matches.find(p=>!items.some(i=>i.id===p.id));if(first)add(first);}}} value={query} onChange={e=>{onQuery(e.target.value);setOpen(true);}} placeholder="ابحث عن اسم المادة أو الكود…"/><button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><AppIcon name="add" size={17}/>إضافة مادة</button></div>{open&&<div className="deskCatalogList">{matches.map(p=>{const added=items.some(i=>i.id===p.id);return <button type="button" className="deskProduct" key={p.id} disabled={added} onMouseDown={e=>e.preventDefault()} onClick={()=>add(p)} aria-label={'إضافة '+p.name}><span className="deskProductMark"><AppIcon name="package" size={20}/></span><span><b>{p.name}</b><small>{[p.brand,p.category,p.code].filter(Boolean).join(' · ')} · المتوفر {number(p.qty)}</small></span><span className="deskAdd">{added?'مضاف':'+ إضافة'}</span></button>;})}{!matches.length&&<p className="deskEmptySmall">{availableOnly?'لا توجد مواد متوفرة مطابقة في المخزن المختار':products.length?'لا توجد مادة مطابقة للبحث':'لا توجد مواد مسجلة'}</p>}</div>}</aside>;
+ return <aside className="deskCatalog" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}}><div className="deskCatalogSearch"><AppIcon name="search" size={18}/><input data-invoice-search aria-label="البحث عن مادة" onFocus={()=>setOpen(true)} onKeyDown={e=>{if(e.key==='Escape')setOpen(false);if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();const first=matches.find(p=>!items.some(i=>i.id===p.id));if(first)add(first);}}} value={query} onChange={e=>{onQuery(e.target.value);setOpen(true);}} placeholder={placeholder}/><button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><AppIcon name="add" size={17}/>إضافة مادة</button></div>{open&&<div className="deskCatalogList">{matches.map(p=>{const added=items.some(i=>i.id===p.id);return <button type="button" className="deskProduct" key={p.id} disabled={added} onMouseDown={e=>e.preventDefault()} onClick={()=>add(p)} aria-label={'إضافة '+p.name}><span className="deskProductMark"><AppIcon name="package" size={20}/></span><span><b>{p.name}</b><small>{[p.brand,p.category,p.code].filter(Boolean).join(' · ')} · المتوفر {number(p.qty)}</small></span><span className="deskAdd">{added?'مضاف':'+ إضافة'}</span></button>;})}{!matches.length&&<p className="deskEmptySmall">{availableOnly?'لا توجد مواد متوفرة مطابقة في المخزن المختار':products.length?'لا توجد مادة مطابقة للبحث':'لا توجد مواد مسجلة'}</p>}</div>}</aside>;
 }
 const wholesaleReasons={required:'حد أدنى',override:'بيع حر للحساب',outside_scope:'غير ملزم لهذا الحساب',unmarked:'بيع حر للمادة',historical:'اتفاق سابق',disabled:'البيع حر'};
 
@@ -48,17 +48,18 @@ export function InvoiceItems({items,products,kind,onEdit,onRemove,landed,average
 export function InvoiceSummary({entries,total,label='الإجمالي',empty=false,currency='IQD',secondary=''}){const [expanded,setExpanded]=useState(false);return <div className="deskSummary"><button type="button" className="deskSummaryToggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'إخفاء التفاصيل':'تفاصيل المجموع'}<AppIcon name="chevron" size={13}/></button><div className="deskSummaryDetails" data-expanded={expanded}>{entries.map(([title,value])=><div key={title} data-summary-label={title}><span>{title}</span><b>{value}</b></div>)}</div><div className="deskGrand"><span>{label}</span><strong>{empty?'—':formatMoney(total,currency)} <small>{currency==='USD'?'$':'د.ع'}</small></strong>{secondary&&<small className="deskBaseTotal">{secondary}</small>}</div></div>;}
 // Generating document pages is expensive. Keep it out of the purchase
 // editor's keystroke path until the user requests the draft.
-function DraftExport({getHtml,enabled,disabledNotice,filename}){
+function DraftExport({title="معاينة وطباعة الفاتورة",getHtml,enabled,disabledNotice,filename}){
  const [open,setOpen]=useState(false);
  return <details className="purchaseDraftExport" onToggle={e=>setOpen(e.currentTarget.open)}>
-  <summary><AppIcon name="printer" size={17}/>معاينة وطباعة الفاتورة<AppIcon name="chevron" size={16}/></summary>
+  <summary><AppIcon name="printer" size={17}/>{title}<AppIcon name="chevron" size={16}/></summary>
   {open&&<ReportActions enabled={enabled} disabledNotice={disabledNotice} html={enabled?getHtml():''} filename={filename}/>}
  </details>;
 }
 
-export function InvoiceActions({saving,saveDisabled=false,onSave,saveLabel='حفظ الوصل',onPreview,onPdf,onShare,onClear,onCancel,documentHtml='',documentName='فاتورة',documentEnabled=true,documentNotice='',children}){
+export function InvoiceActions({saving,draftTitle,saveHint,saveDisabled=false,onSave,saveLabel='حفظ الوصل',onPreview,onPdf,onShare,onClear,onCancel,documentHtml='',documentName='فاتورة',documentEnabled=true,documentNotice='',children}){
  const enabled=!saving&&documentEnabled;
  return <>
+  {saveHint}
   <div className="deskActions">
    <button type="button" className="deskSave" onClick={onSave} disabled={saving||saveDisabled}><AppIcon name="check" size={16}/>{saving?'جاري الحفظ…':saveLabel}</button>
    {onCancel&&<button type="button" className="deskCancel" onClick={onCancel}>إلغاء التعديل</button>}
@@ -70,7 +71,7 @@ export function InvoiceActions({saving,saveDisabled=false,onSave,saveLabel='حف
    {onClear&&<button type="button" className="deskClear" onClick={onClear}>تفريغ الفاتورة</button>}
   </div>
   {typeof documentHtml==='function'?
-   <DraftExport key={documentName} enabled={enabled} disabledNotice={documentNotice||undefined} getHtml={documentHtml} filename={documentName}/>:
+   <DraftExport title={draftTitle} key={documentName} enabled={enabled} disabledNotice={documentNotice||undefined} getHtml={documentHtml} filename={documentName}/>:
    documentHtml&&<ReportActions enabled={enabled} disabledNotice={documentNotice||undefined} html={documentHtml} filename={documentName}/>}
   {children&&<details className="deskMore"><summary>خيارات نسخة المخزن</summary><div className="deskCopyActions">{children}</div></details>}
  </>;

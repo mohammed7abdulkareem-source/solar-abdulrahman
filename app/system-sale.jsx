@@ -10,10 +10,13 @@ import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {currentSaleItems,hasHiddenSaleCost,usesPersonalSalePrices,newSaleItemWithApprovedPrice} from './inventory-valuation.mjs';
 import {useWarehouseInventory,WarehouseField} from './warehouse-data';
 import WarrantyEditor from './warranty-editor';
-import {blankWarranty,warrantyPolicy,warrantyError,warrantyUrl} from './warranty-utils.mjs';
-import {useMemo,useState} from 'react';
-import {invoiceError} from './review-utils.mjs';
-import {bookingSelectionKey} from './installation-utils.mjs';
+import {blankWarranty,warrantyPolicy,warrantyUrl} from './warranty-utils.mjs';
+import {useEffect,useMemo,useState} from 'react';
+import {systemSaleChecks} from './system-sale-readiness.mjs';
+import {materialItemTotal} from './material-quantity.mjs';
+import AppIcon from './app-icons';
+import './system-sale-form.css';
+import './system-materials.css';
 import PartySearch from './party-search';
 import {InvoiceShell,InvoiceField,InvoiceCatalog,InvoiceItems,InvoiceSummary,InvoiceActions} from './invoice-workspace';
 import {a4} from './document-template.mjs';
@@ -22,6 +25,29 @@ import {salesDocument} from './sales-document.mjs';
 import dynamic from 'next/dynamic';
 import {fmt,rawMoney,moneyValue,openA4,saveA4,shareA4} from './invoice-helpers';
 const InstallationCalendar=dynamic(()=>import('./installation-calendar'),{loading:()=> <div role="status">جاري تحميل المواعيد…</div>});
+
+const steps=['العميل','التنصيب','المواد','السعر','المراجعة'];
+
+function jumpToStep(number){
+ const section=document.getElementById('system-step-'+number);
+ section?.focus({preventScroll:true});
+ section?.scrollIntoView({block:'start'});
+}
+
+function StepHeading({number,title,complete}){
+ return <div className="systemFormHeading">
+  <span>{number}</span>
+  <h2 id={'system-title-'+number}>{title}</h2>
+  {complete&&<small><AppIcon name="check" size={15}/>مكتمل</small>}
+ </div>;
+}
+
+function SaleStep({number,title,complete,className,children}){
+ return <section id={'system-step-'+number} tabIndex={-1} aria-labelledby={'system-title-'+number} className={'systemFormStep '+className}>
+  <StepHeading number={number} title={title} complete={complete}/>
+  {children}
+ </section>;
+}
 
 export function SystemSale({contact,products:catalogProducts,customers,installers:staff=[],onFollow,onSave,initialParty=''}){
  const installers=selectableInstallers(contact,staff);
@@ -45,18 +71,116 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
   const d=salesDocument({creatorName:userDisplayName(contact),creatorPhone:contact?.phone,warehouseId:Number(inventory.warehouseId),warehouseName:inventory.warehouseName,warranty:warrantyPolicy(warranty,items),draft:true,kind:'system',receipt_no:'مسودة',party_name:party,created_at:new Date().toISOString(),installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customers.find(c=>c.name===party)?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,total:Number(salePrice||0),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))},customerCopy);
   return a4(d.title,d.body,d.total,d.subtitle);
  };
- const share=async(customerCopy)=>shareA4(customerCopy?'وصل-منظومة-للعميل':'وصل-منظومة-مخزني',(customerCopy?'وصل العميل':'وصل مخزني')+' - '+(party||'')+'\n'+items.map(i=>i.name+' × '+i.qty).join('\n')+(customerCopy?'\nالسعر: '+fmt(salePrice)+' د.ع':materialsTotal===null?'':'\nمجموع أسعار المواد: '+formatWholeDinar(materialsTotal)+' د.ع'),doc(customerCopy));
- const saveSystem=async()=>{if(saving)return;if(!materialPrices.ready)return alert(materialPrices.error||'انتظر تحميل أسعار المواد.');if(!pricingReady)return alert('انتظر تأكيد سياسة تسعير المنظومات أو حدّث الحالة');if(pricingStatus.systemFreePricing===false&&materialsTotal!==null&&(!minimumQuote||belowMinimum))return alert(minimumQuote?'أقل سعر بيع مسموح: '+fmt(minimumQuote.minimum)+' د.ع؛ الربح الكلي لا يقل عن '+minimumQuote.percent+'٪':'تحقّق من أسعار المواد وكمياتها لحساب الحد الأدنى');if(!inventory.ready||!inventory.warehouseId)return alert(inventory.error||'اختر المخزن وانتظر تحميل الرصيد');if(!party)return alert('اختر العميل');if(!installer)return alert('اختر مهندس تنصيب من القائمة المسموحة لحسابك.');if(!address.trim())return alert('اكتب عنوان التنصيب');if(scheduleEnabled&&(!installDate||!installTime))return alert('حدد يوم وساعة الموعد أو ألغِ خيار تحديد الموعد');if(scheduleEnabled&&(booking?.key!==bookingSelectionKey(installDate,installerId,installTime,null)||!booking.valid))return alert(booking?.conflict?'الموعد محجوز؛ اختر وقتًا آخر من جدول المهندس.':'انتظر تحميل جدول الحجوزات أو أعد تحديثه قبل الحفظ.');const validation=invoiceError(items.map(i=>({...i,price:0})),products,'system');if(validation)return alert(validation);const guaranteeError=warrantyError(warranty,items);if(guaranteeError)return alert(guaranteeError);if(!Number.isFinite(Number(salePrice))||Number(salePrice)<=0||!Number.isFinite(Number(expenses||0))||Number(expenses||0)<0)return alert('أدخل سعر المنظومة والمصاريف بصورة صحيحة');setSaving(true);try{const ok=await onSave({systemMaterialPriceTokens:materialPrices.tokens,valuationRevision:inventory.valuationRevision,warehouseId:Number(inventory.warehouseId),warehouseName:inventory.warehouseName,warranty:warrantyPolicy(warranty,items),items:items.map(i=>({...i,qty:+i.qty||0})),total:+salePrice,expenses:+expenses||0,cost,profit,currency:'IQD',party,notes,cash:true,installerId,installDate:scheduleEnabled?installDate:'',installTime:scheduleEnabled?installTime:'',customerAddress:address,customerPhone:customers.find(c=>c.name===party)?.phone||'',installationStatus:'pending'});if(!ok)return;inventory.refresh();if(ok.receiptNo){const d=salesDocument({kind:'system',...ok,installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customers.find(c=>c.name===party)?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,warranty:ok.warranty||warrantyPolicy(warranty,items),party_name:party,created_at:ok.date||new Date().toISOString(),total:Number(salePrice),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))});setSaved({id:ok.id,number:ok.receiptNo,token:ok.warrantyToken,html:a4(d.title,d.body,d.total,d.subtitle)});}setWarranty(blankWarranty());setItems([]);setParty('');setInstallerId(null);setScheduleEnabled(false);setInstallDate('');setInstallTime('');setAddress('');setSalePrice('');setNotes('');alert('تم حفظ المنظومة وإسناد مهمة التنصيب للمهندس')}finally{setSaving(false)}};
- return <><InvoiceShell kind="system" title="فاتورة بيع منظومة" saving={saving} className="systemWorkspace"><WarehouseField inventory={inventory} disabled={saving} label="مخزن تجهيز المنظومة"/>
-  <section className="systemCustomerSection"><div className="systemStepTitle"><span>1</span><h2>العميل والفاتورة</h2></div><div className="deskMeta"><InvoiceField label="العميل · مطلوب"><PartySearch rows={customers} value={party} onChange={setParty}/></InvoiceField><InvoiceField label="نوع الفاتورة"><div className="deskReadonly">بيع منظومة مع تنصيب</div></InvoiceField><InvoiceField label="العملة"><div className="deskReadonly">الدينار العراقي (IQD)</div></InvoiceField></div></section>
-  <section className="deskInstall"><div className="systemStepTitle"><span>2</span><h2>بيانات التنصيب</h2><small>المهندس والعنوان</small></div><div className="deskInstallGrid"><InvoiceField label="مهندس التنصيب · مطلوب"><select aria-label="مهندس التنصيب" required disabled={!installers.length} value={installerId} onChange={e=>setInstallerId(e.target.value)}><option value="">اختر مهندس التنصيب</option>{installers.map(u=><option key={u.id} value={u.id}>{userDisplayName(u)}</option>)}</select>{!installers.length?<small role="status">{contact.is_admin?'أضف مهندس تنصيب فعّالاً من المستخدمين والصلاحيات.':'لا يوجد مهندس تنصيب متاح لحسابك. راجع مدير البرنامج لتعيين مهندس.'}</small>:onlyAssigned&&<small>المهندس المخصّص لحسابك</small>}</InvoiceField><InvoiceField label="عنوان التنصيب · مطلوب"><input aria-label="عنوان التنصيب" value={address} onChange={e=>setAddress(e.target.value)} placeholder="المنطقة، الشارع، أقرب نقطة دالة…"/></InvoiceField></div>
-  <label className="deskSchedule"><input aria-label="تحديد موعد التنصيب" disabled={!installers.length} type="checkbox" checked={scheduleEnabled} onChange={e=>{setScheduleEnabled(e.target.checked);if(!e.target.checked){setInstallDate('');setInstallTime('')}}}/>تحديد موعد التنصيب <small>اختياري · بدون موعد تظهر المهمة يوميًا</small></label>
-  {!scheduleEnabled&&<p className="installationNoAppointment" role="status">بدون موعد · تظهر في أعمال كل يوم إلى أن يُنجز التنصيب، وتُنفذ حسب الوقت المتاح.</p>}{scheduleEnabled&&<div className="deskDates"><InvoiceField label="يوم التنصيب"><input aria-label="يوم التنصيب" required type="date" value={installDate} onChange={e=>setInstallDate(e.target.value)}/></InvoiceField><InvoiceField label="ساعة التنصيب"><input aria-label="ساعة التنصيب" required type="time" value={installTime} onChange={e=>setInstallTime(e.target.value)}/></InvoiceField></div>}{scheduleEnabled&&<InstallationCalendar date={installDate} selectedInstallerId={installerId} selectedTime={installTime} onAvailability={setBooking} onEngineerChange={setInstallerId} onPick={v=>{setInstallerId(v.installerId);setInstallDate(v.date);setInstallTime(v.time);}}/>}</section>
-  <div className="deskBody"><InvoiceCatalog availableOnly products={products} items={items} query={q} onQuery={setQ} onAdd={add}/><InvoiceItems products={products} items={items} kind="system" materialPricesReady={materialPrices.ready} materialPriceError={materialPrices.error} onEdit={(id,k,value)=>setItems(items.map(i=>i.id===id?{...i,[k]:value}:i))} onRemove={id=>setItems(items.filter(i=>i.id!==id))}/></div>
-  <section className="systemPricingSection"><div className="systemStepTitle"><span>3</span><h2>سعر المنظومة</h2><small>جميع المبالغ بالدينار</small></div><SystemPricingNotice status={pricingStatus} error={materialPrices.error||pricingStatusError} reload={()=>{materialPrices.refresh();void reloadPricing();}} quote={minimumQuote} hiddenCost={materialPrices.ready&&materialsTotal===null} price={salePrice} onUseMinimum={minimumQuote?()=>setSalePrice(String(minimumQuote.minimum)):undefined}/><div className="deskFooterFields deskSystemFields"><InvoiceField label="سعر المنظومة · د.ع"><input aria-label="سعر المنظومة" inputMode="decimal" placeholder="أدخل سعر المنظومة" value={moneyValue(salePrice)} onChange={e=>setSalePrice(rawMoney(e.target.value))}/></InvoiceField><InvoiceField label="ملاحظات الفاتورة"><textarea aria-label="ملاحظات الفاتورة" placeholder="اكتب ملاحظات الفاتورة هنا…" value={notes} onChange={e=>setNotes(e.target.value)}/></InvoiceField></div></section>
-  <p className="systemExpenseNotice">يجهّز المخزن المواد أولاً، ثم يرسل المهندس تقرير التنصيب والمصاريف المقترحة. تُخصم المصاريف عند اعتماد المبلغ وإغلاق الملف.</p>
-  <WarrantyEditor value={warranty} items={items} onChange={setWarranty}/>
-  <InvoiceSummary entries={[["عدد الأصناف",items.length],["مجموع الكميات",fmt(items.reduce((sum,i)=>sum+(+i.qty||0),0))],["مجموع أسعار المواد بالمفرد",materialsTotal===null?"—":formatWholeDinar(materialsTotal)+' د.ع'],["الربح قبل مصاريف التنصيب",hiddenCost||cost===null?"يُحسب عند الحفظ":salePrice?fmt(profit)+' د.ع':'—']]} label="سعر المنظومة" total={salePrice} empty={!salePrice}/>
-  <InvoiceActions saveDisabled={!installers.length||!inventory.ready||!pricingReady||!materialPrices.ready||belowMinimum} documentHtml={doc(true)} documentName={'فاتورة-منظومة-'+(party||'عميل')} saving={saving} onSave={saveSystem} saveLabel="حفظ المنظومة وإسناد التنصيب" onPreview={()=>openA4(doc(true))} onPdf={()=>saveA4(doc(true),'فاتورة-منظومة-'+(party||'عميل'))} onShare={()=>share(true)}><button onClick={()=>openA4(doc(false))}>معاينة النسخة المخزنية</button><button onClick={()=>saveA4(doc(false),'وصل-منظومة-مخزني')}>حفظ نسخة المخزن</button><button onClick={()=>share(false)}>مشاركة للمخزن</button></InvoiceActions>
- </InvoiceShell>{saved&&<section className="warrantySaved"><h2>تم حفظ منظومة #{saved.number}</h2>{saved.token&&<a href={warrantyUrl(saved.token)} target="_blank" rel="noopener noreferrer">فتح شهادة الضمان</a>}<ReportActions enabled html={saved.html} filename={'فاتورة-منظومة-'+saved.number}/>{saved.id&&onFollow&&<button type="button" onClick={()=>onFollow(String(saved.id))}>متابعة التجهيز والتنصيب</button>}<button onClick={()=>setSaved(null)}>إغلاق</button></section>}</>;
+ const shareWarehouse=async()=>shareA4('وصل-منظومة-مخزني','وصل مخزني'+' - '+(party||'')+'\n'+items.map(i=>i.name+' × '+i.qty).join('\n')+(materialsTotal===null?'':'\nمجموع أسعار المواد: '+formatWholeDinar(materialsTotal)+' د.ع'),doc(false));
+ const checks=systemSaleChecks({
+  party,inventory,installer,installers,address,scheduleEnabled,installDate,installTime,installerId,booking,
+  items,products,materialPrices,pricingReady,pricingStatus,pricingStatusError,materialsTotal,minimumQuote,
+  belowMinimum,salePrice,expenses,warranty
+ });
+ const firstIssue=checks.findIndex(Boolean);
+ const ready=firstIssue===-1;
+ const linesReady=inventory.ready&&!checks[2];
+ useEffect(()=>{if(saved)jumpToStep('saved');},[saved]);
+ const saveSystem=async()=>{
+  if(saving)return;
+  if(!ready)return jumpToStep(firstIssue+1);
+  setSaving(true);
+  try{
+   const ok=await onSave({
+    systemMaterialPriceTokens:materialPrices.tokens,valuationRevision:inventory.valuationRevision,
+    warehouseId:Number(inventory.warehouseId),warehouseName:inventory.warehouseName,
+    warranty:warrantyPolicy(warranty,items),items:items.map(i=>({...i,qty:+i.qty||0})),
+    total:+salePrice,expenses:+expenses||0,cost,profit,currency:'IQD',party,notes,cash:true,
+    installerId,installDate:scheduleEnabled?installDate:'',installTime:scheduleEnabled?installTime:'',
+    customerAddress:address,customerPhone:customers.find(c=>c.name===party)?.phone||'',installationStatus:'pending'
+   });
+   if(!ok)return;
+   inventory.refresh();
+   if(ok.receiptNo){
+    const d=salesDocument({kind:'system',...ok,installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customers.find(c=>c.name===party)?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,warranty:ok.warranty||warrantyPolicy(warranty,items),party_name:party,created_at:ok.date||new Date().toISOString(),total:Number(salePrice),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))});
+    setSaved({id:ok.id,number:ok.receiptNo,token:ok.warrantyToken,html:a4(d.title,d.body,d.total,d.subtitle)});
+   }else setSaved(null);
+   setWarranty(blankWarranty());setItems([]);setParty('');setInstallerId(null);
+   setScheduleEnabled(false);setBooking(null);setQ('');setInstallDate('');setInstallTime('');
+   setAddress('');setSalePrice('');setNotes('');
+   if(!ok.receiptNo)alert('تم حفظ المنظومة وإسناد مهمة التنصيب للمهندس')
+  }finally{setSaving(false)}
+ };
+ const saveHint=!ready&&<div role="status">
+  <button type="button" className="systemReviewIssue" onClick={()=>jumpToStep(firstIssue+1)}>
+   <b>أكمل الخطوة {firstIssue+1} · {steps[firstIssue]}</b>
+   <span>{checks[firstIssue]}</span>
+  </button>
+ </div>;
+ const review=<div className="systemReview" id="system-step-5" tabIndex={-1} aria-labelledby="system-title-5">
+  <StepHeading number={5} title="مراجعة الفاتورة" complete={ready}/>
+  <dl>
+   {[
+    ['العميل',party,1],['مخزن التجهيز',inventory.warehouseName,1],
+    ['مهندس التنصيب',installer&&userDisplayName(installer),2],['العنوان',address.trim(),2],
+    ['الموعد',scheduleEnabled?[installDate,installTime].filter(Boolean).join(' '):'دون موعد محدد',2],
+    ['الضمان',warranty.enabled?'مضاف':'دون ضمان',4]
+   ].map(([label,value,step])=><div key={label}><dt>{label}</dt><dd><button type="button" aria-label={'مراجعة '+label+'، '+(value||'غير محدد')} onClick={()=>jumpToStep(step)}><bdi>{value||'غير محدد'}</bdi><AppIcon name="chevron" size={13}/></button></dd></div>)}
+  </dl>
+  <button className="systemReviewEdit" type="button" onClick={()=>jumpToStep(3)}>مراجعة المواد والكميات<AppIcon name="chevron" size={15}/></button>
+ </div>;
+ return <>
+  {saved&&<section id="system-step-saved" tabIndex={-1} className="warrantySaved systemSaleSaved">
+   <h2>تم حفظ فاتورة المنظومة <bdi>#{saved.number}</bdi></h2>
+   <p>أُسندت مهمة التنصيب إلى المهندس.</p>
+   {saved.token&&<a href={warrantyUrl(saved.token)} target="_blank" rel="noopener noreferrer">فتح شهادة الضمان</a>}
+   <ReportActions enabled html={saved.html} filename={'فاتورة-منظومة-'+saved.number}/>
+   <div className="systemSavedActions">{saved.id&&onFollow&&<button type="button" onClick={()=>onFollow(String(saved.id))}>متابعة التجهيز والتنصيب</button>}
+    <button type="button" onClick={()=>setSaved(null)}>إغلاق</button>
+   </div>
+  </section>}
+  <InvoiceShell kind="system" title="فاتورة بيع منظومة" saving={saving} className="systemWorkspace azmSystemSale" checkoutIntro={review}>
+   <nav className="systemProgress" aria-label="خطوات فاتورة المنظومة">
+    {steps.map((text,index)=>{
+     const complete=index<4?!checks[index]:ready;
+     return <button type="button" key={text} data-complete={complete} aria-current={(ready?4:firstIssue)===index?'step':undefined}
+      aria-label={text+(complete?'، مكتمل':'')} onClick={()=>jumpToStep(index+1)}>
+      <span>{complete?<AppIcon name="check" size={16}/>:index+1}</span>{text}
+     </button>;
+    })}
+   </nav>
+   <SaleStep number={1} title="العميل ومخزن التجهيز" className="systemCustomerSection" complete={!checks[0]}>
+    <div className="deskMeta">
+     <InvoiceField label="العميل"><PartySearch rows={customers} value={party} onChange={setParty}/></InvoiceField>
+     <WarehouseField inventory={inventory} disabled={saving} label="مخزن تجهيز المنظومة"/>
+    </div>
+   </SaleStep>
+   <SaleStep number={2} title="بيانات التنصيب" className="deskInstall" complete={!checks[1]}>
+    <div className="deskInstallGrid"><InvoiceField label="مهندس التنصيب"><select aria-label="مهندس التنصيب" required disabled={!installers.length} value={installerId} onChange={e=>setInstallerId(e.target.value)}><option value="">اختر مهندس التنصيب</option>{installers.map(u=><option key={u.id} value={u.id}>{userDisplayName(u)}</option>)}</select>{!installers.length?<small role="status">{contact.is_admin?'أضف مهندس تنصيب فعّالاً من المستخدمين والصلاحيات.':'لا يوجد مهندس تنصيب متاح لحسابك. راجع مدير البرنامج لتعيين مهندس.'}</small>:onlyAssigned&&<small>المهندس المخصّص لحسابك</small>}</InvoiceField><InvoiceField label="عنوان التنصيب"><input aria-label="عنوان التنصيب" value={address} onChange={e=>setAddress(e.target.value)} required placeholder="المنطقة، الشارع، أقرب نقطة دالة"/></InvoiceField></div>
+    <label className="deskSchedule">
+     <input aria-label="تحديد موعد التنصيب" disabled={!installers.length} type="checkbox" checked={scheduleEnabled} onChange={e=>{setScheduleEnabled(e.target.checked);setBooking(null);if(!e.target.checked){setInstallDate('');setInstallTime('')}}}/>
+     <span><b>تحديد موعد التنصيب</b> · اختياري
+      {!scheduleEnabled&&<small>دون موعد، تظهر المهمة يوميًا للمهندس حتى إنجازها.</small>}
+     </span>
+    </label>
+    {scheduleEnabled&&<div className="deskDates"><InvoiceField label="يوم التنصيب"><input aria-label="يوم التنصيب" required type="date" value={installDate} onChange={e=>setInstallDate(e.target.value)}/></InvoiceField><InvoiceField label="ساعة التنصيب"><input aria-label="ساعة التنصيب" required type="time" value={installTime} onChange={e=>setInstallTime(e.target.value)}/></InvoiceField></div>}{scheduleEnabled&&<InstallationCalendar date={installDate} selectedInstallerId={installerId} selectedTime={installTime} onAvailability={setBooking} onEngineerChange={setInstallerId} onPick={v=>{setInstallerId(v.installerId);setInstallDate(v.date);setInstallTime(v.time);}}/>}
+   </SaleStep>
+   <SaleStep number={3} title="المواد والكميات" className="systemMaterials" complete={!checks[2]}>
+    <div className="deskBody"><InvoiceCatalog placeholder="المادة أو الكود" availableOnly products={products} items={items} query={q} onQuery={setQ} onAdd={add}/><InvoiceItems products={products} items={items} kind="system" materialPricesReady={materialPrices.ready} materialPriceError={materialPrices.error} onEdit={(id,k,value)=>setItems(items.map(i=>i.id===id?{...i,[k]:value}:i))} onRemove={id=>setItems(items.filter(i=>i.id!==id))}/></div>
+    {items.length>0&&checks[2]&&<p className="systemLineWarning" role="status">{checks[2]}</p>}
+   </SaleStep>
+   <SaleStep number={4} title="السعر والضمان" className="systemPricingSection" complete={!checks[3]}>
+    <SystemPricingNotice newSale status={pricingStatus} error={materialPrices.error||pricingStatusError} reload={()=>{materialPrices.refresh();void reloadPricing();}} quote={linesReady?minimumQuote:null} hiddenCost={materialPrices.ready&&materialsTotal===null} price={salePrice} onUseMinimum={linesReady&&minimumQuote?()=>setSalePrice(String(minimumQuote.minimum)):undefined}/>
+   <div className="deskFooterFields deskSystemFields"><InvoiceField label="سعر المنظومة · د.ع"><input aria-label="سعر المنظومة" required dir="ltr" inputMode="decimal" placeholder="أدخل سعر المنظومة" value={moneyValue(salePrice)} onChange={e=>setSalePrice(rawMoney(e.target.value))}/></InvoiceField><InvoiceField label="ملاحظات الفاتورة · اختياري"><textarea aria-label="ملاحظات الفاتورة" placeholder="تعليمات التجهيز أو تفاصيل إضافية" value={notes} onChange={e=>setNotes(e.target.value)}/></InvoiceField></div>
+    <WarrantyEditor value={warranty} items={items} onChange={setWarranty}/>
+    <p className="systemExpenseNotice"><b>مصاريف التنصيب</b> يرفعها المهندس بعد التجهيز. تُخصم من الربح عند اعتمادها وإغلاق الملف.</p>
+    <button type="button" className="systemReviewJump" onClick={()=>jumpToStep(5)}>مراجعة الفاتورة<AppIcon name="chevron" size={16}/></button>
+   </SaleStep>
+   <InvoiceSummary entries={[
+    ['عدد الأصناف',items.length],
+    ['مجموع الكميات',items.length?materialItemTotal(items):'—'],
+    ['مجموع أسعار المواد بالمفرد',!linesReady||materialsTotal===null?'—':formatWholeDinar(materialsTotal)+' د.ع'],
+    ['الربح قبل مصاريف التنصيب',!linesReady||!Number(salePrice)?'—':hiddenCost||cost===null?'يُحسب عند الحفظ':fmt(profit)+' د.ع']
+   ]} label="سعر المنظومة" total={salePrice} empty={!salePrice}/>
+   <InvoiceActions saveHint={saveHint} saveDisabled={!ready} documentHtml={()=>doc(true)} draftTitle="معاينة وطباعة نسخة العميل"
+    documentName={'فاتورة-منظومة-'+(party||'عميل')} saving={saving} onSave={saveSystem} saveLabel="حفظ المنظومة وإسناد التنصيب">
+    <button onClick={()=>openA4(doc(false))}>معاينة النسخة المخزنية</button><button onClick={()=>saveA4(doc(false),'وصل-منظومة-مخزني')}>حفظ نسخة المخزن</button><button onClick={()=>shareWarehouse()}>مشاركة للمخزن</button>
+   </InvoiceActions>
+  </InvoiceShell>
+ </>;
 }
