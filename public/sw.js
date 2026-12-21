@@ -1,4 +1,4 @@
-const CACHE='abdulrahman-solar-v4-2-2';
+const CACHE='abdulrahman-solar-v4-2-3';
 const CORE=['/manifest.webmanifest','/icon-32.png?v=azm1','/icon-192.png?v=azm1','/icon-512.png?v=azm1','/icon-maskable.png?v=azm1','/apple-touch-icon.png?v=azm1','/azm-badge.png','/azm-solar.svg','/fonts/noto-naskh-arabic-regular.woff2','/fonts/noto-naskh-arabic-bold.woff2'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(src=>new Request(src,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('abdulrahman-solar-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});

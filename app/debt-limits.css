@@ -1,0 +1,73 @@
+.debtMoney{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0;display:inline}
+.debtMoney small{font-size:.78em;font-weight:600;color:inherit}
+.userAdminWorkspace .uaRowActions {flex-wrap:wrap}
+.userAdminWorkspace .uaRowActions .uaDebtLink {background:#edfaf6;color:#086858;border-color:#bcdfd5}
+.userAdminWorkspace .debtAdmin {display:grid;gap:14px;margin:0 auto;width:min(100%,680px);min-width:0}
+.userAdminWorkspace .debtAdminTitle {display:flex;align-items:center;gap:12px}
+.userAdminWorkspace .debtAdminTitle h1 {flex:1;color:#10374a;font-size:1.4rem;font-weight:800;line-height:1.55}
+.userAdminWorkspace .debtAdminTitle button {min-width:44px;min-height:44px;padding:8px 12px}
+.userAdminWorkspace .debtUserChoice,.userAdminWorkspace .debtAdminForm>label {display:grid;gap:7px;font-size:15px;font-weight:700;color:#173d50;line-height:1.65}
+.userAdminWorkspace .debtUserChoice select,.userAdminWorkspace .debtAdminForm input.moneyInput {width:100%;min-height:51px;background:white;color:#10384b;border:1px solid #bbced8;border-radius:12px;padding:8px 13px;font-weight:700;font-size:17px}
+.userAdminWorkspace .debtAdminForm input.moneyInput {font-size:20px;font-variant-numeric:tabular-nums}
+.userAdminWorkspace .debtOverview {background:linear-gradient(116deg,#133449,#08595e);display:grid;gap:11px;color:white;border-radius:20px;padding:18px;box-shadow:0 6px 20px #0a3b5011}
+.debtOverview>header,.debtCapacity>div:not(.debtMeter) {display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;justify-content:space-between}
+.debtOverview>header {color:#e7f3f6;font-size:15px;font-weight:600}
+.debtOverview>header span+span {color:#d3ebe8;font-size:13px}
+.debtOverview>strong {font-size:clamp(22px,6.5vw,30px);font-weight:800;color:white;line-height:1.3}
+.debtOverview .debtMoney small {color:inherit;font-size:.75em}
+.debtSplit {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:9px;padding-block:12px;border-top:1px solid #ffffff30;font-size:14px;color:#cbe6e7}
+.debtSplit b {display:block;color:white;font-size:clamp(16px,4.4vw,19px);margin-top:4px;line-height:1.5}
+.debtCapacity {display:grid;gap:10px;background:#f5fcfc;color:#203f4a;padding:13px;border-radius:13px;font-size:14px}
+.debtCapacity b {font-size:16px}
+.debtCapacity[data-state=ready] div:last-child{color:#067060}
+.debtCapacity:is([data-state=excess],[data-state=full]) div:last-child {color:#9d311e}
+.debtMeter {height:7px;border-radius:8px;overflow:hidden;background:#d9e7ed}
+.debtMeter i {display:block;height:100%;background:#098976;border-radius:inherit}
+.debtCapacity:not([data-state=ready]) .debtMeter i {background:#d86c35}
+.userAdminWorkspace form.debtAdminForm {min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:13px;padding:18px;border:1px solid #d6e4eb;background:white;border-radius:18px}
+.userAdminWorkspace .debtAdminForm h2 {font-size:19px;line-height:1.55;color:#143749;margin:0}
+.userAdminWorkspace .debtAdminForm p,.userAdminWorkspace .debtAdminForm>small {margin:0;font-size:14px;color:#486370;line-height:1.8}
+.userAdminWorkspace .debtAdminForm>label.debtEnable,.debtAdminForm .debtPolicy,.debtAdminForm .debtSuccess {display:flex;align-items:center;gap:8px}
+.userAdminWorkspace .debtAdminForm>label.debtEnable {min-height:49px;padding:9px 12px;background:#f0f7f9;border:1px solid #dce9ec;border-radius:12px;cursor:pointer}
+.debtEnable input[type=checkbox] {width:21px;height:21px;accent-color:#007367;flex:none;margin:0}
+.userAdminWorkspace .debtAdminForm>button {font-size:16px;min-height:50px;width:100%;font-weight:750}
+.userAdminWorkspace .debtAdminForm>button.debtDisable:enabled {background:#9d331d;border-color:#9d331d;color:white}
+.debtAdminForm svg,.debtNotice svg {flex:none}
+.debtChange,.userAdminWorkspace .debtAdminForm p.debtWarning,.userAdminWorkspace .debtAdminForm p.debtSuccess {border-radius:12px;padding:10px 12px;font-size:14px;font-weight:650;line-height:1.8}
+.debtChange {display:grid;gap:6px;background:#edf6fc;color:#174c6b}
+.userAdminWorkspace .debtAdminForm p.debtWarning {background:#fff2ec;color:#952814}
+.userAdminWorkspace .debtAdminForm p.debtSuccess {background:#e8f8f2;color:#086152}
+
+body.premiumSolar .appContent .debtNotice {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:7px;font-size:14px;line-height:1.65;text-align:start;
+ padding:12px 14px;border-radius:14px;background:#f0f8fa;border:1px solid #cbe2ea;color:#2b5163;
+ width:100%;min-width:0;margin:0;box-sizing:border-box;
+}
+.debtNotice>header,.debtNotice>div {display:flex;gap:4px 10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.debtNotice>header>span {flex:1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0;color:#183e50;font-weight:750;font-size:15px;overflow-wrap:anywhere}
+body.premiumSolar .appContent .debtNotice>header>button {display:grid;place-items:center;border:1px solid #c7dce3;min-height:36px;width:36px;margin:0;padding:0;border-radius:10px;color:#205368;background:white;box-shadow:none}
+.debtNotice>div>b,.debtNotice>div>strong {font-size:16px;color:inherit;overflow-wrap:anywhere}
+.debtNotice .debtNoticeResult {color:#056354;font-weight:700;border-top:1px solid #cde1e6;padding-top:8px}
+body.premiumSolar .appContent .debtNotice>p {margin:0;font-size:14px;line-height:1.65;color:inherit;overflow-wrap:anywhere}
+body.premiumSolar .appContent .debtNotice[data-danger=true] {background:#fff6ee;border-color:#f0c5ab}
+.debtNotice[data-danger=true] :is(.debtNoticeResult,p[role=alert]) {color:#9a3016!important}
+@media(max-width:480px){
+ .userAdminWorkspace .uaUserList .uaRowActions:has(.uaDebtLink) {flex-basis:100%;gap:7px}
+ .userAdminWorkspace .uaUserList .uaRowActions:has(.uaDebtLink) button {flex:1 1 auto;padding:7px;font-size:14px;min-height:42px}
+ .userAdminWorkspace .debtAdminTitle {gap:7px}
+ .userAdminWorkspace .debtAdminTitle h1 {font-size:20px}
+ .userAdminWorkspace .debtAdminTitle button {padding:8px}
+ .userAdminWorkspace .debtOverview,.userAdminWorkspace form.debtAdminForm {padding:14px}
+}
+body.premiumSolar .appContent .userAdminWorkspace .debtAdmin label {font-size:15px!important;font-weight:650!important;color:#1c4050!important}
+body.premiumSolar .appContent .userAdminWorkspace .debtAdminForm input.moneyInput {font-size:20px!important;font-weight:750!important;min-height:52px}
+body.premiumSolar .appContent .userAdminWorkspace .debtUserChoice select {font-size:16px!important;color:#14384b!important;font-weight:700!important}
+.userAdminWorkspace ul.uaUserList>li .phoneContacts {flex:0 1 auto;min-width:min(100%,182px)}
+.userAdminWorkspace .uaUserList .phoneActions {display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
+.userAdminWorkspace .uaUserList .phoneActionNumber {font-size:15px;color:#274855}
+@media(max-width:720px){
+ .userAdminWorkspace ul.uaUserList>li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+ .userAdminWorkspace ul.uaUserList>li :is(.phoneContacts,.uaRowActions) {grid-column:1/-1;justify-self:stretch;margin:0}
+ .userAdminWorkspace ul.uaUserList>li .uaRowActions button {flex:1 1 auto;justify-content:center}
+ .userAdminWorkspace .uaUserIdentity>div {min-width:0}
+}

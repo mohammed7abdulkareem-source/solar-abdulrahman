@@ -12,6 +12,7 @@ import {
  permissionGroups,resetAccountPermissions,roleLabels,selectedPermissionLabels,warehouseDirections,
  canChooseInstallers,effectiveCustomGrants,stockViewDraft,stockViewLabel
 } from './user-admin-permissions.mjs';
+import UserDebtLimits from './user-debt-limits';
 import './user-admin-workspace.css';
 
 const stages=['بيانات الحساب','صلاحيات الأقسام','المخازن','مراجعة الحساب'];
@@ -305,20 +306,22 @@ function Wizard({editing,warehouses,users,actorId,onExit,onSaved}){
  </section>;
 }
 
-function UserDirectory({users,loading,query,onQuery,status,onStatus,onNew,onEdit,onRemove,actorId,onRefresh}){
+function UserDirectory({users,loading,query,onQuery,status,onStatus,onNew,onEdit,onRemove,onDebt,actorId,onRefresh}){
  const q=normalizeSearch(query);
  const shown=users.filter(user=>(status==='all'||(status==='active')===user.active)&&normalizeSearch([userDisplayName(user),user.username,user.phone,roleLabels[accountRole(user)]].filter(Boolean).join(' ')).includes(q));
  return <>
-  <header className="uaTitle"><div><h1>المستخدمون والصلاحيات</h1><p>إدارة حسابات الفريق ومخازن العمل.</p></div><button type="button" className="uaPrimary" onClick={onNew} disabled={loading}><AppIcon name="add" size={18}/>إضافة مستخدم</button></header>
+  <header className="uaTitle"><div><h1>حسابات الفريق</h1><p>الصلاحيات والمخازن وسقف الدين</p></div><button type="button" className="uaPrimary" onClick={onNew} disabled={loading}><AppIcon name="add" size={18}/>إضافة مستخدم</button></header>
   <section className="uaPanel uaDirectory" aria-label="دليل المستخدمين" aria-busy={loading}>
    <header><h2>دليل المستخدمين</h2><button type="button" disabled={loading} onClick={onRefresh} aria-label="تحديث دليل المستخدمين"><AppIcon name="refresh" size={18}/>تحديث</button></header>
    <div className="uaFilters"><label className="uaSearch"><AppIcon name="search" size={18}/><input aria-label="بحث المستخدمين" type="search" value={query} onChange={e=>onQuery(e.target.value)} placeholder="الاسم أو الهاتف أو نوع المستخدم"/></label><label className="uaFilter"><span>حالة الحساب</span><select aria-label="حالة الحساب" value={status} onChange={e=>onStatus(e.target.value)}><option value="all">جميع الحالات</option><option value="active">فعّال</option><option value="inactive">موقوف</option></select></label></div>
    {loading?<p className="uaHint" role="status">جاري تحميل الحسابات…</p>:<><p className="uaCount" role="status">{shown.length} حساب</p><ul className="uaUserList">{shown.map(user=>{
     const role=accountRole(user),name=userDisplayName(user);
-    return <li data-user-id={user.id} key={user.id}><div className="uaUserIdentity"><span className={'uaAvatar ua-'+role}><AppIcon name={roleIcons[role]} size={21}/></span><div><h3>{name}</h3><small><bdi dir="ltr">@{user.username||'—'}</bdi> · {roleLabels[role]}</small></div></div>
+    return <li data-user-id={user.id} key={user.id}><div className="uaUserIdentity"><span className={'uaAvatar ua-'+role}><AppIcon name={roleIcons[role]} size={21}/></span><div><h3>{name}</h3><small><bdi dir="ltr">{user.username?'@'+user.username:'—'}</bdi> · {roleLabels[role]}</small></div></div>
      <span className={'uaStatus '+(user.active?'uaActive':'uaInactive')}>{user.active?'فعّال':'موقوف'}</span>
      {user.phone&&<PhoneActions phone={user.phone} label={name}/>}
-     <div className="uaRowActions"><button type="button" onClick={()=>onEdit(user)}><AppIcon name="edit" size={15}/>تعديل</button>
+     <div className="uaRowActions">
+      {!['installer','warehouse'].includes(role)&&<button type="button" className="uaDebtLink" onClick={()=>onDebt(user)}><AppIcon name="wallet" size={15}/>سقف الدين</button>}
+      <button type="button" onClick={()=>onEdit(user)}><AppIcon name="edit" size={15}/>تعديل</button>
      {user.id!==actorId&&<button type="button" className="uaQuietDanger" onClick={()=>onRemove(user)}>حذف</button>}</div>
     </li>;
    })}</ul>{!shown.length&&<p className="uaEmpty">{users.length?'لا يوجد حساب يطابق البحث.':'لا توجد حسابات في الدليل.'}</p>}</>}
@@ -328,6 +331,7 @@ function UserDirectory({users,loading,query,onQuery,status,onStatus,onNew,onEdit
 
 function UserAdminDirectory({profile}){
  const [users,setUsers]=useState([]),[warehouses,setWarehouses]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [debtUser,setDebtUser]=useState(null);
  const [query,setQuery]=useState(''),[status,setStatus]=useState('all'),[editor,setEditor]=useState(null),[removing,setRemoving]=useState(null),[removeBusy,setRemoveBusy]=useState(false);
  const sequence=useRef(0),removeAttempt=useRef(null),removeLock=useRef(false);
  async function load(){
@@ -358,10 +362,11 @@ function UserAdminDirectory({profile}){
   finally{removeLock.current=false;setRemoveBusy(false);}
  }
  return <div className="userAdminWorkspace" dir="rtl">
-  {editor?<Wizard key={editor.user?.id||'new'} editing={editor.user} users={users} warehouses={warehouses} actorId={profile.id} onExit={()=>void exit()} onSaved={message=>void exit(message)}/>:<>
+  {debtUser?<UserDebtLimits users={users} initialUser={debtUser} onExit={()=>{setDebtUser(null);requestAnimationFrame(()=>document.querySelector('[data-user-id="'+debtUser.id+'"] .uaDebtLink')?.focus());}}/>:editor?<Wizard key={editor.user?.id||'new'} editing={editor.user} users={users} warehouses={warehouses} actorId={profile.id} onExit={()=>void exit()} onSaved={message=>void exit(message)}/>:<>
    {notice&&<p className="uaNotice" role="status"><AppIcon name="check" size={18}/>{notice}</p>}
    {error&&!removing&&<p className="uaError" role="alert">{error}</p>}
    <UserDirectory users={users} loading={loading} query={query} onQuery={setQuery} status={status} onStatus={setStatus} actorId={profile.id} onRefresh={load}
+    onDebt={user=>{setError('');setNotice('');setDebtUser(user);window.scrollTo({top:0,behavior:'instant'});}}
     onNew={()=>{setNotice('');setError('');setEditor({user:null});}} onEdit={user=>{setNotice('');setError('');setEditor({user});}} onRemove={user=>{setError('');setRemoving(user);removeAttempt.current=null;}}/>
   </>}
   {removing&&<Confirmation title={'حذف حساب '+userDisplayName(removing)+'؟'} actionLabel="تأكيد حذف الحساب" busy={removeBusy} onCancel={()=>{setRemoving(null);removeAttempt.current=null;setError('');void load();}} onConfirm={remove}>

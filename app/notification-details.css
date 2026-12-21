@@ -69,3 +69,14 @@
  .notificationList .pricing .structuredNoticeMaterial {font-size:13px}
  .notificationList .pricing .structuredNoticeIdentity>div {gap:0 4px}
 }
+
+.notificationList .structuredNoticeHeading .structuredNoticeBuyer {
+ display:flex;align-items:center;gap:5px;min-width:0;
+ font-size:12px;line-height:1.65;color:#395a69;text-align:start;
+}
+.notificationList .structuredNoticeBuyer svg {flex:none;color:#407386}
+.notificationList .structuredNoticeBuyer span {min-width:0;overflow-wrap:anywhere}
+.notificationList .structuredNoticeBuyer bdi {color:#143d4c;font-weight:750}
+body.premiumSolar .notificationList .structuredNotice .structuredNoticeBuyer,
+body.premiumSolar .notificationList .structuredNotice .structuredNoticeBuyer span {font-size:13px!important;line-height:1.7;font-weight:500;color:#36596a}
+body.premiumSolar .notificationList .structuredNotice .structuredNoticeBuyer bdi {font-weight:750}

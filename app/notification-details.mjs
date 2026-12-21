@@ -41,11 +41,13 @@ export function structuredNotification(notice){
   return {...identity,...current,oldEnabled:previous.enabled,oldMinPrice:previous.minPrice};
  }):null;
  const warehouseName=purchase&&valid?text(details.warehouseName).trim():'';
+ const buyerName=purchase&&valid?text(details.buyerName).trim():'';
  const updatedByName=!purchase&&valid?text(details.updatedByName).trim():'';
  const itemSummary=!items?'افتح الإشعار للاطلاع على التفاصيل':purchase?items.length+' فقرة في المواد المستلمة':'عدد المواد المحدّثة '+items.length;
  const title=purchase?'دخول مواد جديدة':system?'تحديث أسعار المفرد للمنظومات':'تحديث أسعار بيع الجملة';
- return {type:notice.event,purchase,system,title,currency:purchase?null:'IQD',items,warehouseName,updatedByName,itemSummary,
-  summary:warehouseName?'المخزن: '+warehouseName+' · '+itemSummary:updatedByName?itemSummary+' · بواسطة '+updatedByName:itemSummary};
+ const summary=[warehouseName&&'المخزن: '+warehouseName,buyerName&&'سجّل الشراء '+buyerName,itemSummary,
+  updatedByName&&'بواسطة '+updatedByName].filter(Boolean).join(' · ');
+ return {type:notice.event,purchase,system,title,currency:purchase?null:'IQD',items,warehouseName,buyerName,updatedByName,itemSummary,summary};
 }
 
 export function notificationPreview(notice){

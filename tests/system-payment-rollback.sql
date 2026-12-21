@@ -20,6 +20,8 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003411'
 do $$declare a jsonb;p jsonb;r jsonb;r2 jsonb;req uuid:=gen_random_uuid();tid bigint;begin
  a:=public.solar_system_payment_context();
  if jsonb_array_length(a->'customers')<>2 then raise exception 'FAIL permission-scoped directory';end if;
+ if not exists(select from jsonb_array_elements(a->'customers') c where c->>'id'='-341001' and (c->>'balance')::numeric=18000000)
+  then raise exception 'FAIL opening balance in payment directory';end if;
  a:=public.solar_system_payment_context(-341001);
  if(a->>'balance')::numeric<>18000000 or jsonb_array_length(a->'systems')<>0 then raise exception 'FAIL opening-only context';end if;
  p:=jsonb_build_object('customerId',-341001,'invoiceId',null,'amount',1500000,'mode','payment','notes','بيد المستلم','expectedToken',a->>'token');
@@ -28,7 +30,14 @@ do $$declare a jsonb;p jsonb;r jsonb;r2 jsonb;req uuid:=gen_random_uuid();tid bi
  r2:=public.solar_system_payment_save(req,p);if r<>r2 or(public.solar_system_payment_context(-341001)->>'cashBalance')::numeric<>1500000 then raise exception 'FAIL exact retry duplicates';end if;
  begin perform public.solar_system_payment_save(gen_random_uuid(),p);raise exception 'FAIL stale balance token';exception when serialization_failure or sqlstate 'PT409' then null;end;
  begin update public.transactions set total=1 where id=tid;raise exception 'FAIL raw payment update';exception when insufficient_privilege then null;end;
- begin delete from public.transactions where id=tid;raise exception 'FAIL raw payment delete';exception when insufficient_privilege then null;end;
+ -- RLS may reject a write by filtering the record instead of raising.
+ begin
+  delete from public.transactions where id=tid;
+  if found then raise exception 'FAIL raw payment delete';end if;
+ exception when insufficient_privilege then null;end;
+ if (public.solar_system_payment_context(-341001)->>'balance')::numeric is distinct from 16500000 then
+  raise exception 'FAIL protected payment changed';
+ end if;
  a:=public.solar_system_payment_context(-341001);
  p:=jsonb_build_object('customerId',-341001,'invoiceId',null,'amount',250000,'mode','charge_old_balance','notes','إضافة قديمة موثقة','expectedToken',a->>'token');
  r:=public.solar_system_payment_save(gen_random_uuid(),p);

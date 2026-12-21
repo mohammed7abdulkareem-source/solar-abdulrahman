@@ -19,6 +19,10 @@ do $$declare a jsonb;r jsonb;payload jsonb;rid uuid:=gen_random_uuid();begin
  if r->'accountContext' is distinct from public.solar_customer_payment_context(-346002) or(r->'accountContext'->>'balance')::numeric<>150000 then raise exception 'wholesale confirmation context';end if;
  a:=r->'accountContext';r:=public.solar_customer_payment_save(gen_random_uuid(),jsonb_build_object('customerId',-346002,'amount',150000,'mode','payment','notes','','expectedToken',a->>'token'));
  if(r->'accountContext'->>'balance')::numeric<>0 then raise exception 'next receipt token not ready';end if;
+ a:=public.solar_customer_payment_context(null);
+ if jsonb_array_length(a->'customers')<>1 or (a->'customers'->0->>'balance')::numeric is distinct from 0 then
+  raise exception 'wholesale directory includes unrelated accounts or shows stale debt';
+ end if;
  a:=public.solar_cash_workspace('{}');if jsonb_array_length(a->'owners')<>1 or(a->'owners'->0->>'IQD')::numeric<>3907000 then raise exception 'own cash or privacy';end if;
  begin perform public.solar_cash_workspace('{"ownerId":"00000000-0000-0000-0000-000000003460"}');raise exception 'foreign cash visible';exception when insufficient_privilege then null;end;
 end $$;
@@ -26,7 +30,10 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003460'
 select public.solar_cash_save(gen_random_uuid(),'{"ownerId":"00000000-0000-0000-0000-000000003460","mode":"capital_deposit","currency":"USD","amount":1000.25,"rate":1660,"note":"USD wallet fixture"}');
 do $$declare a jsonb;r jsonb;row jsonb;begin
  a:=public.solar_cash_workspace('{"from":"2099-01-01","ownerId":"00000000-0000-0000-0000-000000003460"}');
- if jsonb_array_length(a->'owners')<>3 then raise exception 'admin cash list missing';end if;
+ -- Other built-in accounts may exist in the isolated test database.
+ if (select count(distinct z->>'id') from jsonb_array_elements(a->'owners') z
+     where z->>'id' in('00000000-0000-0000-0000-000000003460','00000000-0000-0000-0000-000000003461','00000000-0000-0000-0000-000000003462'))<>3
+  then raise exception 'admin cash list missing';end if;
  select x into row from jsonb_array_elements(a->'owners')x where x->>'id'='00000000-0000-0000-0000-000000003461';if(row->>'IQD')::numeric<>3907000 then raise exception 'current owner balance affected by filters';end if;
  select x into row from jsonb_array_elements(a->'owners')x where x->>'id'='00000000-0000-0000-0000-000000003460';if(row->>'USD')::numeric<>1000.25 or(row->>'IQD')::numeric<>0 then raise exception 'currencies mixed';end if;
 end $$;

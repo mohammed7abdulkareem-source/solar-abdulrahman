@@ -39,6 +39,9 @@ export default function StructuredNotification({notice,data,expanded,onToggle}){
     {data.warehouseName&&<span id={id+'-warehouse'} className="structuredNoticeWarehouse">
      <AppIcon name="warehouse" size={14}/><span>المخزن: <bdi>{data.warehouseName}</bdi></span>
     </span>}
+    {data.purchase&&<span className="structuredNoticeBuyer">
+     <AppIcon name="user" size={14}/><span>{data.buyerName?<>سجّل الشراء <bdi>{data.buyerName}</bdi></>:'اسم المشتري غير متاح'}</span>
+    </span>}
     <span>{data.itemSummary}</span>
     {data.updatedByName&&<span className="structuredNoticeAuthor">أجرى التحديث <bdi>{data.updatedByName}</bdi></span>}
     <time dateTime={notice.created_at}>{new Date(notice.created_at).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'})}</time>

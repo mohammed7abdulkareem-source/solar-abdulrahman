@@ -33,6 +33,9 @@ try{
   if(path==='rpc/solar_inventory')return json(request.postDataJSON().action==='catalog'?products:{
    warehouses:[{id:1,name:'المخزن الرئيسي',active:true}],products,valuationRevision:1
   });
+  if(path==='rpc/solar_customer_debt_status')return json({
+   customerId:request.postDataJSON().customer_id,limitIQD:9000000,usedIQD:1000000,creditIQD:0
+  });
   if(path==='rpc/solar_operation_status')return json({sale:false,purchase:false,system:false,systemFreePricing:free,systemMarkupPercent:15});
   if(path==='rpc/solar_system_material_prices'){
    if(priceState==='failed')return route.fulfill({headers,status:503,json:{message:'تعذّر تحديث الأسعار'}});
@@ -74,6 +77,13 @@ try{
  await price.fill('7800000');
  await assertText(comparison,'1,000,000');
  assert.equal(await comparison.getAttribute('data-tone'),'gain');
+ await price.fill('8000001');
+ await assertText(page.locator('.debtNotice'),'تتجاوز هذه الحركة');
+ assert(await save.isDisabled(),'Above the shared customer limit');
+ await price.fill('8000000');
+ await assertText(page.locator('.debtNotice'),'المتاح بعد الفاتورة');
+ assert(await save.isEnabled(),'Exact limit should still allow the sale');
+ await price.fill('7800000');
  free=false;await refresh();
  await assertText(minimum,'7,820,000');
  assert(await save.isDisabled());

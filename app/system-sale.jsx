@@ -1,4 +1,6 @@
 'use client';
+import CustomerDebtNotice,{useCustomerDebt} from './customer-debt-notice';
+
 import {formatWholeDinar} from './money-format.mjs';
 import {useOperationStatus} from './operation-controls';
 import SystemPriceField from './system-pricing-notice';
@@ -75,11 +77,13 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
   return a4(d.title,d.body,d.total,d.subtitle);
  };
  const shareWarehouse=()=>shareA4('وصل-منظومة-مخزني','وصل مخزني - '+(party||''),doc(false));
+ const debt=useCustomerDebt(contact,customers.find(c=>c.name===party)?.id,Number(salePrice)||0);
  const checks=systemSaleChecks({
   party,inventory,installer,installers,address,scheduleEnabled,installDate,installTime,installerId,booking,
   items,products,materialPrices,pricingReady,pricingStatus,pricingStatusError,materialsTotal,minimumQuote,
   belowMinimum,salePrice,expenses,warranty
  });
+ if(debt.blocked&&!checks[3])checks[3]='السعر يتجاوز سقف الدين المتاح. راجع التسعير أو سجّل تسديداً.';
  const firstIssue=checks.findIndex(Boolean);
  const ready=firstIssue===-1;
  const preview=systemPricePreview({
@@ -185,6 +189,7 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
      quote={minimumQuote} belowMinimum={belowMinimum}
      onUseMinimum={minimumQuote?()=>setSalePrice(String(minimumQuote.minimum)):undefined}
     />
+    <CustomerDebtNotice debt={debt} disabled={saving}/>
     <p className="systemExpenseNotice"><AppIcon name="info" size={17}/>
      <span>تُخصم مصاريف التنصيب من الربح عند اعتمادها وإغلاق الملف.</span>
     </p>

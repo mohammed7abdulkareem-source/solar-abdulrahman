@@ -1,0 +1,123 @@
+/* IQD customer payments and non-cash adjustments share this layout. */
+body.premiumSolar .appContent .customerCollection,.collectionHistoryTitle {
+ --cc-ink:#143749;--cc-text:#425f6e;--cc-teal:#057468;--cc-line:#d5e3e9;
+ min-width:0;max-width:780px;width:100%;margin:0 auto;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);
+ color:var(--cc-ink);line-height:1.65;font-size:15px;text-align:start;
+}
+.customerCollection *, .collectionHistoryTitle * {box-sizing:border-box;min-width:0}
+body.premiumSolar .customerCollection :is(h1,h2,p){margin:0;overflow-wrap:anywhere}
+body.premiumSolar .customerCollection p {font-size:14px;color:var(--cc-text);line-height:1.8}
+.customerCollection svg {flex-shrink:0}
+.customerCollection bdi {overflow-wrap:anywhere}
+.customerCollection button,.collectionHistoryTitle button {font:inherit;cursor:pointer}
+.customerCollection button:disabled {cursor:default;opacity:.58}
+.customerCollection :is(button,input,textarea,select):focus-visible {outline:3px solid #20968673;outline-offset:2px}
+.customerCollection .collectionHeader {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:11px;align-items:center}
+.customerCollection .collectionStep,.customerCollection .collectionStep span,
+.collectionHeader button,.collectionAfter button,.collectionSubmit,.collectionDraft,.collectionConfirmation>span,.collectionHistoryTitle button {
+ display:flex;align-items:center;gap:8px;justify-content:center;
+}
+.collectionHistoryTitle h2 {font-size:clamp(20px,5.4vw,25px);font-weight:800;color:var(--cc-ink);line-height:1.6}
+.customerCollection .collectionHeader button,.collectionHistoryTitle button,.customerCollection .collectionAfter button,
+.customerCollection button.collectionDraft,.customerCollection button.collectionSubmit {
+ background:white;border:1px solid #c6d9df;color:#165568;min-height:45px;border-radius:13px;
+ padding:8px 12px;box-shadow:none;font-size:15px;font-weight:700;line-height:1.65;margin:0;
+}
+.customerCollection .collectionHeader button.collectionHistory {justify-content:flex-start;gap:10px;padding:9px 13px;color:#155367}
+.collectionHistory svg:last-child {margin-inline-start:auto;transform:rotate(90deg)}
+body.premiumSolar .appContent .customerCollection form.collectionForm {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0;padding:0;background:none;border:none;box-shadow:none}
+.customerCollection .collectionPanel {display:grid;grid-template-columns:minmax(0,1fr);gap:13px;
+ width:100%;min-inline-size:0;margin:0;padding:clamp(14px,4vw,22px);background:white;border:1px solid var(--cc-line);border-radius:18px;
+ box-shadow:0 4px 14px #14394f06;scroll-margin-top:95px;
+}
+.customerCollection .collectionAccount {position:relative;z-index:2}
+body.premiumSolar .appContent .customerCollection .collectionStep {justify-content:flex-start;font-size:18px;font-weight:800;line-height:1.6;color:var(--cc-ink)}
+.customerCollection .collectionStep span {background:#0b7065;color:white;border-radius:10px;width:30px;height:30px;font-size:15px;font-weight:800}
+body.premiumSolar .customerCollection .collectionPanel label {display:grid;gap:7px;color:var(--cc-ink);font-size:15px;font-weight:650;line-height:1.7;text-align:start}
+body.premiumSolar .customerCollection .collectionPanel :is(textarea,select) {
+ appearance:auto;margin:0;border:1px solid #c8d8e0;border-radius:12px;padding:10px 12px;width:100%;min-height:48px;line-height:1.65;font-size:16px;font-weight:500;color:var(--cc-ink);background:#f9fbfd;box-shadow:none;
+}
+body.premiumSolar .customerCollection .collectionPanel textarea {resize:vertical;min-height:76px}
+.customerCollection .accountPicker {position:relative;display:grid;gap:6px}
+.customerCollection .accountPickerInput {display:flex;align-items:center;gap:8px;height:52px;padding:0 10px;border-radius:12px;background:#f7fafc;color:#527380;border:1px solid #bed0db}
+body.premiumSolar .customerCollection .accountPickerInput input {border:none!important;outline:none!important;background:none;box-shadow:none!important;min-height:0;max-height:100%;flex:1;font-size:16px;padding:0;margin:0;color:var(--cc-ink)}
+.customerCollection .accountPickerInput:focus-within {border-color:var(--cc-teal);box-shadow:0 0 0 3px #09786e1f}
+.customerCollection .accountPickerInput button {width:36px;height:36px;background:#e5eef1;border:0;border-radius:10px;color:#345362;font-size:20px}
+.customerCollection .accountPickerResults {position:absolute;inset-inline:0;top:calc(100% + 5px);z-index:3;max-height:min(310px,45dvh);overflow:auto;background:white;
+ border:1px solid #bfdbdf;border-radius:12px;box-shadow:0 10px 23px #21465924;padding:5px}
+.customerCollection .accountPickerResults button {display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;background:white;color:var(--cc-ink);border:0;border-bottom:1px solid #e3eef1;border-radius:8px;padding:10px;text-align:start}
+.customerCollection .accountPickerResults button.highlighted {background:#e9f7f4}
+.customerCollection .accountPickerResults button>span:nth-child(2) {display:grid;flex:1;overflow-wrap:anywhere;font-weight:700;font-size:15px}
+.customerCollection .accountPickerResults :is(small,em) {font-size:13px;font-weight:500;font-style:normal;color:var(--cc-text)}
+.customerCollection .accountPickerResults .accountPickerAvatar {display:grid;place-items:center;width:33px;height:33px;background:#d8eeea;color:#155b53;border-radius:50%}
+.customerCollection .accountPickerResults>p {padding:10px}
+.collectionBalance {display:grid;gap:6px;padding:15px 17px;border-radius:15px;color:#d4eeee;background:linear-gradient(115deg,#13374e,#07565b);font-size:14px}
+.collectionBalance>header {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}
+.collectionBalance>header bdi {font-size:17px;color:white;font-weight:750}
+.collectionBalance>header>span {flex:none;font-size:12px;color:#e9fffa;background:#ffffff1c;border:1px solid #ffffff29;border-radius:8px;padding:2px 8px}
+.collectionBalance>strong,.collectionConfirmation>strong {font-weight:800;line-height:1.35;color:white;font-size:clamp(23px,6.8vw,31px);overflow-wrap:anywhere}
+.collectionBalance>div {display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;border-top:1px solid #ffffff31;padding-top:8px;margin-top:5px}
+.collectionBalance>div bdi {color:white;font-weight:700}
+.collectionMode {display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.customerCollection .collectionMode button {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;padding:10px 7px;min-height:54px;
+ text-align:center;border-radius:13px;border:1px solid #c8dce1;font-size:15px;font-weight:750;line-height:1.55;background:white;color:#315269}
+.customerCollection .collectionMode button[aria-pressed=true] {background:var(--cc-teal);color:white;border-color:transparent}
+.customerCollection .collectionMode button:last-child[aria-pressed=true],.customerCollection button.collectionSubmit[data-charge=true] {background:#964704;color:white}
+body.premiumSolar .customerCollection p.collectionHint {color:#165e54;background:#edfaf6;border-radius:10px;padding:9px 12px}
+body.premiumSolar .customerCollection p.collectionHint[data-charge=true],body.premiumSolar .customerCollection p.collectionWarning {color:#824008;background:#fff5e6;padding:9px 12px;border-radius:10px}
+.collectionAmountLabel {display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}
+.customerCollection .collectionAmountLabel button {font-size:14px;min-height:39px;padding:6px 13px;color:#00695c;font-weight:750;border:1px solid #b8dbd5;border-radius:10px;background:#f0faf8}
+.customerCollection .collectionAmount {position:relative;margin-top:-5px}
+body.premiumSolar .appContent .customerCollection .collectionAmount input.moneyInput {
+ font-size:22px;line-height:1.6;font-weight:750;color:#13394b;width:100%;text-align:right;padding:8px 14px 8px 64px;
+ background:#fff;box-shadow:none;border:1.5px solid #a4bfcd;min-height:56px;border-radius:13px;font-variant-numeric:tabular-nums
+}
+.customerCollection .collectionAmount>span {position:absolute;left:0;top:50%;width:51px;text-align:center;border-right:1px solid var(--cc-line);transform:translateY(-50%);color:#3e606f;font-size:16px;pointer-events:none}
+body.premiumSolar .appContent .customerCollection .collectionAmount[data-error=true] input.moneyInput {border-color:#c65731}
+body.premiumSolar .customerCollection p.collectionError {font-size:14px;color:#932d10;background:#fff4ed;padding:10px 12px;border:1px solid #f2c2a8;border-radius:10px;font-weight:600}
+.customerCollection .collectionError button {background:white;border:1px solid #ebbdad;border-radius:10px;color:#852713;padding:8px;margin:4px}
+.collectionReview {display:grid;gap:9px}
+.collectionReview>div {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;font-size:15px;color:var(--cc-text)}
+.collectionReview>div:is(.collectionReviewHead) {font-weight:750;color:var(--cc-ink);font-size:16px;justify-content:start}
+.collectionReview>div.collectionReviewHead:not(:first-child) {border-top:1px solid var(--cc-line);padding-top:10px;margin-top:3px}
+.collectionReview>div>b {font-size:16px;color:var(--cc-ink)}
+.collectionReview>div>strong {font-size:18px;color:#0a6359}
+.collectionReview>div.collectionRemaining {color:#075b51;font-weight:750;padding:12px;background:#e9f7f2;border-radius:12px}
+.collectionReview[data-charge=true]>div.collectionRemaining,.collectionReview[data-charge=true]>div.collectionRemaining strong {color:#844808;background:#fff3df}
+.collectionReview>p {display:flex;align-items:center;gap:7px}
+.customerCollection button.collectionSubmit {min-height:52px;background:var(--cc-teal);color:white;font-weight:750;font-size:17px;border:none}
+.customerCollection .collectionSubmit:disabled {background:#e1e9ed!important;color:#516875!important;opacity:1}
+.collectionHistoryTitle {margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.collectionAfter {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+.collectionConfirmation {text-align:center;padding-bottom:15px;border-bottom:1px solid var(--cc-line)}
+.collectionConfirmation>span {width:44px;height:44px;border-radius:50%;margin:0 auto 9px;background:#ddf6ed;color:#08705f}
+body.premiumSolar .customerCollection .collectionConfirmation h2 {font-weight:750;font-size:19px;line-height:1.55;color:var(--cc-ink)}
+.collectionConfirmation>strong {display:block;font-size:26px;color:var(--cc-teal);margin-top:7px}
+@media(max-width:360px){
+ .customerCollection .collectionMode button {font-size:14px;flex-direction:column}
+ .customerCollection .collectionPanel {padding:12px}
+ .collectionBalance {padding:13px}
+}
+.customerCollection .collectionHeader button:only-child {grid-column:1/-1}
+body.premiumSolar .appContent .customerCollection .collectionPanel label {font-size:15px!important;font-weight:650!important;color:#203f50!important}
+body.premiumSolar .appContent .customerCollection .collectionPanel .accountPickerInput input {
+ border:0!important;padding:0!important;box-shadow:none!important;background:transparent!important;outline:0!important;
+}
+body.premiumSolar .customerCollection .accountPickerResults button em.pickerBalance {font-size:14px;color:#175962;font-weight:700;white-space:normal}
+.collectionReviewAmount {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:12px;background:#eaf8f5;color:#075c50;font-size:15px;font-weight:700;border-radius:12px;gap:6px 12px}
+.collectionReviewAmount[data-charge=true] {color:#834300;background:#fff6e5}
+.collectionReviewAmount strong {font-size:20px}
+.customerCollection .quickDebtors {gap:8px}
+.quickDebtors header {display:flex;align-items:center;justify-content:space-between;gap:10px}
+body.premiumSolar .appContent .quickDebtors h2 {color:#183e51;font-weight:750;font-size:17px;line-height:1.6}
+.quickDebtors header span {font-size:14px;background:#e8f4f7;color:#14566a;min-width:32px;padding:2px 8px;text-align:center;font-weight:700;border-radius:10px}
+.quickDebtors ul {padding:0;margin:0;list-style:none}
+.quickDebtors ul li+li {border-top:1px solid #deeaef}
+body.premiumSolar .customerCollection .quickDebtors li>button {
+ display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px 11px;
+ text-align:start;border:0;box-shadow:none;background:transparent;padding:12px 0;width:100%;margin:0;
+}
+body.premiumSolar .customerCollection .quickDebtors li>button:hover {background:#f1f8fa}
+.quickDebtors li>button>span {display:grid;gap:3px;flex:1 1 115px;font-size:16px;color:#16394b;font-weight:750}
+.quickDebtors li>button>span>small {font-size:13px;color:#4c6572;line-height:1.5;font-weight:500;overflow-wrap:anywhere}
+.quickDebtors li>button>strong {color:#135973;font-size:17px;font-weight:750;margin-inline-start:auto}
