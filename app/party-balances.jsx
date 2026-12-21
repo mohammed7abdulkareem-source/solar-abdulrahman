@@ -1,62 +1,153 @@
 'use client';
-import './party-balances.css';
-import {userDisplayName} from './user-name-utils.mjs';
-
-import PhoneActions from './phone-actions';
-import {useCallback,useEffect,useMemo,useState} from 'react';
-import {supabase} from './supabase';
-import {money} from './supplier-utils.mjs';
-import ReportActions,{ReportIcon} from './report-actions';
-import {baghdadToday,balanceDate,partyType,filterBalances,filterUnresolved,balancesTotal,balancesDocument,groupBalances,legacyReason,ownerKey} from './party-balances-utils.mjs';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
-import {canOpenPage} from './access-utils.mjs';
-const DebtorAccount=dynamic(()=>import('./debtor-account'));
+import {supabase} from './supabase';
+import {canOpenPage,isAdministrator} from './access-utils.mjs';
+import {baghdadToday} from './party-balances-utils.mjs';
+import {debtorDefaults,debtorStateKey,debtorView,paymentWindows,validReportDate} from './debtor-view.mjs';
+import {DebtFilters,DebtOrdering,DebtSearch,DebtSummary,useOwnerCapacity} from './debtor-controls';
+import {DebtorList,LegacyMovements} from './debtor-list';
+import AppIcon from './app-icons';
+import './party-balances.css';
 
-export default function PartyBalances({mode='customers',a4,profile,onPayment,onSale,onChanged,onFollowInstallation,renderSaleEditor,onDeleteInvoice,initialAccountId}){
- const customer=mode==='customers',title=customer?'مدينون العملاء':'أرصدة الموردين';
- const [asOf,setAsOf]=useState(baghdadToday),[query,setQuery]=useState(''),[category,setCategory]=useState('all'),[ownerId,setOwnerId]=useState('all'),[dueOnly,setDueOnly]=useState(true),[showPhone,setShowPhone]=useState(true),[showType,setShowType]=useState(true),[groupByOwner,setGroupByOwner]=useState(true);
- const [data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
- const [selected,setSelected]=useState(()=>customer&&initialAccountId?{id:initialAccountId,scroll:0}:null);
- const expireCustomerReport=useCallback(()=>{setData(null);setLoading(true);setRefresh(n=>n+1);},[]);
- const canOpenAccount=canOpenPage(profile,'customers')||canOpenPage(profile,'customerCreate')||canOpenPage(profile,'customerStatement');
- function openAccount(row){setSelected({id:row.id,scroll:window.scrollY});window.scrollTo({top:0,behavior:'instant'});}
- function closeAccount(){const top=selected?.scroll||0;setSelected(null);requestAnimationFrame(()=>window.scrollTo({top,behavior:'instant'}));}
- useEffect(()=>{let live=true;setLoading(true);setError('');setData(null);
-  if(!asOf){setLoading(false);return()=>{live=false;};}
-  supabase.rpc('solar_party_balances',{report_kind:mode,as_of:asOf}).then(({data,error})=>{if(!live)return;if(error)throw error;setData(data);}).catch(e=>{if(live)setError(e.code==='42501'?'ليس لديك صلاحية عرض هذا التقرير.':'تعذر تحميل الأرصدة. اضغط تحديث لإعادة المحاولة.');}).finally(()=>{if(live)setLoading(false);});
-  return()=>{live=false;};
- },[mode,asOf,refresh]);
- const options=useMemo(()=>({mode,asOf,query,ownerId,wholesale:category!=='system',systems:category!=='wholesale',dueOnly:customer||dueOnly,showPhone,showType,groupByOwner,scope:data?.scope||''}),[mode,asOf,query,ownerId,category,customer,dueOnly,showPhone,showType,groupByOwner,data]);
- const rows=useMemo(()=>filterBalances(data?.rows||[],options),[data,options]);
- const legacy=useMemo(()=>filterUnresolved(data?.unresolved_rows||[],options),[data,options]);
- const groups=customer&&groupByOwner?groupBalances(rows):[{id:'all',name:'',rows,total:balancesTotal(rows)}];
- const total=balancesTotal(rows),wholesaleTotal=balancesTotal(rows.filter(r=>r.customer_type==='wholesale')),systemsTotal=balancesTotal(rows.filter(r=>r.customer_type!=='wholesale'));
- const ownerName=ownerId==='all'?data?.scope:(data?.owners||[]).find(o=>ownerKey(o.id)===ownerId)?.name||'غير مخصص';
- const ready=!!data&&data.as_of===asOf&&!loading&&!error;
- const html=ready?a4(title,balancesDocument(rows,{...options,ownerName,unresolved:legacy}),money(total)+' د.ع',asOf):'';
- const columns=5+(showPhone?1:0)+(customer&&showType?1:0);
- if(customer&&selected&&canOpenAccount)return <DebtorAccount key={profile.id+':'+selected.id+':'+JSON.stringify(profile.permissions||{})+':'+profile.is_admin} id={selected.id} profile={profile} a4={a4} onBack={closeAccount} onAccessLost={expireCustomerReport} onPayment={onPayment} onSale={onSale} onFollowInstallation={onFollowInstallation} renderSaleEditor={renderSaleEditor} onDeleteInvoice={onDeleteInvoice} onChanged={()=>{setRefresh(n=>n+1);return onChanged?.();}}/>;
- return <section className="accountWorkspace debtorWorkspace">
-  <header className="accountHero"><span className="accountHeroIcon"><ReportIcon name={customer?'users':'wallet'}/></span><div><span className="accountEyebrow">التقارير المالية</span><h1>{title}</h1><p>{customer?'ديون الجملة والمنظومات حسب مسؤول العميل.':'رصيد الموردين وآخر دفعة ضمن صلاحيات حسابك.'}</p></div><button className="reportRefresh" disabled={loading} onClick={()=>setRefresh(n=>n+1)}><ReportIcon name="refresh"/>{loading?'جاري التحديث':'تحديث الأرصدة'}</button></header>
-  <section className="accountFilterPanel" aria-label="تصفية تقرير الأرصدة"><div className="accountFilterTitle"><div><h2>تصفية المدينين</h2></div><span className="accountScopeBadge">{data?.scope||'ضمن صلاحياتك'}</span></div>
-   <div className="accountFilterGrid"><label className="accountSearchField">بحث بالاسم أو الهاتف<div><ReportIcon name="search"/><input aria-label="بحث الأرصدة" value={query} onChange={e=>setQuery(e.target.value)} placeholder="اسم العميل أو رقم الهاتف…"/>{query&&<button aria-label="مسح بحث الأرصدة" onClick={()=>setQuery('')}>×</button>}</div></label>
-    {customer&&<label>مسؤول العميل{profile?.is_admin?<select aria-label="مستخدم تقرير المدينين" value={ownerId} onChange={e=>setOwnerId(e.target.value)}><option value="all">جميع المستخدمين</option>{(data?.owners||[]).map(o=><option key={ownerKey(o.id)} value={ownerKey(o.id)}>{o.name}</option>)}</select>:<div className="accountReadonly">{userDisplayName(profile,'زبائني المخصصون لي')}</div>}</label>}
-    <label>لغاية تاريخ<input aria-label="الرصيد لغاية" type="date" value={asOf} max={baghdadToday()} onChange={e=>setAsOf(e.target.value)}/></label>
-   </div>
-   <div className="accountFilterBottom">{customer?<div className="accountSegments" role="group" aria-label="نوع بيع المدينين">{[['all','الكل'],['wholesale','جملة'],['system','منظومات']].map(([key,label])=><button key={key} aria-pressed={category===key} className={category===key?'active':''} onClick={()=>setCategory(key)}>{label}</button>)}</div>:<label className="accountCheck"><input type="checkbox" checked={dueOnly} onChange={e=>setDueOnly(e.target.checked)}/>المبالغ المستحقة فقط</label>}
-    <div className="accountColumnOptions"><label className="accountCheck"><input type="checkbox" checked={showPhone} onChange={e=>setShowPhone(e.target.checked)}/>الهاتف</label>{customer&&<><label className="accountCheck"><input type="checkbox" checked={showType} onChange={e=>setShowType(e.target.checked)}/>النوع</label><label className="accountCheck"><input type="checkbox" checked={groupByOwner} onChange={e=>setGroupByOwner(e.target.checked)}/>تجميع حسب المستخدم</label></>}</div>
-   </div>
-  </section>
-  {!asOf&&<p className="accountAlert error" role="alert">اختر تاريخ الرصيد.</p>}{error&&<p className="accountAlert error" role="alert">{error}</p>}
-  <div className={'accountSummary '+(!customer?'supplierSummary':'')}><div className="accountSummaryPrimary"><span>{customer?'إجمالي المستحق لنا':'إجمالي الأرصدة المختارة'}</span><b data-testid="debt-total">{money(total)} <small>د.ع</small></b><small>{rows.length} {customer?'عميل':'مورد'} ضمن الاختيارات</small></div>{customer&&<><div className="wholesale"><span><i/>ديون الجملة</span><b>{money(wholesaleTotal)} <small>د.ع</small></b><small>{rows.filter(r=>r.customer_type==='wholesale').length} عميل</small></div><div className="systems"><span><i/>ديون المنظومات</span><b>{money(systemsTotal)} <small>د.ع</small></b><small>{rows.filter(r=>r.customer_type!=='wholesale').length} عميل</small></div></>}</div>
-  <div className="accountReportBar"><div><span className="accountEyebrow">جاهز للمراجعة والتصدير</span><h2>{customer?'قائمة المدينين':'قائمة الموردين'} <small>{rows.length}</small></h2></div><ReportActions enabled={ready} html={html} filename={title+'-'+(ownerName||'')+'-'+asOf}/></div>
-  {loading?<div className="accountEmpty" role="status"><span className="accountSpinner"/>جاري احتساب الأرصدة…</div>:ready&&<>
-   <div className="accountTableWrap"><table className="accountTable debtorTable"><thead><tr><th>#</th><th>{customer?'العميل':'المورد'}</th>{showPhone&&<th>رقم الهاتف</th>}{customer&&showType&&<th>النوع</th>}<th>{customer?'الرصيد المدين':'الرصيد للمورد'}</th><th>آخر تسديد</th><th>تاريخ التسديد</th></tr></thead><tbody>{groups.map((group,groupIndex)=><GroupRows key={group.id} group={group} customer={customer} groupByOwner={groupByOwner} columns={columns} showPhone={showPhone} showType={showType} onOpen={customer&&canOpenAccount?openAccount:undefined} startIndex={groups.slice(0,groupIndex).reduce((sum,g)=>sum+g.rows.length,0)}/>)}</tbody></table>{!rows.length&&<div className="accountEmpty"><ReportIcon name="search"/><h3>لا توجد أرصدة مطابقة</h3><p>جرّب تغيير المستخدم أو نوع البيع أو البحث.</p></div>}</div>
-   {legacy.length>0&&<details className="accountLegacy"><summary><span className="accountLegacyMark">i</span><span><b>سجل قديم للمراجعة</b><small>{legacy.length} حركة محفوظة بصورة مستقلة</small></span><span>عرض التفاصيل⌄</span></summary><div><p>هذه الحركات غير مرتبطة بحساب مسجّل حاليًا، لذلك تظهر في ملحق مستقل في PDF ولا تُضاف إلى مجموع الأرصدة أعلاه. مبالغها الأصلية محفوظة.</p><div className="accountLegacyRows">{legacy.map(row=><article key={row.id}><div><b>{row.name||'بدون اسم'}</b><span>{legacyReason(row)}</span><small>{row.owner_name} · {balanceDate(row.date)} · #{row.receipt_no||row.id}</small></div><strong>{money(row.effect)} <small>د.ع</small></strong></article>)}</div></div></details>}
-   <p className="accountFootnote">جميع المبالغ بالدينار العراقي. {customer?'التجميع حسب مسؤول العميل عن الزبون، ويشمل كامل حسابه حتى لو استلم مستخدم آخر التسديد.':'الرصيد السالب دفعة مقدمة لنا عند المورد.'} آخر تسديد يستثني الأرصدة الافتتاحية والمطابقات.</p>
+const DebtorAccount=dynamic(()=>import('./debtor-account'),{loading:()=> <p role="status">جارٍ فتح الحساب…</p>});
+const DebtorExport=dynamic(()=>import('./debtor-export'),{loading:()=> <p role="status">جارٍ تجهيز أدوات التصدير…</p>});
+const pageSize=40;
+
+function useDebts(asOf,scope){
+ const [request,setRequest]=useState(0);
+ const [report,setReport]=useState(null);
+ const [today,setToday]=useState(baghdadToday);
+ const refresh=useCallback(()=>{setToday(baghdadToday());setRequest(n=>n+1);},[]);
+ const key=scope+'|'+asOf+'|'+request;
+ const valid=validReportDate(asOf,today);
+ useEffect(()=>{
+  const resume=()=>{if(!document.hidden)setToday(baghdadToday());};
+  document.addEventListener('visibilitychange',resume);
+  return ()=>document.removeEventListener('visibilitychange',resume);
+ },[]);
+ useEffect(()=>{
+  setReport(null);
+  if(!valid)return;
+  let active=true;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),20000);
+  async function read(){
+   try{
+    const {data,error}=await supabase.rpc('solar_party_balances',{report_kind:'customers',as_of:asOf}).abortSignal(controller.signal);
+    if(error)throw error;
+    if(data?.as_of!==asOf||!Array.isArray(data.rows))throw new Error();
+    if(active)setReport({key,data});
+   }catch(err){
+    if(active)setReport({key,error:err.code==='42501'?'ليس لديك صلاحية عرض هذا التقرير.':'تعذّر تحميل الأرصدة. تحقّق من الاتصال وأعد المحاولة.'});
+   }finally{clearTimeout(timer);}
+  }
+  void read();
+  return ()=>{active=false;controller.abort();clearTimeout(timer);};
+ },[key,asOf,valid]);
+ const current=report?.key===key?report:null;
+ return {today,refresh,data:valid?current?.data:null,busy:valid&&!current,error:valid?current?.error:'اختر تاريخاً صحيحاً لا يتجاوز تاريخ اليوم.'};
+}
+
+function Header({onBack,busy,refresh,exportOpen,canExport,toggleExport}){
+ return <header className="dueHead">
+  {onBack&&<button type="button" onClick={onBack} aria-label="الرجوع إلى الشاشة السابقة"><AppIcon name="arrow" size={19}/></button>}
+  <h1>مدينون العملاء</h1>
+  <button type="button" aria-label="تحديث الأرصدة" title="تحديث الأرصدة" disabled={busy} onClick={refresh}><AppIcon name="refresh" size={19}/></button>
+  <button type="button" className="dueExportTrigger" aria-expanded={exportOpen} aria-controls={exportOpen?'dueExport':undefined}
+   onClick={toggleExport} disabled={!canExport}><AppIcon name="download" size={17}/>تصدير</button>
+ </header>;
+}
+
+export default function PartyBalances({a4,profile,onBack,onPayment,onSale,onChanged,onFollowInstallation,renderSaleEditor,onDeleteInvoice,initialAccountId,returnState}){
+ const scope=debtorStateKey(profile),admin=isAdministrator(profile);
+ const prior=returnState?.scope===scope?returnState:null;
+ const [values,setValues]=useState(()=>prior?.values||{...debtorDefaults,asOf:baghdadToday()});
+ const [limit,setLimit]=useState(prior?.limit||pageSize);
+ const [panel,setPanel]=useState('');
+ const [selected,setSelected]=useState(()=>initialAccountId&&!prior?.fromList?{id:initialAccountId,scroll:prior?.scroll||0}:null);
+ const restore=useRef(prior?.fromList?prior:null),dateRef=useRef(null);
+ const {asOf,category,query,payments,ownerId}=values;
+ const {data,busy,error,today,refresh}=useDebts(asOf,scope);
+ const owners=data?.owners||[];
+ const options=useMemo(()=>({...values,showOwner:admin&&values.ownerId==='all',groupByOwner:admin&&values.groupByOwner&&values.ownerId==='all'}),[admin,values]);
+ const view=useMemo(()=>debtorView(data,options),[data,options]);
+ const canOpen=['customers','customerCreate','customerStatement'].some(p=>canOpenPage(profile,p));
+ const filterCount=Number(payments!=='all')+Number(asOf!==today)+Number(!values.showPhone)+Number(!values.showType)+Number(options.groupByOwner);
+ const filtered=!!query.trim()||ownerId!=='all'||category!=='all'||payments!=='all';
+ const showClear=filtered&&view.rows.length>0;
+ const selectedOwner=!!data&&ownerId!=='all';
+ const canExport=!!data&&(view.rows.length>0||view.legacy.length>0);
+ const historic=asOf!==today;
+ const capacity=useOwnerCapacity({ownerId,data,total:view.total,
+  active:admin&&!historic&&ownerId!=='all'&&ownerId!=='unassigned'&&category==='all'&&payments==='all'&&!query.trim()});
+ const change=patch=>{setValues(current=>({...current,...patch}));setLimit(pageSize);};
+ const reset=()=>{change({...debtorDefaults,asOf:today});setPanel('');};
+ const toggle=next=>setPanel(old=>old===next?'':next);
+ function showDate(){
+  setPanel('filters');
+  requestAnimationFrame(()=>{
+   dateRef.current?.focus({preventScroll:true});
+   dateRef.current?.scrollIntoView({block:'center',behavior:'instant'});
+  });
+ }
+ function open(row){
+  setSelected({id:row.id,scroll:window.scrollY});
+  window.scrollTo({top:0,behavior:'instant'});
+ }
+ function close(){
+  restore.current=selected;setSelected(null);
+ }
+ function remember(row,fromList){
+  return {scope,values,limit,id:row.id,scroll:fromList?window.scrollY:selected?.scroll||0,fromList};
+ }
+ useEffect(()=>{
+  if(selected||busy||!restore.current)return;
+  const frame=requestAnimationFrame(()=>{
+   const {scroll,id,fromList}=restore.current;
+   restore.current=null;
+   const el=document.querySelector('[data-due-id="'+Number(id)+'"]');
+   const button=el?.querySelector(fromList?'.duePay':'.accountOpenCustomer');
+   button?.focus({preventScroll:true});
+   window.scrollTo({top:scroll,behavior:'instant'});
+  });
+  return ()=>cancelAnimationFrame(frame);
+ },[selected,busy]);
+ if(selected&&canOpen)return <DebtorAccount key={scope+':'+selected.id} id={selected.id} profile={profile} a4={a4}
+  onBack={close} onAccessLost={refresh} onPayment={onPayment?row=>onPayment(row,remember(row,false)):undefined}
+  onSale={onSale?row=>onSale(row,remember(row,false)):undefined} onFollowInstallation={onFollowInstallation} renderSaleEditor={renderSaleEditor}
+  onDeleteInvoice={onDeleteInvoice} onChanged={()=>{refresh();return onChanged?.();}}/>;
+ return <section className="dueWorkspace" dir="rtl" aria-label="مدينون العملاء">
+  <Header {...{onBack,busy,refresh,canExport}} exportOpen={panel==='export'&&canExport} toggleExport={()=>toggle('export')}/>
+  {data&&<DebtSummary {...{view,today,asOf,showDate,filtered,category,capacity}}/>}
+  {busy&&<div className="duePanel dueLoading" role="status"><AppIcon name="refresh"/>جارٍ تحميل أرصدة العملاء…</div>}
+  {error&&<div className="duePanel dueError" role="alert"><AppIcon name="info" size={19}/><p>{error}</p>
+   <button type="button" onClick={validReportDate(asOf,today)?refresh:()=>change({asOf:today})}>
+    {validReportDate(asOf,today)?'إعادة المحاولة':'رصيد اليوم'}
+   </button>
+  </div>}
+  {panel==='export'&&canExport&&<DebtorExport {...{view,options,a4}} close={()=>setPanel('')}/>}
+  <div className="dueControls">
+   <DebtSearch {...{category,query,filterCount}} counts={data?view.counts:null} update={change} toggle={()=>toggle('filters')} expanded={panel==='filters'}/>
+   {panel==='filters'&&<DebtFilters {...{today,values,dateRef,reset}} canGroup={admin&&ownerId==='all'} update={change} done={()=>setPanel('')}/>}
+   <DebtOrdering {...{admin,owners,values}} update={change}/>
+   {(showClear||historic||options.groupByOwner||selectedOwner||payments!=='all')&&<div className="dueActiveFilters">
+    {selectedOwner&&<button type="button" onClick={()=>change({ownerId:'all'})} aria-label="إلغاء تحديد مسؤول الحساب"><bdi>{view.ownerName}</bdi><AppIcon name="close" size={14}/></button>}
+    {payments!=='all'&&<button type="button" onClick={()=>change({payments:'all'})}>{paymentWindows.find(([id])=>payments===id)?.[1]}<AppIcon name="close" size={14}/></button>}
+    {options.groupByOwner&&<button type="button" onClick={()=>change({groupByOwner:false})}>حسب المستخدم <AppIcon name="close" size={14}/></button>}
+    {historic&&<button type="button" onClick={()=>change({asOf:today})}>عرض رصيد اليوم <AppIcon name="calendar" size={15}/></button>}
+    {showClear&&<button type="button" className="dueReset" onClick={reset}>مسح التصفية</button>}
+   </div>}
+  </div>
+  {data&&<>
+   <span className="dueResultCount" role="status">عدد العملاء في القائمة {view.rows.length}</span>
+   {historic&&<p className="dueHistorical">الأرصدة حتى التاريخ المحدّد. {canOpen?'فتح الحساب يعرض الرصيد الحالي. ':''}للتسديد اختر رصيد اليوم.</p>}
+   <DebtorList {...{view,options,profile,admin,filtered,reset}} visibleCount={limit} open={canOpen?open:null}
+    pay={onPayment&&!historic?row=>onPayment(row,remember(row,true)):null} more={()=>setLimit(n=>n+pageSize)}/>
+   <LegacyMovements rows={view.legacy}/>
+   <p className="dueNote">يُحتسب الدين على مسؤول حساب العميل حتى لو قبض مستخدم آخر الدفعة. لا تشمل آخر دفعة الأرصدة الافتتاحية أو المطابقات.</p>
+   {view.rows.length>4&&<button type="button" className="dueToTop" onClick={()=>window.scrollTo({top:0,behavior:'instant'})}>
+    <AppIcon name="chevron" size={18}/>العودة للأعلى</button>}
   </>}
  </section>;
-}
-function GroupRows({group,customer,groupByOwner,columns,showPhone,showType,startIndex,onOpen}){
- return <>{customer&&groupByOwner&&<tr className="accountOwnerRow"><td colSpan={columns}><div><span className="accountOwnerAvatar"><ReportIcon name="users"/></span><strong>{group.name}</strong><small>{group.rows.length} عميل</small><b>{money(group.total)} <span>د.ع</span></b></div></td></tr>}{group.rows.map((row,index)=><tr key={row.id} className={'accountDataRow'+(onOpen?' accountCanOpen':'')} onClick={onOpen?ev=>{if(!ev.target.closest('a,button,input,select,textarea'))onOpen(row);}:undefined}><td data-label="ت">{startIndex+index+1}</td><td data-label={customer?'العميل':'المورد'} className="accountNameCell">{onOpen?<button type="button" className="accountOpenCustomer" aria-label={'فتح كشف حساب '+row.name} onClick={()=>onOpen(row)}><b>{row.name}</b><small>كشف الحساب ←</small></button>:<b>{row.name}</b>}</td>{showPhone&&<td className="accountPhoneCell" data-label="رقم الهاتف">{row.phone?<PhoneActions phone={row.phone} label={row.name}/>:<span>—</span>}</td>}{customer&&showType&&<td className="accountCategoryCell" data-label="النوع"><span className={'accountTypeBadge '+row.customer_type}>{partyType(row.customer_type)}</span></td>}<td data-label={customer?'الرصيد المدين':'الرصيد للمورد'} className="accountAmountCell"><bdi>{money(row.balance)}</bdi><small>د.ع</small></td><td data-label="آخر تسديد" className="accountPaymentCell">{row.last_payment==null?'—':money(row.last_payment)}</td><td data-label="تاريخ التسديد" className="accountDateCell">{balanceDate(row.last_payment_at)}</td></tr>)}</>;
 }

@@ -1,2 +1,294 @@
-.balanceWorkspace{max-width:940px;margin:auto;color:#17364b;padding-bottom:25px}.balanceHero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;background:linear-gradient(120deg,#174d67,#0b8178);border-radius:18px;color:white;margin-bottom:16px}.balanceHero h2{margin:0;font-size:23px}.balanceHero p{font-size:12px;margin:7px 0 0}.balanceWorkspace button{border:1px solid #bdd8d8;border-radius:10px;min-height:42px;background:#eff8f5;color:#174d67;font-weight:700;padding:10px 14px;cursor:pointer}.balanceWorkspace button:disabled{opacity:.5;cursor:not-allowed}.balanceFilters{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px!important}.balanceFilters>label{display:grid;gap:7px;font-size:12px;min-width:0}.balanceFilters input:not([type=checkbox]){width:100%;min-width:0;box-sizing:border-box;border:1px solid #cdddde;border-radius:10px;min-height:44px;padding:8px;font-size:14px;background:white;color:#17364b}.balanceChecks{grid-column:1/-1;display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:14px}.balanceChecks label{display:flex;align-items:center;gap:7px;cursor:pointer}.balanceChecks input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:#0d8478}.balanceColumns{border-top:1px solid #e1ecea;padding-top:12px;font-size:12px;color:#586d77}.balanceScope{font-size:12px;color:#607780;line-height:1.8;margin:12px 3px}.balanceTotals{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:14px 0}.balanceTotals>div{display:flex;flex-direction:column;gap:9px;padding:15px;background:#eaf6f1;border:1px solid #cbe4dc;border-radius:13px}.balanceTotals strong{font-size:23px;color:#087267}.balanceTotals small{font-size:12px}.balanceTableWrap{overflow-x:auto;background:white;border:1px solid #d8e5e7;border-radius:13px}.balanceTable{width:100%;border-collapse:collapse;font-size:12px}.balanceTable th{background:#174d67;color:white;padding:11px 7px;font-weight:500}.balanceTable td{padding:12px 7px;text-align:center;border-bottom:1px solid #e2ebee;overflow-wrap:anywhere}.balanceTable td:nth-child(2){text-align:right;font-weight:600;min-width:85px}.balanceTable tbody tr:nth-child(even){background:#f2f8f8}.balanceTable td b{color:#137967}.balanceActions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}.balanceActions button:nth-child(2){background:#0c8072;color:white}@media(max-width:500px){.balanceTable{font-size:10px}.balanceTable th,.balanceTable td{padding:9px 4px}.balanceTable th{font-size:10px}.balanceTable td:nth-child(2){min-width:65px}.balanceTotals strong{font-size:21px}.balanceActions button{padding:10px 6px}.balanceFilters{gap:12px}}
-.debtorWorkspace .accountCanOpen{cursor:pointer}.debtorWorkspace .accountCanOpen:hover,.debtorWorkspace .accountCanOpen:focus-within{box-shadow:inset 0 0 0 2px #9acbc1;background-color:#f0faf7}.debtorWorkspace .accountOpenCustomer{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:0;border:0;border-radius:5px;background:transparent;color:inherit;text-align:start;font:inherit;box-shadow:none}.debtorWorkspace .accountOpenCustomer small{font-size:10px;color:#087b68;white-space:nowrap}.debtorWorkspace .accountOpenCustomer:focus-visible{outline:2px solid #008b78;outline-offset:5px}
+/* Customer receivables. Keep this layout independent of the legacy statements. */
+body.premiumSolar .appContent .dueWorkspace {
+ --due-ink:#113445;--due-text:#405d6c;--due-line:#d9e4e9;--due-teal:#006c63;
+ --due-mint:#59dfc6;--due-sun:#ffd27d;--due-bg:#f3f7f8;
+ width:100%;max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:11px;
+ text-align:start;font-size:15px;line-height:1.55;color:var(--due-ink);padding-block-end:22px;
+}
+.dueWorkspace * {box-sizing:border-box;min-width:0}
+.dueWorkspace svg {flex-shrink:0}
+.dueWorkspace :is(h1,h2,p,bdi,strong,b,small,span,time) {overflow-wrap:anywhere}
+body.premiumSolar .appContent .dueWorkspace :is(h1,h2,p){margin:0;letter-spacing:0;line-height:1.6}
+body.premiumSolar .appContent .dueWorkspace h1{font-size:clamp(19px,5vw,23px);font-weight:800;color:var(--due-ink)}
+body.premiumSolar .appContent .dueWorkspace h2{font-size:17px;font-weight:800;color:var(--due-ink)}
+body.premiumSolar .appContent .dueWorkspace p {font-size:14px;line-height:1.8;color:var(--due-text)}
+body.premiumSolar .appContent .dueWorkspace button:not(.reportButton){
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ cursor:pointer;font-family:inherit;font-size:14px!important;font-weight:700;line-height:1.5;
+ min-height:44px;border:1px solid var(--due-line);border-radius:12px;
+ background:#fff;color:var(--due-ink);padding:8px 12px;margin:0;box-shadow:none;white-space:normal;
+}
+body.premiumSolar .appContent .dueWorkspace button:disabled{cursor:default;opacity:.55}
+.dueWorkspace :is(button,select,a,input,summary):focus-visible{outline:3px solid #099382;outline-offset:2px}
+.dueWorkspace .dueMoney{display:inline;font-variant-numeric:tabular-nums;line-height:1.4;color:inherit;unicode-bidi:isolate}
+.dueWorkspace .dueMoney>span{font-size:.74em;white-space:nowrap;font-weight:600}
+.dueWorkspace .dueHead,.dueWorkspace .duePanel>header{display:flex;align-items:center;gap:9px}
+.dueHead h1,.duePanel>header h2{flex:1}
+body.premiumSolar .appContent .dueWorkspace :is(.dueHead,.duePanel>header)>button:not(.dueExportTrigger){padding:7px;width:44px;flex-shrink:0}
+body.premiumSolar .appContent .dueWorkspace .dueHead .dueExportTrigger,
+body.premiumSolar .appContent .dueWorkspace .dueHead .dueExportTrigger:hover{background:var(--due-teal);border-color:var(--due-teal);color:#fff}
+.dueWorkspace .dueHead .dueExportTrigger[aria-expanded="true"] svg {transform:rotate(180deg)}
+/* The account count is text. The two arcs visualize the amounts, not the counts. */
+.dueWorkspace .dueSummary{
+ background:radial-gradient(ellipse at 14% 8%,#15736e4f,transparent 55%),linear-gradient(113deg,#074f55,#0d3549 85%);
+ padding:13px 16px 11px;border-radius:21px;color:white;box-shadow:0 6px 17px #103c4e0e;
+ display:grid;gap:8px;grid-template-columns:minmax(0,1fr);font-size:14px;
+}
+.dueWorkspace .dueSummaryMain{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px}
+.dueWorkspace .dueSummaryMain>div:first-child>span{font-size:15px;font-weight:600;color:#e7f7f8}
+.dueWorkspace .dueSummaryMain strong{display:block;color:#fff;line-height:1.36;font-size:clamp(23px,6.4vw,32px);font-weight:800;margin-block:1px}
+.dueWorkspace .dueSummaryMain .dueMoney>span{font-size:.58em;color:#def1f0}
+body.premiumSolar .appContent .dueWorkspace .dueSummary button.dueDate{
+ margin:0 -4px -3px 0;padding:3px 4px;min-height:34px;gap:6px;border:0;
+ color:#d6ebe9;background:transparent;font-size:13px;font-weight:500;flex-wrap:wrap;justify-content:flex-start
+}
+.dueWorkspace .dueSummary button.dueDate:focus-visible{outline-color:var(--due-mint)}
+.dueWorkspace .dueRing{width:clamp(78px,21vw,95px);aspect-ratio:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.dueWorkspace .dueRing svg{width:100%;height:100%;position:absolute;inset:0;transform:scaleX(-1)}
+.dueWorkspace .dueRing b{font-size:22px;color:white;font-variant-numeric:tabular-nums;font-weight:800}
+.dueWorkspace .dueRing span{font-size:13px;color:#e0f3f1}
+.dueWorkspace .dueBreakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;border-top:1px solid #ffffff38;padding-top:7px}
+.dueWorkspace .dueBreakdown>div{display:grid;gap:2px;grid-template-columns:minmax(0,1fr)}
+.dueWorkspace .dueBreakdown>div+div{border-inline-start:1px solid #ffffff38;padding-inline-start:16px}
+.dueWorkspace .dueBreakdown>div:first-child{padding-inline-end:8px}
+.dueWorkspace .dueBreakdown>div>span{display:flex;align-items:center;gap:7px;color:#effbf9;font-size:13px;font-weight:500}
+.dueWorkspace .dueBreakdown b{font-size:clamp(16px,4.4vw,21px);color:white;font-weight:700}
+.dueWorkspace .dueBreakdown i{width:9px;height:9px;border-radius:3px;background:var(--due-mint);flex:none}
+.dueWorkspace .dueBreakdown [data-kind=system] i{background:var(--due-sun)}
+.dueWorkspace .dueCapacity {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;padding-top:10px;border-top:1px solid #ffffff38}
+.dueWorkspace .dueCapacity>span {display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;font-size:13px;color:#e8f7f9}
+.dueWorkspace .dueCapacity strong{font-size:15px;color:white}
+.dueWorkspace .dueCapacity>div{width:100%;border-radius:6px;background:#ffffff29;overflow:hidden}
+.dueWorkspace .dueCapacity i{display:block;height:5px;background:var(--due-mint)}
+.dueWorkspace .dueCapacity[data-at-limit=true] i{background:var(--due-sun)}
+.dueWorkspace .dueCapacity[data-at-limit=true]>span:nth-child(2) strong{color:var(--due-sun)}
+.dueWorkspace .dueControls,.dueWorkspace .dueSearchArea {display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.dueWorkspace .dueSearchLine{display:flex;align-items:stretch;gap:9px}
+.dueWorkspace .dueSearch{display:flex;align-items:center;gap:8px;flex:1;padding-inline:12px 6px;border-radius:13px;border:1px solid #cbdce3;color:#506d7a;background:white}
+.dueWorkspace .dueSearch:focus-within{border-color:#068678;box-shadow:0 0 0 3px #0d8b7e19}
+body.premiumSolar .appContent .dueWorkspace .dueSearch input[type=search]{
+ min-width:0!important;flex:1;appearance:none;background:transparent!important;outline:none!important;
+ box-shadow:none!important;border:none!important;padding:0!important;margin:0;
+ font:inherit;font-size:16px!important;min-height:46px;width:100%;height:auto;border-radius:0;color:var(--due-ink);
+}
+.dueWorkspace .dueSearch input::-webkit-search-cancel-button{display:none}
+body.premiumSolar .appContent .dueWorkspace .dueSearch button{padding:4px;min-width:34px;background:transparent;border:none}
+body.premiumSolar .appContent .dueWorkspace .dueFilter{color:#075e5c;background:#e4f4f0;border-color:#b8ded5;position:relative}
+body.premiumSolar .appContent .dueWorkspace .dueFilter[data-active=true]{color:#fff;background:var(--due-teal);border-color:transparent}
+.dueWorkspace .dueFilter b{position:absolute;inset-inline-end:-5px;top:-6px;background:#85450e;color:#fff;border-radius:50%;width:21px;height:21px;font-size:12px;border:1px solid #fff}
+body.premiumSolar .appContent .dueWorkspace .dueSegments{
+ display:grid;grid-template-columns:.89fr 1fr 1.23fr;gap:5px;align-items:stretch;background:#e5edef;border:1px solid #d9e4e7;
+ padding:4px;border-radius:14px;margin:0;min-width:0;max-width:none;width:100%;
+}
+body.premiumSolar .appContent .dueWorkspace .dueSegments button{
+ flex-wrap:wrap;font-size:14px!important;gap:6px;color:#36505e!important;background:transparent!important;
+ border:1px solid transparent!important;min-height:40px!important;box-shadow:none!important;
+ border-radius:10px!important;padding:6px 4px!important;white-space:normal!important;font-weight:700!important;
+}
+body.premiumSolar .appContent .dueWorkspace .dueSegments button[aria-pressed=true]{
+ color:#fff!important;background:#066c65!important;box-shadow:0 2px 5px #16313714!important;
+}
+.dueWorkspace .dueSegments small{font-size:12px;background:#fff9;border-radius:7px;min-width:21px;padding:1px 5px;font-weight:700}
+.dueWorkspace .dueSegments [aria-pressed=true] small {background:#ffffff25;color:white}
+.dueWorkspace .dueOrdering,.dueWorkspace .dueFieldActions{display:flex;gap:9px}
+.dueWorkspace .dueOrdering label{flex:1;display:flex;gap:7px;align-items:center;background:#fff;border:1px solid var(--due-line);padding-inline:11px 8px;color:#386673;border-radius:12px}
+.dueWorkspace .dueOrdering label:first-child:not(:last-child){flex:1.25}
+body.premiumSolar .smoothFrame .appContent .dueWorkspace .dueOrdering label select,
+body.premiumSolar .appContent .dueWorkspace .dueFields :is(select,input[type=date]){
+ flex:1;min-width:0!important;width:100%;min-height:43px!important;line-height:1.4;color:#143a4b;
+ font-family:inherit;font-size:15px!important;font-weight:600;border-radius:0!important;
+ border:none!important;padding:0!important;background:transparent!important;box-shadow:none!important;cursor:pointer;
+}
+.dueWorkspace .dueOrdering label:focus-within {outline:2px solid var(--due-teal)}
+.dueWorkspace .dueOrdering label:nth-last-child(1) svg{transform:rotate(90deg)}
+.dueWorkspace .dueActiveFilters{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+body.premiumSolar .appContent .dueWorkspace .dueActiveFilters button{min-height:36px;font-size:13px;color:#13565c;background:#e8f5f3;border-color:#c2dfd8;padding:6px 9px}
+body.premiumSolar .appContent .dueWorkspace .dueActiveFilters button.dueReset{margin-inline-start:auto;color:#973d32;background:transparent;border:0}
+body.premiumSolar .appContent .dueWorkspace .dueFields label{font-weight:600!important;font-size:14px!important;color:var(--due-text)!important}
+.dueWorkspace .duePanel,.dueWorkspace .dueRow{
+ background:#fff;border-radius:17px;border:1px solid var(--due-line);box-shadow:0 2px 5px #0a394005;padding:14px;
+}
+.dueWorkspace .duePanel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.dueWorkspace .dueFieldsGrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+.dueWorkspace .dueFieldsGrid label{font-weight:700;display:grid;gap:5px;grid-template-columns:minmax(0,1fr);color:var(--due-text);font-size:14px}
+body.premiumSolar .appContent .dueWorkspace .dueFieldsGrid label :is(select,input[type=date]){
+ font-size:16px!important;appearance:auto;min-height:48px!important;box-sizing:border-box;
+ border:1px solid #cadbe1!important;padding-inline:10px!important;border-radius:11px;background:#f8fbfc!important;
+}
+.dueWorkspace .dueFields input[type=date]::-webkit-date-and-time-value{text-align:start}
+.dueWorkspace .dueChecks {display:flex;flex-wrap:wrap;gap:0 17px;align-items:center;border-top:1px solid var(--due-line);padding-top:6px}
+.dueWorkspace .dueChecks label{display:flex;gap:7px;align-items:center;font-weight:600;min-height:43px;font-size:14px;cursor:pointer}
+body.premiumSolar .appContent .dueWorkspace .dueChecks input[type=checkbox]{width:19px!important;height:19px!important;min-height:19px!important;accent-color:var(--due-teal);margin:0}
+.dueWorkspace .dueFieldActions button{flex:1}
+body.premiumSolar .appContent .dueWorkspace .dueFieldActions button:first-child{background:var(--due-teal);color:white;border-color:var(--due-teal)}
+.dueWorkspace .dueResultCount{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dueWorkspace .dueTable,.dueWorkspace .dueGroup{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+.dueWorkspace .dueGroupHeading {display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between;background:#dcebec;border:1px solid #ccdee1;border-radius:13px;padding:11px 13px}
+.dueGroupHeading>div,.dueGroupHeading strong{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.dueGroupHeading small{color:var(--due-text);font-size:13px}
+.dueGroupHeading b{color:#0d5557;font-size:17px}
+.dueWorkspace .dueRow {
+ display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);
+ grid-template-areas:"client amount" "meta amount" "paid paid" "phone phone" "actions actions";
+ column-gap:9px;align-items:center;
+}
+.dueWorkspace .dueRow[data-linked=true]{cursor:pointer}
+.dueWorkspace .dueRow:is(:focus-within,:hover){border-color:#8bbeb8}
+.dueWorkspace .dueRow .dueIdentity{grid-area:client;line-height:1.55;font-weight:800;font-size:17px}
+body.premiumSolar .appContent .dueWorkspace .dueIdentity button.accountOpenCustomer {
+ display:block;color:var(--due-ink);font:inherit;font-size:inherit!important;font-weight:800!important;text-align:start;background:none;box-shadow:none;
+ padding:0;min-height:0;border:0;line-height:1.6;width:100%;
+}
+.dueWorkspace .dueMeta{grid-area:meta;display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin-top:5px}
+.dueWorkspace .dueMeta:empty{display:none}
+.dueWorkspace .dueMeta>span{display:inline-flex;align-items:center;gap:4px;color:var(--due-text);font-size:13px;font-weight:500}
+.dueWorkspace .dueMeta .dueBadge {font-size:12px;line-height:1.65;font-weight:700;padding:3px 8px;border-radius:8px;background:#e6f1fb;color:#15537c}
+.dueWorkspace .dueMeta .dueBadge.system{background:#fff2d9;color:#884608}
+.dueWorkspace .dueAmount {grid-area:amount;text-align:end;white-space:normal;font-weight:500;display:grid;gap:2px;grid-template-columns:minmax(0,1fr)}
+.dueWorkspace .dueAmount>span {line-height:1.45;display:block;font-size:13px;color:var(--due-text)}
+.dueWorkspace .dueAmount strong {font-size:clamp(17px,4.8vw,20px);font-weight:800;color:#00655e;line-height:1.45}
+.dueWorkspace .duePaid{grid-area:paid;display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+ background:var(--due-bg);margin-top:12px;padding:9px 10px;border-radius:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.dueWorkspace .duePaidLabel,.dueWorkspace .duePaid time,.dueWorkspace .dueContact>span:not(.phoneContacts) {font-size:13px;color:var(--due-text)}
+.dueWorkspace .duePaid time {margin-right:auto}
+.dueWorkspace .dueUnpaid {margin-inline-start:auto}
+.dueWorkspace .duePaid b{font-size:14px;color:var(--due-ink)}
+.dueWorkspace .dueUnpaid{color:#864f0e;font-weight:600}
+.dueWorkspace .dueContact {grid-area:phone;padding-top:10px}
+.dueWorkspace .dueContact .phoneContacts{display:grid;grid-template-columns:minmax(0,1fr)}
+.dueWorkspace .dueContact .phoneActions {display:flex;gap:9px;align-items:center;direction:rtl}
+.dueWorkspace .dueContact .phoneActionNumber{flex:1;direction:ltr;text-align:right;font-size:15px;line-height:1.4;font-weight:600;color:#294758}
+body.premiumSolar .appContent .dueWorkspace .dueContact .phoneActions>a {width:38px;height:38px;border-radius:11px}
+.dueWorkspace .dueContact svg{width:19px;height:19px}
+.dueWorkspace .dueActions{grid-area:actions;display:flex;gap:9px;padding-top:11px}
+body.premiumSolar .appContent .dueWorkspace .dueActions button{
+ flex:1;min-height:42px;padding:7px 6px;font-size:14px;border-radius:11px;color:#15485b;
+}
+body.premiumSolar .appContent .dueWorkspace button.duePay{background:#e4f5f1;border-color:#bce5da;color:#00685d}
+.dueWorkspace .dueLoading,.dueWorkspace .dueEmpty,.dueWorkspace .dueError{justify-items:center;text-align:center;align-content:center;padding:26px;color:var(--due-teal)}
+.dueWorkspace .dueLoading{min-height:186px}
+.dueWorkspace .dueError{color:#9a342d;background:#fff8f6;border-color:#f1cec7}
+body.premiumSolar .appContent .dueWorkspace .dueHistorical{background:#fff4df;color:#74420a;font-weight:600;padding:11px 13px;border-radius:12px}
+.dueWorkspace .dueLegacy summary{min-height:46px;color:#805010}
+.dueWorkspace .dueLegacy summary svg:last-child{margin-inline-start:auto}
+.dueWorkspace .dueLegacy[open] summary svg:last-child,.dueWorkspace button.dueToTop svg{transform:rotate(180deg)}
+.dueWorkspace .dueLegacy article {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-top:11px;color:#674519}
+.dueWorkspace .dueLegacy article>div {display:grid;gap:2px;font-size:14px}
+.dueWorkspace .dueLegacy article small {color:#715538;font-size:13px}
+.dueWorkspace .dueLegacy article bdi {font-weight:700}
+.dueWorkspace .dueNote {border-top:1px solid var(--due-line);padding:12px 3px 0}
+.dueWorkspace .dueExport .reportExport{display:grid;gap:10px}
+body.premiumSolar .appContent .dueWorkspace .dueExport .reportExportButtons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+body.premiumSolar .appContent .dueWorkspace .dueExport .reportExportButtons .reportButton{width:100%!important;min-height:45px!important;font-size:14px!important}
+.dueWorkspace .dueExport .reportExportStatus {font-size:13px;color:var(--due-text)}
+@media(min-width:670px){
+ .dueWorkspace .dueSummary{grid-template-columns:1.05fr 1.25fr;align-items:center;gap:20px;padding:20px 22px}
+ .dueWorkspace .dueSummary[data-single=true]{grid-template-columns:minmax(0,1fr)}
+ .dueWorkspace .dueCapacity{grid-column:1/-1}
+ .dueWorkspace .dueBreakdown{padding-top:0;border-top:none;border-inline-start:1px solid #ffffff38;padding-inline-start:18px}
+ .dueWorkspace .dueBreakdown b{font-size:clamp(16px,2.2vw,21px)}
+ .dueWorkspace .duePanel.dueExport{grid-template-columns:1fr 1fr}
+ .dueWorkspace .dueExport>header,.dueWorkspace .dueExport .reportExport{grid-column:1/-1}
+ body.premiumSolar .appContent .dueWorkspace .dueExport .reportExportButtons{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(min-width:670px) and (max-width:879px){
+ .dueWorkspace .dueSummary{grid-template-columns:1.13fr 1fr;gap:15px}
+ .dueWorkspace .dueSummaryMain strong{font-size:24px}
+ .dueWorkspace .dueRing{width:80px}
+ .dueWorkspace .dueBreakdown{grid-template-columns:minmax(0,1fr);gap:12px}
+ .dueWorkspace .dueBreakdown>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+ .dueWorkspace .dueBreakdown>div:first-child{padding:0}
+ .dueWorkspace .dueBreakdown>div+div{border:0;padding:0}
+}
+@media(min-width:820px){
+ .dueWorkspace .dueSearchArea {grid-template-columns:1.2fr 1fr;align-items:stretch}
+ .dueWorkspace .dueOrdering{width:auto;justify-self:start;max-width:100%}
+ .dueWorkspace .dueOrdering label{min-width:195px}
+ .dueWorkspace .dueOrdering label:first-child:not(:last-child){min-width:235px}
+ .dueWorkspace .dueRow{
+  grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.04fr) minmax(0,1.05fr) minmax(0,.85fr);
+  grid-template-areas:"client amount paid phone actions" "meta amount paid phone actions";gap:3px 15px;align-items:center;padding:14px 17px;
+ }
+ .dueWorkspace .dueIdentity {align-self:end}
+ .dueWorkspace .dueMeta {align-self:start}
+ .dueWorkspace .dueAmount {text-align:start}
+ .dueWorkspace .duePaid {display:grid;grid-template-columns:minmax(0,1fr);align-self:stretch;align-content:center;gap:3px;margin:0;padding:8px 12px}
+ .dueWorkspace .duePaid time,.dueWorkspace .dueUnpaid{margin:0}
+ .dueWorkspace .dueContact,.dueWorkspace .dueActions{padding:0}
+ .dueWorkspace .dueContact .phoneActionNumber{flex-basis:100%}
+ .dueWorkspace .dueActions{flex-direction:column;gap:6px}
+ .dueWorkspace .dueRow[data-phone=false]{grid-template-columns:1.35fr 1fr 1fr .85fr;grid-template-areas:"client amount paid actions" "meta amount paid actions"}
+ .dueWorkspace .dueRow[data-actions=false]{grid-template-columns:1.35fr 1fr 1fr 1fr;grid-template-areas:"client amount paid phone" "meta amount paid phone"}
+ .dueWorkspace .dueRow[data-actions=false][data-phone=false]{grid-template-columns:1.4fr 1fr 1fr;grid-template-areas:"client amount paid" "meta amount paid"}
+}
+@media(min-width:590px) and (max-width:819px){
+ .dueWorkspace .dueRow {grid-template-columns:1fr 1fr;grid-template-areas:"client amount" "meta amount" "paid paid" "phone actions";column-gap:16px}
+ .dueWorkspace .dueRow[data-phone=false]{grid-template-areas:"client amount" "meta amount" "paid paid" "actions actions"}
+}
+@media(min-width:820px) and (max-width:950px){
+ .dueWorkspace .dueRow{column-gap:10px;padding-inline:13px}
+ .dueWorkspace .dueAmount strong{font-size:17px}
+ .dueWorkspace .dueActions button svg{display:none}
+}
+@media(max-width:380px){
+ .dueWorkspace .dueHead{gap:6px}
+ body.premiumSolar .appContent .dueWorkspace .dueHead .dueExportTrigger{padding-inline:9px}
+ .dueWorkspace .dueSummary {padding:12px}
+ .dueWorkspace .dueBreakdown>div+div{padding-inline-start:10px}
+ .dueWorkspace .dueRow{padding:12px}
+ .dueWorkspace .dueRow .dueIdentity{font-size:16px}
+ .dueWorkspace .dueAmount strong{font-size:17px}
+ .dueWorkspace .dueOrdering label{padding-inline:7px 5px;gap:4px}
+ .dueWorkspace .duePaid{padding:8px;gap:4px}
+}
+@media(max-width:350px){
+ .dueWorkspace .dueOrdering svg,.dueWorkspace .dueSearch>svg,.dueWorkspace .dueHead .dueExportTrigger svg{display:none}
+ .dueWorkspace .dueRing {width:70px}
+ .dueWorkspace .dueSummaryMain strong{font-size:21px}
+ .dueWorkspace .dueSummaryMain>div:first-child>span{font-size:14px}
+ body.premiumSolar .appContent .dueWorkspace .dueSegments button{font-size:13px!important;gap:3px}
+ .dueWorkspace .dueSegments small{padding:1px 3px}
+ .dueWorkspace .dueBreakdown b{font-size:15px}
+ .dueWorkspace .dueSearch {padding-inline-start:9px;gap:3px}
+ body.premiumSolar .appContent .dueWorkspace .dueFilter{padding-inline:9px}
+}
+@media(hover:hover){
+ body.premiumSolar .appContent .dueWorkspace button:not(:disabled):hover{filter:brightness(.96)}
+ body.premiumSolar .appContent .dueWorkspace .dueIdentity button:hover{text-decoration:underline}
+}
+/* Long IQD amounts retain every digit. Let the unit move to a separate line. */
+.dueWorkspace .dueSummaryMain>div:first-child,
+.dueWorkspace .dueBreakdown>div,
+.dueWorkspace .dueAmount{container-type:inline-size}
+.dueWorkspace .dueMoney[data-size=long]{font-size:.9em}
+.dueWorkspace .dueMoney[data-size=wide]{font-size:.82em}
+.dueWorkspace .dueMoney bdi{display:inline-block;white-space:nowrap}
+@supports (font-size:1cqi){
+ .dueWorkspace .dueSummaryMain strong .dueMoney[data-size=long]{font-size:clamp(18px,10cqi,30px)}
+ .dueWorkspace .dueSummaryMain strong .dueMoney[data-size=wide]{font-size:clamp(16px,8.5cqi,28px)}
+ .dueWorkspace :is(.dueBreakdown,.dueAmount) .dueMoney[data-size=long]{font-size:clamp(14px,10.1cqi,19px)}
+ .dueWorkspace :is(.dueBreakdown,.dueAmount) .dueMoney[data-size=wide]{font-size:clamp(13px,8.7cqi,18px)}
+}
+@media(max-width:589px){
+ .dueWorkspace .dueRow{row-gap:0}
+ .dueWorkspace .dueContact{padding-top:7px}
+ .dueWorkspace .dueActions{padding-top:8px}
+ .dueWorkspace .duePaid{margin-top:9px}
+ .dueWorkspace .dueAmount {align-self:start}
+ .dueWorkspace .dueRow .dueIdentity{align-self:start}
+ .dueWorkspace .dueRow .dueMeta{align-self:start}
+}
+@media(max-width:400px){
+ .dueWorkspace .dueRow:has(.dueAmount .dueMoney[data-size=wide]){
+  grid-template-areas:"client client" "meta meta" "amount amount" "paid paid" "phone phone" "actions actions";
+ }
+ .dueWorkspace .dueAmount:has(.dueMoney[data-size=wide]){
+  display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:space-between;margin-top:8px;
+ }
+ .dueWorkspace .dueAmount .dueMoney[data-size=wide]{font-size:16px}
+ .dueWorkspace .dueBreakdown:has(.dueMoney[data-size=wide]){grid-template-columns:minmax(0,1fr);gap:4px}
+ .dueWorkspace .dueBreakdown:has(.dueMoney[data-size=wide]) .dueMoney{font-size:15px}
+ .dueWorkspace .dueBreakdown:has(.dueMoney[data-size=wide])>div{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border:0;padding:0;
+ }
+}

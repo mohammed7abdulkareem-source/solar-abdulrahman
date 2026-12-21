@@ -76,7 +76,13 @@ const artifacts='/workspace/solar-review/accounts-v333';await mkdir(artifacts,{r
 const format=value=>Number(value).toLocaleString('en-US',{maximumFractionDigits:2});
 async function home(page){await page.getByRole('button',{name:'← الرئيسية',exact:true}).click();}
 async function section(page,name){await page.getByRole('button',{name:'التسديدات والحسابات',exact:true}).click();await page.getByRole('button',{name,exact:true}).click();}
-async function ready(page){await page.locator('.reportExportButtons button.download:not([disabled])').waitFor({timeout:60000});}
+async function ready(page){
+ const show=page.locator('.dueExportTrigger[aria-expanded="false"]:enabled');
+ const download=page.locator('.reportExportButtons button.download:not([disabled])');
+ await show.or(download).first().waitFor({timeout:60000});
+ if(await show.isVisible())await show.click();
+ await download.waitFor({timeout:60000});
+}
 async function download(page,label,file){const pending=page.waitForEvent('download');await page.getByRole('button',{name:label,exact:true}).click();const item=await pending;assert.ok(item.suggestedFilename().endsWith('.pdf'));await item.saveAs(artifacts+'/'+file);const bytes=await readFile(artifacts+'/'+file);assert.equal(bytes.subarray(0,8).toString(),'%PDF-1.4');return bytes;}
 try{
  const page=await session(admin);await section(page,'مدينون العملاء');await ready(page);
