@@ -62,8 +62,6 @@ body.premiumSolar .smoothFrame .dashboardHome.generalDashboard .dashboardSearchM
 }
 .dashboardHome.generalDashboard .generalDirectory .generalSectionCard b {line-height:1.55;color:#103b49}
 .dashboardHome.generalDashboard .generalDirectory .generalSectionCard:hover {border-color:var(--card-ink)}
-.dashboardHome.generalDashboard .generalDirectory .generalCategoryNav {margin-bottom:14px}
-.dashboardHome.generalDashboard .generalDirectory .generalCategoryNav a {border-radius:11px;min-height:44px}
 
 @media(max-width:900px){
  .dashboardHome.generalDashboard .generalDirectory .generalSectionCard {min-height:86px;gap:5px}

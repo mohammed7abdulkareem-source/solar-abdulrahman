@@ -1,3 +1,4 @@
+import {supplierPosition,withPostedBalances} from './supplier-voucher-values.mjs';
 import {phoneContactDocument} from './phone-contact-utils.mjs';
 import {accountEffect,accountLabel} from './reconciliation-utils.mjs';
 import {supplierLabel,supplierIsCharge,escapeHtml as e,dateKey,receiptNumber} from './supplier-utils.mjs';
@@ -5,7 +6,7 @@ import {formatMoney as money,currencyUnit as unit} from './money-format.mjs';
 export const partyInitials=name=>String(name||'').trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase();
 export function partyBalanceMeaning(type,value){
  if(Number(value)===0)return 'الحساب متعادل';
- return type==='supplier'?(Number(value)>0?'مستحق للمورد':'رصيد لنا عند المورد'):(Number(value)>0?'مستحق لنا على العميل':'رصيد للعميل عندنا');
+ return type==='supplier'?supplierPosition(value):(Number(value)>0?'مستحق لنا على العميل':'رصيد للعميل عندنا');
 }
 export const partyBalanceLegend=type=>type==='supplier'?'الرصيد الموجب مستحق للمورد، والسالب رصيد لنا عنده.':'الرصيد الموجب مستحق لنا على العميل، والسالب رصيد للعميل عندنا.';
 export function partyReportScope(account,period,from='',to='',filters={}){
@@ -45,6 +46,16 @@ export function supplierAccount(data,name,transactions=[],revision=data.revision
    label:original?supplierLabel(original)+(historical?' · أصل الوصل قبل التصحيح':''):r.archivedPurchase?({original:'شراء ملغى',correction:'تصحيح شراء'}[r.archivedPurchase.entryRole]||'إلغاء شراء'):r.note||'تسوية حساب',notes:r.archivedPurchase?[r.archivedPurchase.party,r.archivedPurchase.notes].filter(Boolean).join(' · '):original?.notes||r.note||'',category,kind:original?.kind,voided:original?.voided,voidedAt:t?.supplier_payment_voided_at,rate:Number(r.rate),original,currentOriginal:historical?current:null,revision};
  });
  return {id:data.supplierId||data.id,name,type:'supplier',currency,rows,revision};
+}
+// Locate the payment in its original account currency revision. Never use a
+// supplier's current balance in place of the historical running balance.
+export function archivedSupplierPayment(receipt,statement){
+ if(!receipt?.id||!receipt.supplierId||String(receipt.supplierId)!==String(statement?.supplierId)||!Array.isArray(statement.rows))return receipt;
+ const posting=statement.rows.find(r=>!r.receiptRestricted&&!r.correction_for&&r.transaction?.kind==='supplier_payment'&&String(r.transaction.id)===String(receipt.id));
+ if(!posting||receipt.accountCurrency!==posting.currency||receipt.accountRevision!=null&&String(receipt.accountRevision)!==String(posting.revision))return receipt;
+ const {rows}=supplierAccount(statement,receipt.party,[],posting.revision);
+ const entry=compactPeriod(rows).all.find(r=>r.id===posting.id);
+ return withPostedBalances(receipt,entry);
 }
 export function compactPeriod(rows,from='',to='',category='all',query=''){
  let balance=0,opening=0;const period=[];

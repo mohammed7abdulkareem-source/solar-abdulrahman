@@ -27,7 +27,6 @@ export default function GroupedSectionDirectory({profile, order=[], query='', on
   const active = filtered.find(group => group.id === picked) || filtered[0];
   const shown = needle ? filtered : active ? [active] : [];
   const recent = recentSections(profile);
-  const shortcuts = recent.length ? recent : defaultShortcuts.filter(id => canOpenPage(profile, id)).slice(0, 3);
 
   function go(event, id) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -42,9 +41,9 @@ export default function GroupedSectionDirectory({profile, order=[], query='', on
 
   return <nav className="groupedSectionDirectory workspaceHomeDirectory" aria-label="أقسام البرنامج حسب المجموعات">
     {!needle && <>
-      {shortcuts.length > 0 && <div className="dashboardShortcuts">
-        <h2 className="workspaceQuickHeading">{recent.length ? 'آخر الأقسام المستخدمة' : 'وصول سريع'}</h2>
-        <div className="workspaceHomeQuick">{shortcuts.map(id =>
+      {recent.length > 0 && <div className="dashboardShortcuts">
+        <h2 className="workspaceQuickHeading">آخر الأقسام المستخدمة</h2>
+        <div className="workspaceHomeQuick">{recent.map(id =>
           <a href={'/?section=' + id} key={id} onClick={event => go(event, id)}>
             <AppIcon name={id} size={19}/><span>{labels.get(id)}</span>
           </a>)}</div>

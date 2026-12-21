@@ -63,9 +63,6 @@ body.premiumSolar .generalDesignTheme .appContent .generalHomeSearch input:not([
 .generalDirectorySummary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 12px; }
 .generalDirectorySummary > span { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #627d88; }
 .generalDirectorySummary > b { font-size: 12px; font-weight: 600; color: #377467; border: 1px solid #d6eae3; border-radius: 8px; padding: 3px 9px; background: #eef8f3; white-space: nowrap; }
-.generalCategoryNav { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; padding-bottom: 3px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
-.generalCategoryNav a { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 7px; min-height: 44px; padding: 8px 12px; border: 1px solid #dce7eb; border-radius: 11px; color: #536f7b; background: white; font-size: 12px; text-decoration: none; white-space: nowrap; }
-.generalCategoryNav a:hover { color: #087f70; border-color: #a4cfc4; background: #f3faf7; }
 .generalSectionGroups { display: grid; gap: 22px; min-width: 0; }
 .generalSectionGroup { --group-accent: #087f74; --group-soft: #e7f5f0; min-width: 0; scroll-margin-top: 94px; }
 .generalSectionGroup.blue { --group-accent: #287abb; --group-soft: #edf5fd; }
@@ -129,7 +126,6 @@ body.premiumSolar .generalDesignTheme .workspaceDialogBody > header { position: 
 .generalDesignTheme .generalDirectoryCompact .generalSectionCard > svg { display: none; }
 .generalDesignTheme .generalDirectoryCompact .generalSectionIcon { width: 36px; height: 36px; border-radius: 10px; }
 .generalDesignTheme .generalDirectoryCompact .generalSectionIcon svg { width: 21px; height: 21px; }
-.generalDesignTheme .generalDirectoryCompact .generalCategoryNav { margin-bottom: 16px; }
 .generalDesignTheme .generalDirectoryCompact .generalSectionGroup { scroll-margin-top: 85px; }
 
 /* Portalled notices use the same touch sizes as the chosen workspace. */
@@ -168,20 +164,16 @@ body[data-workspace-design=general] .notificationPanel h2 { font-size: 23px; }
   .generalDesignTheme .generalSectionCard > svg { display: none; }
   .generalDesignTheme .generalSectionIcon { width: 37px; height: 39px; border-radius: 11px; }
   .generalDesignTheme .generalSectionIcon svg { width: 23px; height: 23px; }
-  .generalDesignTheme .generalCategoryNav { margin-inline-end: -16px; padding-inline-end: 16px; gap: 7px; scrollbar-width: none; }
-  .generalDesignTheme .generalCategoryNav a { padding: 8px 10px; font-size: 11px; gap: 6px; }
   .generalDesignTheme .generalSectionGroups { gap: 23px; }
   body.premiumSolar .generalDesignTheme .generalSectionGroup h2 { font-size: 15px; }
   body.premiumSolar .generalDesignTheme :is(.cfTabs,.quoteTabs,.inventoryTabs,.profitWorkspaceTabs,.statusTabs,.movementTabsThree) button { font-size: 13px !important; padding: 9px 8px; }
   body.premiumSolar .generalDesignTheme .deskTable :is(th,td) { padding: 10px 8px; }
-  .generalDesignTheme .generalDirectoryCompact .generalCategoryNav { margin-inline-end: -17px; padding-inline-end: 17px; }
 }
 @media(max-width:370px) {
   body.premiumSolar .generalDesignTheme .appContent > main { padding-inline: 12px !important; }
   .generalDesignTheme .generalSectionGrid { gap: 8px; }
   .generalDesignTheme .generalSectionCard { padding: 12px 8px; gap: 7px; }
   .generalDesignTheme .generalSectionCard b { font-size: 12px; }
-  .generalDesignTheme .generalCategoryNav { margin-inline-end: 0; padding-inline-end: 0; }
   body.premiumSolar .generalDesignTheme .cfBalanceCard { padding: 12px 10px; }
   body.premiumSolar .generalDesignTheme .cfBalanceCard bdi { font-size: 20px; }
   body.premiumSolar .generalDesignTheme .cfBalanceCard bdi.cfLongAmount { font-size: 16px; }
@@ -233,16 +225,13 @@ body.premiumSolar .generalDesignTheme .generalRefresh {
 .generalDesignTheme .generalDirectorySummary > span { color: #375b6e; font-size: 14px; font-weight: 700; }
 .generalDesignTheme .generalDirectorySummary > span svg { color: #00897b; }
 .generalDesignTheme .generalDirectorySummary > b { color: #087f70; background: #daf5eb; border-color: #a7ddc9; }
-.generalDesignTheme .generalCategoryNav { margin-bottom: 17px; }
-.generalDesignTheme .generalCategoryNav a { color: var(--group-accent); background: var(--group-soft); border-color: var(--group-border); font-weight: 700; }
-.generalDesignTheme .generalCategoryNav a:hover { color: var(--group-accent); background: var(--group-soft); filter: brightness(.97); }
 
-.generalDesignTheme :is(.generalSectionGroup,.generalCategoryNav a).green { --group-accent:#087d70; --group-soft:#def6ec; --group-border:#b6e5d7; }
-.generalDesignTheme :is(.generalSectionGroup,.generalCategoryNav a).blue { --group-accent:#226fb5; --group-soft:#e3f1ff; --group-border:#bfdcf6; }
-.generalDesignTheme :is(.generalSectionGroup,.generalCategoryNav a).orange { --group-accent:#a56b0b; --group-soft:#fff0d3; --group-border:#f4d49c; }
-.generalDesignTheme :is(.generalSectionGroup,.generalCategoryNav a).violet { --group-accent:#7154a8; --group-soft:#f0e9ff; --group-border:#d7c9f1; }
-.generalDesignTheme :is(.generalSectionGroup,.generalCategoryNav a).rose { --group-accent:#ae547b; --group-soft:#ffedf3; --group-border:#f2cadb; }
-.generalDesignTheme :is(.generalSectionGroup,.generalCategoryNav a).slate { --group-accent:#486d8a; --group-soft:#e8f1f8; --group-border:#c8dce9; }
+.generalDesignTheme .generalSectionGroup.green { --group-accent:#087d70; --group-soft:#def6ec; --group-border:#b6e5d7; }
+.generalDesignTheme .generalSectionGroup.blue { --group-accent:#226fb5; --group-soft:#e3f1ff; --group-border:#bfdcf6; }
+.generalDesignTheme .generalSectionGroup.orange { --group-accent:#a56b0b; --group-soft:#fff0d3; --group-border:#f4d49c; }
+.generalDesignTheme .generalSectionGroup.violet { --group-accent:#7154a8; --group-soft:#f0e9ff; --group-border:#d7c9f1; }
+.generalDesignTheme .generalSectionGroup.rose { --group-accent:#ae547b; --group-soft:#ffedf3; --group-border:#f2cadb; }
+.generalDesignTheme .generalSectionGroup.slate { --group-accent:#486d8a; --group-soft:#e8f1f8; --group-border:#c8dce9; }
 .generalDesignTheme .generalSectionGroups { gap: 16px; }
 .generalDesignTheme .generalSectionGroup { overflow: hidden; background: #fff; border: 1px solid #dae8ef; border-radius: 19px; box-shadow: 0 5px 16px #163f5309; }
 .generalDesignTheme .generalSectionGroup > header { gap: 10px; margin: 0; padding: 12px 14px; background: var(--group-soft); border-bottom: 1px solid var(--group-border); }

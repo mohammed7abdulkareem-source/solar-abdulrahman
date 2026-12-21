@@ -1,14 +1,11 @@
+import {baghdadDayKey} from './baghdad-day.mjs';
+export {baghdadDayKey};
 import {phoneContactDocument,splitContactPhones} from './phone-contact-utils.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 import {escapeHtml,money} from './supplier-utils.mjs';
 import {customerNameKey,customerPhoneKey} from './customer-utils.mjs';
 
-const baghdadDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'});
 const accountDate=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad'});
-export function baghdadDayKey(value){
- const parts=Object.fromEntries(baghdadDay.formatToParts(value).map(({type,value})=>[type,value]));
- return [parts.year.padStart(4,'0'),parts.month,parts.day].join('-');
-}
 export const baghdadToday=()=>baghdadDayKey(new Date());
 export function balanceDate(value){
  const date=value?new Date(value):null;

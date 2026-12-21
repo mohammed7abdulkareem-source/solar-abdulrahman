@@ -9,20 +9,37 @@ import {systemPaymentDocument} from './system-payment-utils.mjs';
 import {currencyLabel} from './fx-utils.mjs';
 import ReportActions from './report-actions';
 import PhoneActions from './phone-actions';
+import SupplierVoucherSummary from './supplier-voucher-summary';
+import {archivedSupplierPayment} from './compact-party-utils.mjs';
 import AppIcon from './app-icons';
-import {canAccessSupplier,canRequestReceiptDeletion} from './access-utils.mjs';
+import {canAccessSupplier,canOpenPage,canRequestReceiptDeletion} from './access-utils.mjs';
 import {requestReceiptDeletion} from './receipt-deletion.mjs';
 
 function PaymentReceipt({row,a4,profile}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  useEffect(()=>{let live=true;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);setData(null);setError('');
-  supabase.rpc('solar_payment_history',{action:'get',payload:{id:row.id}}).abortSignal(controller.signal).then(({data,error})=>{if(error)throw error;if(!data?.receipt||(data.type==='supplier'&&!canAccessSupplier(profile,data.receipt)))throw new Error('الوصل غير متاح');if(live)setData(data);}).catch(e=>{if(live)setError(e.code?e.message:'تعذر تحميل الوصل. أعد المحاولة.');}).finally(()=>clearTimeout(timer));
+  async function load(){
+   const {data,error}=await supabase.rpc('solar_payment_history',{action:'get',payload:{id:row.id}}).abortSignal(controller.signal);
+   if(error)throw error;
+   if(!data?.receipt||(data.type==='supplier'&&!canAccessSupplier(profile,data.receipt)))throw new Error('الوصل غير متاح');
+   const receipt=data.receipt;
+   if(live&&data.type==='supplier'&&receipt.supplierId&&canOpenPage(profile,'supplierStatement')&&
+      (receipt.beforeBalance==null||receipt.afterBalance==null)){
+    // An archived voucher is still usable if its ledger is no longer visible.
+    try{
+     const {data:statement,error}=await supabase.rpc('solar_fx',{action:'statement',payload:{supplierId:receipt.supplierId}}).abortSignal(controller.signal);
+     if(live&&!error)return setData({...data,receipt:archivedSupplierPayment(receipt,statement)});
+    }catch{/* Use the original receipt without an inferred balance. */}
+   }
+   if(live)setData(data);
+  }
+  load().catch(e=>{if(live)setError(e.code?e.message:'تعذر تحميل الوصل. أعد المحاولة.');}).finally(()=>clearTimeout(timer));
   return()=>{live=false;clearTimeout(timer);controller.abort();};
  },[row.id,retry,profile]);
  if(error)return <p className="workflowError" role="alert">{error}<button type="button" onClick={()=>setRetry(n=>n+1)}>إعادة المحاولة</button></p>;
  if(!data)return <p role="status">جاري تحميل الوصل الأصلي…</p>;
  const receipt=data.receipt,doc=data.type==='supplier'?supplierDocument(receipt):systemPaymentDocument(receipt);
- return <div className="paymentArchiveDetail" aria-label="تفاصيل وصل التسديد">{data.type==='customer'&&<dl className="paymentArchiveBalances"><div><dt>الحساب السابق</dt><dd><bdi>{money(receipt.oldBalance)} د.ع</bdi></dd></div><div><dt>الحساب بعد التسديد</dt><dd><bdi>{money(receipt.remaining)} د.ع</bdi></dd></div>{receipt.invoice&&<div><dt>المنظومة المرتبطة</dt><dd>#{receipt.invoice.receiptNo}</dd></div>}</dl>}<ReportActions enabled html={a4(doc.title,doc.body,doc.total,doc.subtitle)} filename={'تسديد-'+row.kind+'-'+row.receiptNo}/></div>;
+ return <div className="paymentArchiveDetail" aria-label="تفاصيل وصل التسديد">{data.type==='supplier'&&<SupplierVoucherSummary row={receipt}/>}{data.type==='customer'&&<dl className="paymentArchiveBalances"><div><dt>الحساب السابق</dt><dd><bdi>{money(receipt.oldBalance)} د.ع</bdi></dd></div><div><dt>الحساب بعد التسديد</dt><dd><bdi>{money(receipt.remaining)} د.ع</bdi></dd></div>{receipt.invoice&&<div><dt>المنظومة المرتبطة</dt><dd>#{receipt.invoice.receiptNo}</dd></div>}</dl>}<ReportActions enabled html={a4(doc.title,doc.body,doc.total,doc.subtitle)} filename={data.type==='supplier'?doc.title+'-'+row.receiptNo:'تسديد-'+row.kind+'-'+row.receiptNo}/></div>;
 }
 export default function PaymentHistory({profile,a4,onChanged,filterKind=''}){
  const [mode,setMode]=useRecordView(profile.id,'payments'),[query,setQuery]=useState(''),[search,setSearch]=useState(''),[kind,setKind]=useState(filterKind),[from,setFrom]=useState(''),[to,setTo]=useState(''),[offset,setOffset]=useState(0),[position,setPosition]=useState(0),[refresh,setRefresh]=useState(0),[expanded,setExpanded]=useState(null);

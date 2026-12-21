@@ -1,3 +1,4 @@
+import {baghdadDayKey} from './baghdad-day.mjs';
 import {purchaseInboundText} from './purchase-inbound.mjs';
 import {supplierPaymentDocument} from './supplier-payment-document.mjs';
 import {phoneContactDocument} from './phone-contact-utils.mjs';
@@ -11,7 +12,7 @@ export const receiptQuery=value=>normalizeSearch(value).replace(/[#٬,\s]/g,'');
 export const matchesReceipt=(row,query)=>!query||receiptQuery(receiptNumber(row)).includes(receiptQuery(query))||normalizeSearch(row.party).includes(normalizeSearch(query));
 export const moneyInput=value=>normalizeSearch(value).replace(/[,٬\s]/g,'').replace(/٫/g,'.');
 export const supplierEffect=t=>t.kind==='supplier_payment'?-Number(t.total||0):t.cash?0:Number(t.total||0);
-export const dateKey=value=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+export const dateKey=value=>baghdadDayKey(new Date(value));
 export function supplierLedger(tx,party,from='',to=''){
  const rows=tx.filter(t=>['purchase','supplier_payment'].includes(t.kind)&&(t.partyId?String(t.partyId)===String(party?.id):t.party===party?.name)).sort((a,b)=>new Date(a.date)-new Date(b.date)||Number(a.id)-Number(b.id));
  let balance=0,opening=0;const data=[];

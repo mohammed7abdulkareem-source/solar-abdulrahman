@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import AppIcon from './app-icons';
-export const sectionDesigns=[['general','التصميم العام','grid','كل الأقسام مع اختصارات سريعة'],['groups','التصميم المجمّع','document','الأقسام حسب المجموعة'],['columns','تصميم الأعمدة','grid','ترتيب وأعمدة مخصّصة'],['premium','تصميم بريميوم','sun','واجهة داكنة وذهبية'],['desk','تصميم المكتب','building','قائمة صغيرة ووصول سريع'],['solar','أفق سولار','sun','واجهة بألوان الشمس']];
+export const sectionDesigns=[['general','التصميم العام','grid','كل الأقسام مرتّبة حسب المجموعة'],['groups','التصميم المجمّع','document','الأقسام حسب المجموعة'],['columns','تصميم الأعمدة','grid','ترتيب وأعمدة مخصّصة'],['premium','تصميم بريميوم','sun','واجهة داكنة وذهبية'],['desk','تصميم المكتب','building','قائمة أقسام مختصرة'],['solar','أفق سولار','sun','واجهة بألوان الشمس']];
 export default function SectionDesignSelector({state,embedded=false}){
  const {layout,setLayout,loading,error,setError}=state,[open,setOpen]=useState(false),[busy,setBusy]=useState(false),dock=useRef(null),lock=useRef(false);
  useEffect(()=>{if(!open)return;const outside=e=>{if(!dock.current?.contains(e.target))setOpen(false);},escape=e=>{if(e.key==='Escape'){setOpen(false);dock.current?.querySelector('button')?.focus();}};document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};},[open]);

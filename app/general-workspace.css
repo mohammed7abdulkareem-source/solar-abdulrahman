@@ -73,24 +73,13 @@ body.premiumSolar .smoothFrame .generalDashboard .dashboardSectionSearch input:n
   padding:4px 0!important;outline:none!important;box-shadow:none!important;border:0!important;
 }
 .generalDesignTheme .generalDirectory .generalDirectorySummary {margin:18px 0 10px}
+.generalDirectory .generalDirectorySummary[hidden] {display:none!important}
+.generalDirectory .generalDirectorySummary[hidden]+.generalSectionGroups {margin-top:14px}
 .generalDesignTheme .generalDirectory .generalDirectorySummary > span {
   font-weight:700;color:#143a4a;font-size:16px;
 }
 .generalDesignTheme .generalDirectory .generalDirectorySummary > b {
   font-size:13px;background:none;color:#486572;border:0;padding:0;
-}
-.generalDesignTheme .generalDirectory .generalCategoryNav {
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;
-  margin:0 0 18px;padding:1px;overflow:visible;
-}
-.generalDesignTheme .generalDirectory .generalCategoryNav a {
-  background:#fff;color:#204250;border-radius:12px;
-  border:1px solid #dae6ea;font-size:15px;box-shadow:0 2px 5px #26415405;
-  padding:8px 5px;white-space:normal;min-width:0;gap:7px;
-}
-.generalDesignTheme .generalDirectory .generalCategoryNav a svg {color:var(--group-accent);flex:none}
-.generalDesignTheme .generalDirectory .generalCategoryNav a:hover {
-  background:var(--group-soft);border-color:var(--group-border);
 }
 .generalDesignTheme .generalDirectory .generalSectionGroup {
   border:1px solid #dbe6eb;border-radius:18px;background:white;scroll-margin-top:91px;box-shadow:0 3px 12px #17344d06;
@@ -145,8 +134,6 @@ body.premiumSolar .generalDesignTheme .generalDirectory .generalGroupTitle h2 {f
   body.premiumSolar .smoothFrame .generalDashboard .dashboardSearchMode {align-self:flex-start;gap:0;padding:0;border-radius:11px}
   body.premiumSolar .smoothFrame .generalDashboard .dashboardSearchMode button {padding:4px 11px}
   .generalDesignTheme .generalDirectory .generalDirectorySummary {margin:11px 2px 6px}
-  .generalDesignTheme .generalDirectory .generalCategoryNav {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:13px;gap:6px}
-  .generalDesignTheme .generalDirectory .generalCategoryNav a {font-size:14px;gap:6px;min-height:44px;padding:5px 4px}
   .generalDesignTheme .generalDirectory .generalSectionGroup>header {padding:11px 12px 10px}
   .generalDesignTheme .generalDirectory .generalGroupTitle p {display:none}
   .generalDesignTheme .generalDirectory .generalGroupMark {width:33px;height:33px;border-radius:10px}
@@ -156,7 +143,6 @@ body.premiumSolar .generalDesignTheme .generalDirectory .generalGroupTitle h2 {f
   .generalDesignTheme .generalDirectory .generalSectionIcon {width:36px;height:36px}
 }
 @media(max-width:359px){
-  .generalDesignTheme .generalDirectory .generalCategoryNav {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* Keep the six visual choices together in the account sheet. */

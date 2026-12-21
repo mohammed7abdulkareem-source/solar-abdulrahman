@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import AppIcon from './app-icons';
-import CompactPartyAccount from './compact-party-account';
+import CustomerLedger from './customer-ledger';
 import CustomerNameEditor from './customer-name-editor';
 import {canRenameCustomer} from './customer-utils.mjs';
 import CustomerOwnerTransfer from './customer-owner-transfer';
@@ -102,7 +102,7 @@ function AccountContents({profile,account,onAccountChanged,renderSaleEditor,onDe
   {notice&&<p className="miniSuccess" role="status">{notice}</p>}
   {error&&<p className="miniAlert" role="alert">{error}</p>}
   <div hidden={!!form}>
-   <CompactPartyAccount {...props} account={account} documentRevision={revision} renderReceiptActions={receiptActions} receiptManagement={receiptManagement}
+   <CustomerLedger {...props} account={account} documentRevision={revision} renderReceiptActions={receiptActions} receiptManagement={receiptManagement}
     identityActions={(canRename||canTransfer)&&<>
      {canRename&&<div className="statementIdentityItem"><CustomerNameEditor key={account.id} profile={profile} account={account} onSaved={refreshAfterSave}/></div>}
      {canTransfer&&<div className="statementIdentityItem"><CustomerOwnerTransfer key={profile.id+':'+account.id} account={account}

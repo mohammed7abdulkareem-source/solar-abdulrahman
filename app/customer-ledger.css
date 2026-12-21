@@ -1,0 +1,229 @@
+/* Customer statements, shared by the directory, debtors and customer pages. */
+body.premiumSolar .appContent .ledgerShell{
+ --lc-ink:#103646;--lc-muted:#476271;--lc-line:#d6e3e9;--lc-teal:#00695f;--lc-mint:#e3f6ef;--lc-sky:#eaf3fc;
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;max-width:1040px;
+ margin-inline:auto;width:100%;padding-block-end:26px;line-height:1.6;font-size:15px;text-align:start;color:var(--lc-ink)
+}
+.ledgerShell *{min-width:0;box-sizing:border-box}
+.ledgerShell :is(h1,h2,h3,p,time,span,b,small,bdi,strong,summary){overflow-wrap:anywhere}
+.ledgerShell svg{flex:none}
+body.premiumSolar .appContent .ledgerShell :is(h1,h2,h3,p){margin:0;line-height:1.6;letter-spacing:0}
+body.premiumSolar .appContent .ledgerShell h1{font-size:clamp(18px,5vw,23px);color:var(--lc-ink);font-weight:800}
+body.premiumSolar .appContent .ledgerShell h2{font-size:18px;color:var(--lc-ink);font-weight:750}
+body.premiumSolar .appContent .ledgerShell p{font-size:14px;color:var(--lc-muted);line-height:1.76}
+body.premiumSolar .appContent .ledgerShell :where(.ledgerHead,.ledgerBar,.ledgerActions,.ledgerTabs,.directoryFilters,.ledgerRanges,.ledgerClear,.ledgerCaption,.ledgerNotice,.ledgerExport>header,.ledgerSearch,.ledgerLineEnd)>button,
+body.premiumSolar .appContent .ledgerShell :is(button.ledgerMore,button.ledgerCsv,.customerIdentityActions>button){
+ display:inline-flex;gap:6px;align-items:center;justify-content:center;appearance:none;min-height:44px;
+ background:#fff;color:var(--lc-ink);font:inherit;font-size:14px!important;font-weight:700;
+ border:1px solid var(--lc-line);padding:8px 12px;border-radius:12px;box-shadow:none;cursor:pointer;white-space:normal;margin:0;
+}
+body.premiumSolar .appContent .ledgerShell button.ledgerIcon{padding:6px;width:44px;flex:none}
+body.premiumSolar .appContent .ledgerShell .ledgerHead button.ledgerSolid,
+body.premiumSolar .appContent .ledgerShell .ledgerBar button.ledgerSolid,
+body.premiumSolar .appContent .ledgerShell .ledgerActions .ledgerPay{
+ background:var(--lc-teal);border-color:var(--lc-teal);color:white
+}
+.ledgerHead,.ledgerBar,.ledgerActions,.ledgerExport>header,.ledgerCaption,.ledgerClear,.ledgerLineEnd,.directoryFilters{display:flex;gap:9px;align-items:center}
+.ledgerHead h1,.ledgerExport>header h2{flex:1}
+.ledgerShell button:disabled{opacity:.6;cursor:default}
+.ledgerShell :is(button,a,summary,select,input):focus-visible{outline:3px solid #059889;outline-offset:2px}
+.ledgerShell :is(.ledgerPanel,.ledgerNotice){padding:14px;border:1px solid var(--lc-line);border-radius:17px;background:white;box-shadow:0 3px 10px #0a3e5505}
+.ledgerShell .ledgerNotice{display:grid;gap:12px;justify-items:center;text-align:center;padding:26px 12px;font-weight:600;color:var(--lc-muted)}
+body.premiumSolar .appContent .ledgerShell .ledgerWarning{padding:12px;background:#fff4e4;color:#804517;border:1px solid #f1d9ab;border-radius:12px}
+.ledgerShell .ledgerMoney{font-variant-numeric:tabular-nums;color:inherit;line-height:1.4;unicode-bidi:isolate}
+.ledgerShell .ledgerMoney>small{font-size:.73em;color:inherit;white-space:nowrap;font-weight:600}
+.ledgerShell .ledgerMoney>bdi{display:inline-block;white-space:nowrap}
+.ledgerShell .ledgerMoney[data-long=true]{font-size:.86em}
+.ledgerShell .ledgerSearch{display:flex;gap:9px;align-items:center;flex:1;border:1px solid #c8dae2;background:white;color:#49707d;border-radius:12px;padding-inline:12px 4px}
+.ledgerShell .ledgerSearch:focus-within{border-color:#028778;box-shadow:0 0 0 3px #12a48526}
+body.premiumSolar .appContent .ledgerShell .ledgerSearch input[type=search]{
+ flex:1;font:inherit;font-size:16px!important;appearance:none;background:transparent!important;border:none!important;
+ padding:0!important;margin:0!important;color:var(--lc-ink);outline:none!important;box-shadow:none!important;border-radius:0!important;min-height:46px!important;width:100%
+}
+.ledgerSearch input::-webkit-search-cancel-button{display:none}
+body.premiumSolar .appContent .ledgerShell .ledgerSearch button{border:none;min-width:37px;padding:3px}
+.ledgerShell .ledgerTabs{display:flex;gap:4px;background:#e1ecef;border:1px solid #d5e3e7;border-radius:14px;padding:4px}
+body.premiumSolar .appContent .ledgerShell .ledgerTabs button{
+ flex:1;display:flex;flex-direction:column;gap:1px;line-height:1.4;border:0;background:transparent;color:#365765;padding:6px 2px;border-radius:10px;font-size:14px!important;
+}
+body.premiumSolar .appContent .ledgerShell .ledgerTabs button:first-child{flex:1.23}
+body.premiumSolar .appContent .ledgerShell .ledgerTabs button[aria-pressed=true]{background:var(--lc-teal);color:white;box-shadow:0 2px 5px #142b3814}
+.ledgerTabs small{font-size:12px;font-weight:700;min-width:18px;color:inherit}
+.directorySearch,.ledgerHero{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border-radius:20px;padding:15px;background:radial-gradient(ellipse at 0% 100%,#07746982,transparent 76%),#103c4f;color:white;box-shadow:0 6px 18px #0f3c4b0d}
+.directorySearch>div:first-child{display:flex;justify-content:space-between;align-items:center;color:#e7f5f4;font-size:14px;gap:12px}
+.directorySearch strong{font-size:19px;color:#fff}
+.directorySearch .directoryTabs{padding:0;border:0;background:none;gap:6px}
+body.premiumSolar .appContent .ledgerShell .directoryTabs button{flex:1;flex-direction:row;flex-wrap:wrap;gap:6px;color:#ecf9f6;background:#ffffff0c;border:1px solid #ffffff54}
+body.premiumSolar .appContent .ledgerShell .directoryTabs button:first-child{flex:.86}
+body.premiumSolar .appContent .ledgerShell .directoryTabs button:last-child{flex:1.22}
+body.premiumSolar .appContent .ledgerShell .directoryTabs button[aria-pressed=true]{color:#09584f;background:#d8f8ed}
+.directoryTabs small{background:#ffffff2e;padding:2px 4px;border-radius:6px}
+.directoryTabs [aria-pressed=true] small{background:#fff}
+.directoryFilters>label {display:flex;align-items:center;flex:1;gap:8px;color:#386674;background:white;border:1px solid var(--lc-line);border-radius:12px;padding-inline:11px 7px}
+body.premiumSolar .appContent .ledgerShell .directoryFilters label select{
+ font:inherit;font-weight:650;font-size:16px!important;flex:1;min-height:44px;color:var(--lc-ink);padding:0!important;
+ box-shadow:none!important;background:transparent!important;border:none!important;border-radius:0!important;cursor:pointer
+}
+.directoryList,.ledgerRows{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+body.premiumSolar .appContent .ledgerShell .directoryList>button{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:78px;background:white;border:1px solid var(--lc-line);border-radius:16px;
+ box-shadow:0 2px 5px #142b3804;color:var(--lc-ink);font:inherit;text-align:start;white-space:normal;padding:13px;cursor:pointer;scroll-margin-block:120px;
+}
+body.premiumSolar .appContent .ledgerShell .directoryList>button:is(:hover,:focus-visible,[aria-selected=true]){border-color:#86c4ba;background:#f7fffd}
+.directoryAvatar,.ledgerMark{display:inline-grid;place-items:center;background:var(--lc-mint);color:var(--lc-teal);width:43px;height:43px;font-weight:700;border-radius:14px;flex-shrink:0}
+.directoryPerson{display:grid;gap:3px;grid-template-columns:minmax(0,1fr)}
+.directoryPerson>bdi:first-child{font-size:17px;font-weight:750;line-height:1.55}
+.directoryPerson>bdi[dir=ltr]{text-align:right;font-size:14px;font-weight:600;color:#385461}
+.directoryPerson>span,.directoryPerson>span>span{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--lc-muted)}
+.directoryPerson em,.ledgerProfile em{font-style:normal;font-size:13px;font-weight:700;background:var(--lc-sky);color:#205987;border-radius:7px;padding:2px 9px}
+.directoryPerson em[data-kind=system]{background:#fff1d6;color:#814b0c}
+.directoryList>button>svg,.ledgerLineEnd button svg{transform:rotate(90deg);color:#52818b}
+.ledgerHero{gap:8px;padding:13px 15px}
+.ledgerProfile,.ledgerProfile>div>span,.ledgerCurrent{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+.ledgerProfile>div{display:grid;gap:5px}
+.ledgerProfile>div>span{justify-content:flex-start;font-size:13px;color:#d7ebed;gap:6px}
+.ledgerProfile em{color:#a6f5df;background:#66efd523}
+body.premiumSolar .appContent .ledgerShell .ledgerProfile h2{color:white;font-size:20px;font-weight:800;line-height:1.5}
+.ledgerHero .phoneContacts{max-width:100%}
+.ledgerHero .phoneActions{gap:8px;flex-wrap:wrap}
+.ledgerHero .phoneActionNumber{font-size:14px;color:white;font-weight:600}
+body.premiumSolar .appContent .ledgerHero .phoneActions>a{width:36px;height:36px;border-radius:11px}
+.ledgerCurrent{gap:2px 10px;border-top:1px solid #ffffff32;padding-top:9px}
+.ledgerCurrent>span{font-size:14px;color:#ecf7f7}
+.ledgerCurrent>strong{font-size:clamp(23px,6.4vw,31px);font-weight:800;line-height:1.45}
+.ledgerCurrent>strong small{font-size:.56em!important}
+.ledgerCurrent>b{font-size:14px;font-weight:600;flex:1 0 100%;color:#9bf6e1}
+.ledgerHero[data-balance-state=debt] .ledgerCurrent>b{color:#ffdb94}
+.ledgerMetrics{border-top:1px solid #ffffff32;padding-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ledgerMetrics>div{display:grid;gap:2px;grid-template-columns:minmax(0,1fr);padding-inline-end:7px}
+.ledgerMetrics>div+div{padding-inline-start:14px;padding-inline-end:0;border-inline-start:1px solid #ffffff32}
+.ledgerMetrics>div>span{font-size:13px;line-height:1.55;color:#e3f4f5;display:flex;align-items:center;gap:6px}
+.ledgerMetrics i{width:8px;height:8px;border-radius:3px;background:#80bfff;flex:none}
+.ledgerMetrics>div+div i{background:#59e7c4}
+.ledgerMetrics>div>b{font-size:clamp(16px,4.4vw,20px);line-height:1.55;font-weight:700}
+.ledgerDated{display:grid;gap:4px;grid-template-columns:minmax(0,1fr) auto;align-items:center;font-size:13px;padding:9px 11px;border-radius:11px;background:#e5f6f3;color:#164548}
+.ledgerDated span>bdi:not([dir=ltr]){display:block}
+.ledgerDated>b{font-size:17px}
+.ledgerDated>small{font-size:13px;font-weight:650;grid-column:1/-1}
+.ledgerActions,.ledgerBar{align-items:stretch}
+body.premiumSolar .appContent .ledgerShell .ledgerActions>button{flex:1;padding:8px 4px;gap:5px}
+body.premiumSolar .appContent .ledgerShell .ledgerActions>button:is(:first-child,:last-child){flex-grow:1.23}
+body.premiumSolar .appContent .ledgerShell .ledgerActions>button[aria-expanded=true],
+body.premiumSolar .appContent .ledgerShell .ledgerBar>button[aria-expanded=true]{background:var(--lc-sky);border-color:#91bbdd;color:#1b547c}
+.ledgerManagement .customerIdentityActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:9px}
+.ledgerManagement .statementReceiptTrigger,.ledgerManagement .statementIdentityItem:has(form){grid-column:1/-1}
+.ledgerManagement .statementIdentityItem>button{width:100%}
+.ledgerAccount>.ledgerMath{padding:0 12px}
+.ledgerMath>summary,.ledgerExport summary{list-style:none;display:flex;align-items:center;gap:9px;cursor:pointer;min-height:43px;font-size:14px;font-weight:650;color:#154c55}
+.ledgerMath>summary::-webkit-details-marker{display:none}
+.ledgerMath>summary svg:last-child{margin-inline-start:auto}
+.ledgerMath[open]>summary svg:last-child{transform:rotate(180deg)}
+.ledgerMath[open]{padding-bottom:12px}
+.ledgerMath dl{margin:7px 0;font-size:14px}
+.ledgerMath dl>div{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;border-top:1px solid #e1ebef;padding:6px 0}
+.ledgerMath dd{margin:0;display:flex;align-items:center;direction:ltr;gap:4px;font-weight:700}
+.ledgerMath dl>div:last-child{font-size:16px;font-weight:750;color:var(--lc-teal)}
+.ledgerShell .ledgerPrivate{border-inline-start:3px solid #519b99;padding-inline:10px}
+.ledgerControls,.ledgerDates,.ledgerSubpage,.ledgerExport{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.ledgerRanges{display:flex;align-items:stretch;flex-wrap:wrap;gap:6px}
+body.premiumSolar .appContent .ledgerShell .ledgerRanges button{flex:auto;padding:5px 8px;min-height:40px}
+body.premiumSolar .appContent .ledgerShell .ledgerRanges button[aria-pressed=true]{background:var(--lc-mint);color:var(--lc-teal);border-color:#94d4c2}
+.ledgerDateFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr));gap:10px}
+.ledgerDateFields label{display:grid;gap:4px;font-size:14px;font-weight:650;color:var(--lc-muted)}
+body.premiumSolar .appContent .ledgerDateFields label input[type=date]{
+ width:100%;min-height:45px;font-size:16px!important;color:var(--lc-ink);border:1px solid #ccdae4;box-shadow:none!important;
+ background:#f7fafc!important;border-radius:11px;padding:6px 10px;line-height:1.45;appearance:auto
+}
+.ledgerDates .ledgerBar button{flex:1}
+.ledgerCaption,.ledgerClear{justify-content:space-between;gap:4px 8px;flex-wrap:wrap;font-size:14px;color:#3b5768}
+body.premiumSolar .appContent .ledgerShell .ledgerCaption button,
+body.premiumSolar .appContent .ledgerShell .ledgerClear button{background:none;border:0;color:var(--lc-teal);padding:4px 0;min-height:33px;font-size:14px!important}
+.ledgerOrder svg{transform:rotate(90deg)}
+body.premiumSolar .appContent .ledgerShell .ledgerClear button{color:#99372d}
+.ledgerClear{font-size:13px;margin-top:-6px}
+.ledgerMatch{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#dfefee;border:1px solid #c7e0db;color:#134f51;padding:10px 12px;font-weight:600;font-size:14px;border-radius:13px}
+.ledgerMatch>b{font-size:17px}
+.ledgerRows,.ledgerRows>article{min-width:0;align-content:start}
+.ledgerRows>article{scroll-margin-block:100px}
+.ledgerMovement{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.ledgerMovement[data-effect=debit]{--lc-action:#944407;--lc-mark:#fff1d8}
+.ledgerMovement[data-effect=credit]{--lc-action:#00665a;--lc-mark:#dcf6ed}
+.ledgerMovement[data-effect=neutral]{--lc-action:#235984;--lc-mark:#e9f2fc}
+.ledgerMovementTop,.ledgerMovementTop>div:first-child{display:flex;align-items:flex-start;gap:9px}
+.ledgerMovementTop{justify-content:space-between;gap:7px 12px}
+.ledgerMovementTop>div:first-child{flex:1}
+.ledgerMark{background:var(--lc-mark);color:var(--lc-action);width:35px;height:37px;border-radius:11px}
+.ledgerMovementTop>div:first-child b{font-size:16px;font-weight:750;line-height:1.6}
+.ledgerMovementTop>div:first-child>div>span,.ledgerPosted>span,.ledgerTrail>div>span,.ledgerLineEnd>small{font-size:13px;color:var(--lc-muted)}
+.ledgerMovementTop>div:first-child>div>span{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}
+.ledgerPosted{text-align:end;display:grid;gap:2px}
+.ledgerPosted>strong{font-size:18px;line-height:1.4;font-weight:800;color:var(--lc-action)}
+.ledgerTrail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#f3f7fa;border-radius:11px;padding:9px 12px}
+.ledgerTrail>div{display:grid;gap:2px}
+.ledgerTrail>div+div{border-inline-start:1px solid #d7e3e8;padding-inline-start:13px}
+.ledgerTrail>div>b{font-size:16px;font-weight:700}
+.ledgerTrail>div+div>b{color:#07565a;font-weight:800}
+.ledgerLineEnd{justify-content:space-between;flex-wrap:wrap;gap:6px}
+body.premiumSolar .appContent .ledgerShell .ledgerLineEnd button.ledgerOpenReceipt{width:auto;min-height:37px;gap:4px;color:#02695e;background:#e4f5f1;border-color:#c5e5dc;padding:6px 10px;font-size:14px!important;line-height:1.45}
+.ledgerNote{white-space:pre-wrap;padding:0 3px}
+.ledgerSubpage .customerReceiptActions{margin-top:12px;padding-top:10px;border-top:1px solid var(--lc-line)}
+.ledgerExport .reportExportButtons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.ledgerExport :is(.reportExport,.partyOriginalDocuments){margin:0}
+.ledgerExport label{display:flex;align-items:center;gap:9px;font-size:14px}
+.ledgerExport label input[type=checkbox]{width:19px!important;height:19px!important;min-height:19px!important;accent-color:var(--lc-teal)}
+.ledgerShell .ledgerCsv,.ledgerShell .ledgerExport button.reportButton{line-height:1.5;min-height:45px!important;font-size:14px!important}
+@media(min-width:650px){
+ .ledgerShell .directorySearch{grid-template-columns:1fr 1.1fr;align-items:stretch;padding:20px}
+ .directorySearch>div:first-child,.ledgerDated{grid-column:1/-1}
+ .directoryList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ledgerShell .ledgerHero{grid-template-columns:1fr 1fr;align-items:center;padding:20px;gap:15px 24px}
+ .ledgerProfile{align-content:start}
+ .ledgerProfile>div{flex:1 0 100%}
+ .ledgerCurrent{padding:0 18px 0 0;border:0;border-inline-start:1px solid #ffffff38}
+ .ledgerCurrent>span{width:100%}
+ .ledgerMetrics{grid-column:1/-1;padding-top:13px}
+ .ledgerMetrics>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-inline-end:18px}
+ .ledgerMetrics>div+div{padding-inline-start:18px}
+ .ledgerShell .ledgerTabs button{flex-direction:row!important;gap:9px!important}
+ .ledgerTabs small{background:#ffffff54;padding:2px 5px;border-radius:6px}
+ .ledgerExport .reportExportButtons{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ .ledgerMovement{grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);align-items:center;gap:8px 20px}
+ .ledgerTrail{grid-column:2;grid-row:1}
+ .ledgerNote,.ledgerLineEnd{grid-column:1/-1}
+}
+@media(min-width:875px){
+ .ledgerControls{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:stretch}
+ .ledgerControls>:not(.ledgerTabs,.ledgerBar){grid-column:1/-1}
+ .ledgerActions{justify-self:start;min-width:520px}
+ .ledgerShell .directoryList{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:649px){
+ .ledgerCurrent{display:grid;grid-template-columns:1fr auto;row-gap:0}
+ .ledgerCurrent>strong{grid-column:2;grid-row:1/3}
+ .ledgerCurrent>b{font-size:13px}
+ .ledgerCurrent:has(.ledgerMoney[data-long=true]){grid-template-columns:minmax(0,1fr)}
+ .ledgerCurrent:has(.ledgerMoney[data-long=true])>strong{grid-column:1;grid-row:auto}
+ .ledgerProfile{gap:4px}
+ .ledgerProfile>div{gap:3px}
+ body.premiumSolar .appContent .ledgerShell .ledgerActions button{font-size:14px!important;padding:6px 2px}
+}
+@media(max-width:379px){
+ .ledgerHead,.ledgerBar,.ledgerActions,.ledgerMovementTop{gap:6px}
+ body.premiumSolar .appContent .ledgerShell h1{font-size:17px}
+ .ledgerCurrent{display:flex;flex-wrap:wrap}
+ body.premiumSolar .appContent .ledgerShell .ledgerActions button{font-size:13px!important}
+ .ledgerActions button svg,.ledgerMark,.ledgerHead button.ledgerSolid svg{display:none}
+ body.premiumSolar .appContent .ledgerShell .ledgerTabs button{font-size:13px!important}
+ .ledgerShell .ledgerPanel:not(.ledgerMath),.ledgerShell .directorySearch,.ledgerShell .ledgerHero{padding:12px}
+ .ledgerShell .ledgerBar .ledgerDatesTrigger{padding-inline:9px!important}
+ .ledgerTrail{padding:8px}
+ .ledgerMetrics>div+div,.ledgerTrail>div+div{padding-inline-start:8px}
+ .ledgerTrail>div>b{font-size:15px}
+}
+@media(max-width:430px),(min-width:650px) and (max-width:960px){
+ .ledgerTrail:has(.ledgerMoney[data-long=true]),.ledgerMetrics:has(.ledgerMoney[data-long=true]){grid-template-columns:minmax(0,1fr);gap:6px}
+ .ledgerTrail:has(.ledgerMoney[data-long=true])>div,.ledgerMetrics:has(.ledgerMoney[data-long=true])>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;border:none;padding:0}
+ .ledgerMovementTop:has(.ledgerMoney[data-long=true]){flex-wrap:wrap}
+ .ledgerMovementTop:has(.ledgerMoney[data-long=true]) .ledgerPosted{min-width:100%;display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}
+ .ledgerDated{grid-template-columns:minmax(0,1fr)}
+}

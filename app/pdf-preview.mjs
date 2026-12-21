@@ -12,25 +12,33 @@ export async function savePdf(html,name='مستند'){
 
 // Safari and installed mobile apps can block a new browsing window. An inline
 // dialog keeps the same preview and print controls available without a popup.
-function previewHost(){
- let popup;try{popup=window.open('','_blank');if(popup){void popup.document;return {view:popup,closed:()=>popup.closed,close:()=>popup.close(),inline:false};}}catch{try{popup?.close()}catch{}}
+function previewHost(inApp){
+ let popup;if(!inApp)try{popup=window.open('','_blank');if(popup){void popup.document;return {view:popup,closed:()=>popup.closed,close:()=>popup.close(),inline:false};}}catch{try{popup?.close()}catch{}}
  const focus=document.activeElement,overflow=document.body.style.overflow,overlay=document.createElement('div'),frame=document.createElement('iframe');
  overlay.className='inlineDocumentPreview';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','معاينة المستند');
  overlay.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#f3f6f8;display:flex;';
  frame.title='معاينة المستند والطباعة';frame.style.cssText='width:100%;height:100%;border:0;background:white;';overlay.append(frame);document.body.append(overlay);document.body.style.overflow='hidden';
  const siblings=[...document.body.children].filter(x=>x!==overlay).map(x=>[x,x.inert]);for(const [node]of siblings)node.inert=true;
- let closed=false;const close=()=>{if(closed)return;closed=true;overlay.remove();for(const [node,inert]of siblings)node.inert=inert;document.body.style.overflow=overflow;focus?.focus?.();};
+ let closed=false;const close=()=>{if(closed)return;closed=true;overlay.remove();for(const [node,inert]of siblings)node.inert=inert;document.body.style.overflow=overflow;focus?.focus?.({preventScroll:true});};
  return {view:frame.contentWindow,closed:()=>closed,close,inline:true};
 }
 
 // Both the preview images and the downloaded PDF use the same rendered pages.
 export async function previewPdf(html,name,prepared,{autoPrint=false,variant}={}){
- const host=previewHost(),popup=host.view;
+ const supplier=html.includes('<section class="supplierVoucher');
+ if(!variant&&(supplier||html.includes('<section class="lgSheet"')))variant='account';
+ const installed=window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone;
+ const host=previewHost(variant==='account'&&installed&&!autoPrint),popup=host.view;
  const urls=[];const cleanup=()=>{for(const url of urls)URL.revokeObjectURL(url);urls.length=0};
  popup.document.write(previewMarkup(window.location.origin,variant));
  popup.document.close();popup.addEventListener('pagehide',cleanup,{once:true});
  const doc=popup.document,title=name||new DOMParser().parseFromString(html,'text/html').title||'مستند';
- const displayTitle=variant==='warehouse'?title.replace(/-/g,' '):title;
+ let displayTitle=variant==='warehouse'?title.replace(/-/g,' '):title;
+ if(supplier){
+  const original=new DOMParser().parseFromString(html,'text/html');
+  const number=original.querySelector('.svNumber')?.textContent;
+  displayTitle=[original.title,number].filter(Boolean).join(' ');
+ }
  doc.title=displayTitle+' — معاينة PDF';doc.getElementById('pdfTitle').textContent=displayTitle;
  // An about:blank preview loads toolbar fonts through the opener. Printed PDF
  // pages already contain the document fonts baked into their rendered images.
@@ -83,7 +91,7 @@ export async function previewPdf(html,name,prepared,{autoPrint=false,variant}={}
   };
   const print=doc.getElementById('pdfPrint');print.disabled=false;print.onclick=()=>{popup.focus();popup.print()};
   if(autoPrint){try{print.click()}catch{ /* The preview keeps its print button when a browser blocks automatic printing. */ }}
-  doc.getElementById('pdfClose').focus();
+  doc.getElementById('pdfClose').focus({preventScroll:true});
  }catch(error){
   cleanup();console.error('PDF preview',error);if(host.closed())return;
   // Native HTML remains viewable and printable if PDF rasterization fails.
@@ -107,6 +115,6 @@ export async function previewPdf(html,name,prepared,{autoPrint=false,variant}={}
   };
   frame.srcdoc=html;
   const notice=doc.getElementById('pdfNotice');notice.textContent='يمكنك معاينة المستند وطباعته مباشرة. تعذر تجهيز PDF؛ أعد المحاولة للحفظ والمشاركة.';notice.hidden=false;
-  const retry=doc.createElement('button');retry.type='button';retry.id='pdfRetry';retry.textContent='إعادة تجهيز PDF';retry.onclick=()=>{cleanup();host.close();void previewPdf(html,name,undefined,{autoPrint,variant})};doc.querySelector('.pdfSideActions').append(retry);doc.getElementById('pdfClose').focus();
+  const retry=doc.createElement('button');retry.type='button';retry.id='pdfRetry';retry.textContent='إعادة تجهيز PDF';retry.onclick=()=>{cleanup();host.close();void previewPdf(html,name,undefined,{autoPrint,variant})};doc.querySelector('.pdfSideActions').append(retry);doc.getElementById('pdfClose').focus({preventScroll:true});
  }
 }
