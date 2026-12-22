@@ -1,7 +1,7 @@
 import {notificationPreview,structuredNotification} from './notification-details.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 
-export const noticeColumns='id,job_id,transfer_id,stock_transfer_id,inbound_receipt_id,delete_request_id,profit_transfer_request_id,event,title,body,details,created_at,read_at';
+export const noticeColumns='id,job_id,replacement_id,transfer_id,stock_transfer_id,inbound_receipt_id,delete_request_id,profit_transfer_request_id,event,title,body,details,created_at,read_at';
 export const noticePageSize=30;
 
 function searchText(text){

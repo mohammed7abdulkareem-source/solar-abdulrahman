@@ -8,7 +8,7 @@ import {normalizeSearch} from './party-search-utils.mjs';
 import {matchesSectionQuery} from './quick-search-utils.mjs';
 
 const labels=new Map(sections.flatMap(([,rows])=>rows));
-const tones={purchasesHub:'teal',sale:'blue',system:'teal',salesHistory:'indigo',deletionRequests:'rose',customerCreate:'sky',customerPayment:'emerald',systemPayment:'teal',customerDebts:'amber',customerStatement:'cyan',customers:'violet',purchase:'blue',suppliers:'violet',supplierPayment:'amber',supplierStatement:'cyan',supplierBalances:'indigo',products:'sky',stock:'teal',stockMovement:'blue',warehouse:'amber',installations:'violet',brands:'rose',cash:'emerald',capital:'indigo',cashTransfers:'cyan',profit:'teal',paymentHistory:'blue',exchangeRate:'amber',tahseel:'amber',warranty:'teal',users:'violet',userActivity:'blue',operationControl:'rose',updates:'slate'};
+const tones={replacements:'teal',purchasesHub:'teal',sale:'blue',system:'teal',salesHistory:'indigo',deletionRequests:'rose',customerCreate:'sky',customerPayment:'emerald',systemPayment:'teal',customerDebts:'amber',customerStatement:'cyan',customers:'violet',purchase:'blue',suppliers:'violet',supplierPayment:'amber',supplierStatement:'cyan',supplierBalances:'indigo',products:'sky',stock:'teal',stockMovement:'blue',warehouse:'amber',installations:'violet',brands:'rose',cash:'emerald',capital:'indigo',cashTransfers:'cyan',profit:'teal',paymentHistory:'blue',exchangeRate:'amber',tahseel:'amber',warranty:'teal',users:'violet',userActivity:'blue',operationControl:'rose',updates:'slate'};
 
 export default function GeneralSectionDirectory({profile,order=[],query='',onNavigate,compact=false,page='home'}){
  const prefix='general-'+useId().replace(/:/g,''),needle=normalizeSearch(query);

@@ -3,7 +3,7 @@ import {normalizeSearch} from './party-search-utils.mjs';
 import {materialQuantity,materialItemTotal} from './material-quantity.mjs';
 export const quantity=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:3});
 export const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const movementLabel={purchase:'شراء / دخول',sale:'جملة / خروج',system:'منظومة / خروج',transfer_reserved:'حجز لطلب نقل',transfer_cancelled:'إلغاء حجز النقل',stock_adjustment:'تسوية رصيد',transfer_in:'نقل وارد',transfer_out:'نقل صادر',transfer_return_in:'إلغاء نقل / دخول',transfer_return_out:'إلغاء نقل / خروج'};
+export const movementLabel={replacement_out:'تسليم بديل',replacement_in:'استلام بطارية راجعة',purchase:'شراء / دخول',sale:'جملة / خروج',system:'منظومة / خروج',transfer_reserved:'حجز لطلب نقل',transfer_cancelled:'إلغاء حجز النقل',stock_adjustment:'تسوية رصيد',transfer_in:'نقل وارد',transfer_out:'نقل صادر',transfer_return_in:'إلغاء نقل / دخول',transfer_return_out:'إلغاء نقل / خروج'};
 export function inboundMovementCaption(row){
  const actor=row.inboundResponsibleName;
  if(row.inboundMode==='direct')return actor?'دخول مباشر بمسؤولية '+actor:'دخول مباشر';

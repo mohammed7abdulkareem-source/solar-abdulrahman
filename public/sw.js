@@ -1,4 +1,4 @@
-const CACHE='abdulrahman-solar-v4-2-5';
+const CACHE='abdulrahman-solar-v4-2-6';
 const CORE=['/manifest.webmanifest','/icon-32.png?v=azm1','/icon-192.png?v=azm1','/icon-512.png?v=azm1','/icon-maskable.png?v=azm1','/apple-touch-icon.png?v=azm1','/azm-badge.png','/azm-solar.svg','/fonts/noto-naskh-arabic-regular.woff2','/fonts/noto-naskh-arabic-bold.woff2'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(src=>new Request(src,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('abdulrahman-solar-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
@@ -64,20 +64,23 @@ self.addEventListener('push',event=>{
   if(await pushIdentity()!==data.userId)return;
   await self.registration.showNotification(data.title||'عبدالرحمن سولار',{
    body:data.body||'لديك تحديث جديد في البرنامج',icon:'/icon-192.png?v=azm1',badge:'/azm-badge.png',
-   tag:'solar-'+data.id,lang:'ar',dir:'rtl',data:{id:data.id,inboundReceiptId:data.inboundReceiptId,deleteRequestId:data.deleteRequestId,profitTransferRequestId:data.profitTransferRequestId,jobId:data.jobId,userId:data.userId,transferId:data.transferId,stockTransferId:data.stockTransferId,event:data.event,invoiceKind:data.invoiceKind},
+   tag:'solar-'+data.id,lang:'ar',dir:'rtl',data:{id:data.id,replacementId:data.replacementId,inboundReceiptId:data.inboundReceiptId,deleteRequestId:data.deleteRequestId,profitTransferRequestId:data.profitTransferRequestId,jobId:data.jobId,userId:data.userId,transferId:data.transferId,stockTransferId:data.stockTransferId,event:data.event,invoiceKind:data.invoiceKind},
    ...(played?{silent:true}:{silent:false,vibrate:[200,90,200]}),
-   requireInteraction:['warehouse_new','warehouse_reopened','stock_transfer_pending','inbound_receipt_pending'].includes(data.event),
-   renotify:!!(data.event==='inbound_receipt_pending'||data.event?.startsWith('warehouse_')||data.event?.startsWith('stock_transfer_')||data.event?.startsWith('profit_'))
+   requireInteraction:['warehouse_new','warehouse_reopened','stock_transfer_pending','inbound_receipt_pending','replacement_pending','replacement_waiting'].includes(data.event),
+   renotify:!!(data.event?.startsWith('replacement_')||data.event==='inbound_receipt_pending'||data.event?.startsWith('warehouse_')||data.event?.startsWith('stock_transfer_')||data.event?.startsWith('profit_'))
   });
  })());
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
  event.waitUntil((async()=>{
-  const {id,jobId,userId,transferId,stockTransferId,inboundReceiptId,deleteRequestId,profitTransferRequestId,event:noticeEvent,invoiceKind}=event.notification.data||{};
+  const {id,jobId,userId,transferId,stockTransferId,replacementId,inboundReceiptId,deleteRequestId,profitTransferRequestId,event:noticeEvent,invoiceKind}=event.notification.data||{};
   if(!userId||await pushIdentity()!==userId)return;
   const url=new URL('/',self.location.origin);
-  if(noticeEvent==='inbound_receipt_pending'&&/^[0-9a-f-]{36}$/i.test(inboundReceiptId)){url.searchParams.set('section','warehouse');url.searchParams.set('inbound',inboundReceiptId);}
+  if(noticeEvent?.startsWith('replacement_')&&/^[1-9][0-9]{0,15}$/.test(replacementId)){
+   url.searchParams.set('section','replacements');url.searchParams.set('replacement',String(replacementId));
+  }
+  else if(noticeEvent==='inbound_receipt_pending'&&/^[0-9a-f-]{36}$/i.test(inboundReceiptId)){url.searchParams.set('section','warehouse');url.searchParams.set('inbound',inboundReceiptId);}
   else if(deleteRequestId&&/^[0-9a-f-]{36}$/i.test(deleteRequestId)){url.searchParams.set('section','deletionRequests');url.searchParams.set('deleteRequest',deleteRequestId);}
   else if(stockTransferId&&/^[0-9a-f-]{36}$/i.test(stockTransferId)){url.searchParams.set('section','warehouse');url.searchParams.set('stockTransfer',stockTransferId);}
   else if(transferId&&/^[0-9a-f-]{36}$/i.test(transferId)){url.searchParams.set('section','cashTransfers');url.searchParams.set('transfer',transferId);}

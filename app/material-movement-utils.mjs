@@ -52,10 +52,11 @@ export function materialMovementPresentation(source){
  const row=ledgerRow(source);
  const kind=row.kind,cancelledReservation=isCancelledReservation(row),isReservation=isReservationRow(row);
  const label=cancelledReservation?'حجز نقل ملغى':{purchase:'شراء مواد',sale:'بيع جملة',system:'بيع منظومة',transfer_reserved:'حجز للنقل',transfer_cancelled:'إلغاء حجز النقل',transfer_out:'نقل صادر',transfer_in:'نقل وارد',transfer_return_in:'عكس نقل · إعادة للمصدر',transfer_return_out:'عكس نقل · سحب من الوجهة',stock_adjustment:'تسوية رصيد مخزني'}[kind]||movementLabel[kind]||kind||'حركة مخزنية';
- const partyLabel=kind==='purchase'?'المورّد':['sale','system'].includes(kind)?'العميل':['transfer_reserved','transfer_out','transfer_cancelled'].includes(kind)?'إلى مخزن':kind==='transfer_in'?'من مخزن':'الطرف';
+ const partyLabel=kind==='purchase'?'المورّد':['sale','system','replacement_in','replacement_out'].includes(kind)?'العميل':['transfer_reserved','transfer_out','transfer_cancelled'].includes(kind)?'إلى مخزن':kind==='transfer_in'?'من مخزن':'الطرف';
  const preparationApplicable=['sale','system','transfer_reserved','transfer_cancelled','transfer_out','transfer_in','transfer_return_in','transfer_return_out'].includes(kind);
  const preparationLabel=preparationApplicable?({awaiting_receipt:'بانتظار استلام الوجهة',ready:'تم التجهيز',posted:'تم النقل',prepared:'تم التجهيز',pending:'بانتظار التجهيز',cancelled:'أُلغي النقل',reversed:'تم عكس النقل'}[row.preparationStatus]||(row.preparedAt?'تم تسجيل التجهيز':'لم يُسجّل تجهيز')):null;
- const stockNote=cancelledReservation?(row.preparedAt?'أُلغي الطلب قبل الاستلام ورجعت الكمية إلى المتاح في مخزن المصدر.':'حجز سابق أُلغي دون تجهيز؛ إعادة الكمية مثبتة بحركة إلغاء الحجز.'):kind==='transfer_reserved'?(row.preparationStatus==='awaiting_receipt'?'الكميات محجوزة في المصدر بانتظار تأكيد استلام الوجهة.':'كمية محجوزة للنقل؛ تقلّل المتاح ولم تُجهّز بعد.'):kind==='transfer_cancelled'?'إلغاء الحجز يعيد الكمية إلى المتاح.':kind==='transfer_out'?'خصم المصدر مثبت بتاريخ طلب النقل؛ وقت التجهيز موضح بصورة مستقلة.':['sale','system'].includes(kind)?'خصم البيع من المتاح يُثبت عند تسجيل الفاتورة؛ التجهيز حالة مستقلة.':'';
+ const stockNote=kind==='replacement_in'?'أضيفت البطارية الأصلية للرصيد المتاح بعد تأكيد استلامها.':
+  kind==='replacement_out'?'خُصمت المادة البديلة عند تسليمها للزبون.':cancelledReservation?(row.preparedAt?'أُلغي الطلب قبل الاستلام ورجعت الكمية إلى المتاح في مخزن المصدر.':'حجز سابق أُلغي دون تجهيز؛ إعادة الكمية مثبتة بحركة إلغاء الحجز.'):kind==='transfer_reserved'?(row.preparationStatus==='awaiting_receipt'?'الكميات محجوزة في المصدر بانتظار تأكيد استلام الوجهة.':'كمية محجوزة للنقل؛ تقلّل المتاح ولم تُجهّز بعد.'):kind==='transfer_cancelled'?'إلغاء الحجز يعيد الكمية إلى المتاح.':kind==='transfer_out'?'خصم المصدر مثبت بتاريخ طلب النقل؛ وقت التجهيز موضح بصورة مستقلة.':['sale','system'].includes(kind)?'خصم البيع من المتاح يُثبت عند تسجيل الفاتورة؛ التجهيز حالة مستقلة.':'';
  return {label,partyLabel,party:row.party||(String(row.id).startsWith('restricted:')?'بيانات محجوبة':'غير مسجل'),receiving:inboundMovementCaption(row),preparerLabel:preparationApplicable?'مسؤول تجهيز المخزن':null,preparationApplicable,preparationLabel,isReservation,stockNote};
 }
 export function materialVisibleTotals(rows){
@@ -63,9 +64,10 @@ export function materialVisibleTotals(rows){
 }
 export const ledgerTypes=[
  ['all','كل الحركات'],['purchase','المشتريات'],['sale','بيع الجملة'],['system','بيع المنظومات'],
- ['reservation','الحجز وإلغاؤه'],['transfer','النقل وعكسه'],['stock_adjustment','تسويات الجرد']
+ ['reservation','الحجز وإلغاؤه'],['transfer','النقل وعكسه'],['stock_adjustment','تسويات الجرد'],['replacement','الاستبدال']
 ];
 export function materialMovementGroup(row){
+ if(row.kind==='replacement_out'||row.kind==='replacement_in')return 'replacement';
  if(isReservationRow(row))return 'reservation';
  return row.kind?.startsWith('transfer_')?'transfer':row.kind;
 }

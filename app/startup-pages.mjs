@@ -1,6 +1,6 @@
 // These sections have their own protected reads. Never block them on a
 // company-wide ledger that won't be used in the workspace.
-const standalone=new Set(['installations','userActivity','warehouse','stock','stockMovement','paymentHistory','customerPayment','systemPayment','deletionRequests','cashTransfers','wholesalePricing','operationControl','users','updates','warranty','exchangeRate','supplierBalances']);
+const standalone=new Set(['replacements','installations','userActivity','warehouse','stock','stockMovement','paymentHistory','customerPayment','systemPayment','deletionRequests','cashTransfers','wholesalePricing','operationControl','users','updates','warranty','exchangeRate','supplierBalances']);
 const independentPages=new Set([...standalone,'home','salesHistory','cash','capital','customerDebts','customerCreate','customers']);
 export const needsCloudSnapshot=page=>!independentPages.has(page);
 

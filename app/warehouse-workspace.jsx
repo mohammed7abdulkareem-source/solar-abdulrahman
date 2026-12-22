@@ -35,8 +35,8 @@ export function InventoryQuantities({a4,openA4,shareA4}){
 export default function WarehouseWorkspace(props){
  return <DailyWarehouseWorkspace key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
-function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,selectedInvoice='',onClearSelection,selectedTransfer='',onClearTransfer,selectedInbound=''}){
- const stock=useWarehouseInventory({aggregate:true}),[query,setQuery]=useState(''),[search,setSearch]=useState(selectedInvoice?'@id:'+selectedInvoice:''),[state,setState]=useState(selectedInvoice?'':'pending'),[offset,setOffset]=useState(0),[result,setResult]=useState({rows:[],count:0}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[editing,setEditing]=useState(null);
+function DailyWarehouseWorkspace({onReplacements,profile,a4,openA4,shareA4,onChanged,onBack,selectedInvoice='',onClearSelection,selectedTransfer='',onClearTransfer,selectedInbound=''}){
+ const stock=useWarehouseInventory({aggregate:true,replacementQueue:true}),[query,setQuery]=useState(''),[search,setSearch]=useState(selectedInvoice?'@id:'+selectedInvoice:''),[state,setState]=useState(selectedInvoice?'':'pending'),[offset,setOffset]=useState(0),[result,setResult]=useState({rows:[],count:0}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[editing,setEditing]=useState(null);
  useEffect(()=>{if(selectedInvoice){stock.setWarehouse('');setState('');setQuery('');setSearch('@id:'+selectedInvoice);setOffset(0)}},[selectedInvoice]);
  const canPrepare=profile?.user_type==='warehouse'||profile?.is_admin;
  const inboundQueue=useInboundQueue(canPrepare);
@@ -129,6 +129,11 @@ function DailyWarehouseWorkspace({profile,a4,openA4,shareA4,onChanged,onBack,sel
    <button type="button" className="warehouseDayRefresh" disabled={busy||(pane==='invoices'&&loading)} aria-label="تحديث قائمة التجهيز" onClick={refresh}><AppIcon name="refresh" size={18}/><span>تحديث</span></button>
    {profile?.user_type==='warehouse'&&<WarehouseAlerts userId={profile.id} warehouses={stock.warehouses}/>}
   </header>
+  {canPrepare&&onReplacements&&<button type="button" className="warehouseReplacements" onClick={onReplacements}>
+   <AppIcon name="battery" size={23}/><span><b>استبدال البطاريات</b>
+    {stock.replacementQueue?<small>{quantity(stock.replacementQueue.pending)} بانتظار التجهيز · {quantity(stock.replacementQueue.awaiting)} بانتظار الإرجاع</small>:<small>متابعة التسليم والاستلام</small>}
+   </span><AppIcon name="chevron" size={18}/>
+  </button>}
   {canPrepare&&<nav className={inboundQueue.canReview?"warehouseWorkTabs withInbound":"warehouseWorkTabs"} aria-label="نوع تجهيز المخزن">
    {[
     ['invoices','receipt','فواتير البيع',!search&&showRows?result.statusCounts?.pending:null],

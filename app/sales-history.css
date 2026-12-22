@@ -68,3 +68,7 @@
  .salesArchive .saleJobTracking {grid-template-columns:minmax(0,1fr);gap:8px}
  .salesArchive .saleJobTracking .archiveFollow {grid-area:auto;width:100%}
 }
+.salesArchive .saleHistoryCard button.archiveReplace {
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:45px;width:100%;
+ background:#ecf7f4;border:1px solid #b6dbd3;color:#095e57;font-size:15px;font-weight:700;border-radius:12px;
+}

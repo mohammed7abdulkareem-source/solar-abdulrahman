@@ -5,6 +5,7 @@ import {releaseNotice} from './release-notice.mjs';
 
 function noticeIcon(n){
  const event=n.event||'';
+ if(event.startsWith('replacement_'))return 'battery';
  if(event.startsWith('profit_'))return 'chart';
  if(event.startsWith('stock_transfer_')||n.stock_transfer_id)return 'truck';
  if(n.inbound_receipt_id||event.startsWith('warehouse_')||event==='purchase_received')return 'warehouse';

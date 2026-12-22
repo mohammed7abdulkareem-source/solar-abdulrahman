@@ -25,7 +25,7 @@ export function partyReportOverviewBody(account,period,from,to,filters={}){
 export function customerAccount(record){
  return {...record,type:'customer',currency:'IQD',ownerId:record.ownerId??record.owner_id,customerType:record.customerType||record.customer_type,ownerName:record.ownerName||record.owner_name,
   rows:(record.rows||[]).map(r=>r.receiptRestricted?restrictedAccountEffect(r):({...r,date:r.date,effect:accountEffect(r),amount:Math.abs(Number(r.total)),label:accountLabel(r),
-   category:r.mode==='opening_balance'?'opening':r.mode==='account_reconciliation'?'adjustment':['sale','system'].includes(r.kind)?'invoices':Number(r.total)>0?'payments':'charges',original:r}))};
+   category:r.mode==='opening_balance'?'opening':['account_reconciliation','replacement_difference'].includes(r.mode)?'adjustment':['sale','system'].includes(r.kind)?'invoices':Number(r.total)>0?'payments':'charges',original:r}))};
 }
 // A protected receipt contributes to the account balance, but is not a document
 // the caller may open. Keep only the approved accounting projection in the UI.

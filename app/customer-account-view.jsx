@@ -62,7 +62,7 @@ function AccountContents({profile,account,onAccountChanged,renderSaleEditor,onDe
   window.scrollTo({top:0,behavior:'instant'});
  }
  function receiptPermissions(row){
-  if(row.receiptRestricted||['opening_balance','account_reconciliation'].includes(row.mode))return null;
+  if(row.receiptRestricted||['opening_balance','account_reconciliation','replacement_difference'].includes(row.mode))return null;
   const sale=saleKinds.includes(row.kind),page=sale?row.kind:paymentPages[row.kind];
   if(!page||!canOpenPage(profile,page))return null;
   const edit=row.canEditReceipt===true&&(!sale||!!renderSaleEditor);

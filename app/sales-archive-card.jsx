@@ -1,5 +1,5 @@
 'use client';
-import {canDeleteSale} from './access-utils.mjs';
+import {canDeleteSale,canOpenPage} from './access-utils.mjs';
 
 import AppIcon from './app-icons';
 import WarehouseBadge from './warehouse-badge';
@@ -16,7 +16,7 @@ function CopyActions({row,customer,doc,openA4,saveA4,shareA4}){
   <button type="button" className={'saleHistoryAction '+(customer?'customerPreview':'warehousePreview')} aria-label={customer?'معاينة وصل الزبون':'معاينة الوصل المخزني'} onClick={()=>openA4(doc(row,customer))}><span className="saleHistoryActionIcon"><AppIcon name={customer?'eye':'warehouse'} size={21}/></span><span>معاينة<br/>{copy}</span></button>
  </div>;
 }
-export default function SalesArchiveCard({row,profile,warehouseStatus,doc,openA4,saveA4,shareA4,onFollow,onDelete,deleting,onWarrantyChanged,onPrepared,onEdit,editBusy=false}){
+export default function SalesArchiveCard({onReplace,row,profile,warehouseStatus,doc,openA4,saveA4,shareA4,onFollow,onDelete,deleting,onWarrantyChanged,onPrepared,onEdit,editBusy=false}){
  const system=row.kind==='system',items=row.items||[],date=new Date(row.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Baghdad'}).replaceAll('-','/');
  const installerId=row.installer_id||row.installerId;
  const team=profile?.permissions?.installerIds;
@@ -41,6 +41,8 @@ export default function SalesArchiveCard({row,profile,warehouseStatus,doc,openA4
    </button>}
   </section>}
   <details className="saleHistoryMaterials"><summary><span><AppIcon name="package" size={19}/>تفاصيل المواد ({items.length})</span><AppIcon name="chevron" size={17}/></summary><div className="saleHistoryMaterialRows">{items.map((item,i)=><div className="archiveLine" key={item.id||i}><span>{item.product_name}<small>{[item.brand_name,item.category].filter(Boolean).join(' · ')}</small></span><b>× <bdi>{formatMoney(item.qty)}</bdi></b></div>)}</div></details>
+  {warehouseStatus==='ready'&&onReplace&&canOpenPage(profile,row.kind)&&items.some(i=>/^(بطارية|بطاريات|بطاريه|batter(?:y|ies))$/i.test(i.category?.trim()))&&
+   <button type="button" className="archiveReplace" onClick={()=>onReplace(row.id)}><AppIcon name="battery" size={19}/>استبدال بطارية</button>}
   <div className="saleHistoryCopies"><CopyActions {...{row,doc,openA4,saveA4,shareA4}} customer/><CopyActions {...{row,doc,openA4,saveA4,shareA4}} customer={false}/></div>
   {((profile?.is_admin||(row.created_by===profile?.id&&profile?.permissions?.[row.kind]))||onEdit)&&<div className="saleHistoryUtilities">{onEdit&&<button type="button" className="saleHistoryEdit" disabled={deleting!==null||editBusy} onClick={()=>onEdit(row)}><AppIcon name="edit" size={16}/>تعديل الفاتورة</button>}
    {(profile?.is_admin||(row.created_by===profile?.id&&profile?.permissions?.[row.kind]))&&<WarrantyManage invoiceId={row.id} onChanged={onWarrantyChanged}/>}

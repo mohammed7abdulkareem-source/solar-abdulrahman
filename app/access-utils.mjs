@@ -21,7 +21,8 @@ export function canOpenPage(profile, page) {
   if (page === 'home') return true;
   if (isEngineer(profile)) return page === 'installations' ||
     (page === 'stock' && profile.permissions?.stockViewConfigured===true && profile.permissions.stock===true);
-  if (isWarehouse(profile)) return ['warehouse','stock','stockMovement'].includes(page);
+  if (isWarehouse(profile)) return ['warehouse','stock','stockMovement','replacements'].includes(page);
+  if (page==='replacements') return canOpenPage(profile,'sale')||canOpenPage(profile,'system');
   if (isAdministrator(profile)) return true;
   const permissions=profile.permissions||{};
   const has=key=>permissions[key]===true;

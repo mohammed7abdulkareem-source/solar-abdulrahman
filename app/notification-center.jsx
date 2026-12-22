@@ -45,7 +45,7 @@ function PriceNoticeSettings({profile}){
  </section>;
 }
 
-function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,onStockTransfer,onInbound,onProfit,onDeleteRequest,warehouse=false,admin=false}){
+function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,onStockTransfer,onInbound,onReplacement,onProfit,onDeleteRequest,warehouse=false,admin=false}){
  const [banners,setBanners]=useState([]),toast=banners[0];
  const [tab,setTab]=useState('inbox'),[refresh,setRefresh]=useState(0);
  const [linkedId,setLinkedId]=useState(''),[composeStarted,setComposeStarted]=useState(false);
@@ -75,7 +75,7 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
    for(const row of unread)void coordinator.current?.notify(row.id);
   }
   window.dispatchEvent(new Event('solar-notification'));
-  if(fresh.some(n=>n.stock_transfer_id||n.inbound_receipt_id))window.dispatchEvent(new Event('solar-warehouse-queue-changed'));
+  if(fresh.some(n=>n.stock_transfer_id||n.inbound_receipt_id||n.replacement_id))window.dispatchEvent(new Event('solar-warehouse-queue-changed'));
   if(fresh.some(n=>profitNotificationTarget(n)?.tab==='transfers'))window.dispatchEvent(new Event('solar-profit-handoff-change'));
  }
  async function load(initial=false){
@@ -312,7 +312,8 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   await markOneRead(notice);
   if(!current(owner,epoch))return;
   const profit=profitNotificationTarget(notice);
-  if(notice.event==='inbound_receipt_pending'&&notice.inbound_receipt_id){setOpen(false);onInbound?.(notice.inbound_receipt_id);}
+  if(notice.replacement_id){setOpen(false);onReplacement?.(String(notice.replacement_id));}
+  else if(notice.event==='inbound_receipt_pending'&&notice.inbound_receipt_id){setOpen(false);onInbound?.(notice.inbound_receipt_id);}
   else if(notice.delete_request_id){setOpen(false);onDeleteRequest?.(notice.delete_request_id);}
   else if(notice.stock_transfer_id){setOpen(false);onStockTransfer?.(notice.stock_transfer_id);}
   else if(profit){setOpen(false);onProfit?.(profit);}

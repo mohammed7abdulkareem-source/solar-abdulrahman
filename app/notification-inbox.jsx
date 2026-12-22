@@ -33,7 +33,7 @@ function NotificationCard({notice,expanded,onToggle,onOpen}){
  if(release)return <ReleaseCard notice={notice} release={release} onOpen={onOpen}/>;
  const details=structuredNotification(notice);
  if(details)return <StructuredNotification notice={notice} data={details} expanded={expanded} onToggle={onToggle}/>;
- const hasDestination=notice.transfer_id||notice.stock_transfer_id||notice.delete_request_id||notice.inbound_receipt_id||notice.job_id||notice.event?.startsWith('profit_');
+ const hasDestination=notice.replacement_id||notice.transfer_id||notice.stock_transfer_id||notice.delete_request_id||notice.inbound_receipt_id||notice.job_id||notice.event?.startsWith('profit_');
  return <button type="button" data-notification-id={notice.id} className={'noticeRow'+(notice.read_at?' read':'')} onClick={()=>onOpen(notice)}>
   <NoticeIcon notice={notice}/>
   <span className="noticeText">
