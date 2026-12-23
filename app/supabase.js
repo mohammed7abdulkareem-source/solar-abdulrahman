@@ -104,17 +104,17 @@ const snapshotLoader=scope=>createLatestLoader(async userId=>{
   access.customers?allRows('customers','id,name,phone,customer_type,owner_id'):empty,
   access.purchaseSupplierLookupOnly?allPages(()=>supabase.rpc('solar_purchase_suppliers')):
    access.suppliers?allRows('suppliers','id,name,phone,account_currency,currency_revision,admin_only'):empty,
-  access.transactions?allRows('transactions',transactionColumns,kindFilter(access.transactionKinds)):empty,
+  access.transactions?allRows('transactions',scope==='dashboard'?'id,kind,total,party_id,party_name,created_by,created_at,cash':transactionColumns,kindFilter(access.transactionKinds)):empty,
   access.items&&!personal?allRows('transaction_items',access.itemKinds?'*,receipt:transactions!inner(kind)':'*',
    access.itemKinds?{column:'receipt.kind',values:access.itemKinds}:null):empty,
   access.cashEntries?allRows('solar_cash_entries','id,owner_id,entry_type,delta,notes,created_at,job_id'):empty,
   access.fxHistory?supabase.rpc('solar_fx',{action:'state'}):empty,
   access.receiptContacts?supabase.rpc('solar_receipt_contacts'):empty,
   access.cashBalances?supabase.rpc('solar_cash_read_balances'):empty,
-  personal&&access.items?personalReceiptRows(access.itemKinds):empty
+  personal&&(access.items||scope==='dashboard'&&access.receiptContacts)?personalReceiptRows(access.itemKinds):empty
  ]);
  for(const x of [b,p,c,s,t,ti,ce,fx,contacts,balances,personalReceipts])if(x.error)throw x.error;
- const formerSeller=!personal&&access.items&&contacts.data.some(row=>row.id===userId&&row.hasPersonalReceipts);
+ const formerSeller=!personal&&(access.items||scope==='dashboard')&&contacts.data.some(row=>row.id===userId&&row.hasPersonalReceipts);
  const receipts=formerSeller?await personalReceiptRows(access.itemKinds):personalReceipts;
  if(receipts.error)throw receipts.error;
  const cashBalances=access.cashBalances?cashBalanceSnapshot(balances.data,profile):null;
@@ -137,7 +137,7 @@ const snapshotLoader=scope=>createLatestLoader(async userId=>{
  const byInvoice=new Map();for(const item of refreshMaterialBrands([...ti.data,...(receipts.items||[])],p.data)){const list=byInvoice.get(item.transaction_id)||[];list.push(item);byInvoice.set(item.transaction_id,list);}
  return {userId,scope,authorizationKey,cashBalances,brands:b.data.map(x=>({id:x.id,name:x.name})),products,customers:c.data.map(mapCustomer),suppliers:s.data.filter(row=>canAccessSupplier(profile,row)).map(mapSupplier),tx:[...transactions.map(x=>({...mapTx(x,byInvoice.get(x.id)||[]),...(contactsByCreator.get(x.created_by||x.cashbox_user_id)||{})})),...entries,...fxCloudRows(fx.data)].sort((a,b)=>new Date(a.date)-new Date(b.date))};
 });
-const snapshotLoaders=new Map(['full','purchases','directory','wholesale','profit','catalog','quote'].map(scope=>[scope,snapshotLoader(scope)]));
+const snapshotLoaders=new Map(['full','purchases','directory','wholesale','profit','catalog','quote','dashboard','supplierAccounts','paymentSuppliers','saleForm','systemForm','purchaseForm','brands','newCustomer'].map(scope=>[scope,snapshotLoader(scope)]));
 export async function loadCloud(options={}){
  const loadSnapshot=snapshotLoaders.get(options.scope??'full');
  if(!loadSnapshot)throw new Error('تعذّر تحديد نطاق البيانات المطلوب.');

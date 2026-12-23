@@ -1,4 +1,4 @@
-const CACHE='abdulrahman-solar-v4-2-6';
+const CACHE='abdulrahman-solar-v4-3-0';
 const CORE=['/manifest.webmanifest','/icon-32.png?v=azm1','/icon-192.png?v=azm1','/icon-512.png?v=azm1','/icon-maskable.png?v=azm1','/apple-touch-icon.png?v=azm1','/azm-badge.png','/azm-solar.svg','/fonts/noto-naskh-arabic-regular.woff2','/fonts/noto-naskh-arabic-bold.woff2'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(src=>new Request(src,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('abdulrahman-solar-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
@@ -56,19 +56,35 @@ async function foregroundSound({id,userId}){
   catch{finish(false);}
  });
 }
+// Re-delivery of the same push should not ring a second time. Separate
+// movements, channels and accounts always have independent identities.
+const activePushes=new Map();
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let data;try{data=event.data?.json()}catch{return}
   if(!data?.userId||await pushIdentity()!==data.userId)return;
-  const played=await foregroundSound(data).catch(()=>false);
-  if(await pushIdentity()!==data.userId)return;
-  await self.registration.showNotification(data.title||'عبدالرحمن سولار',{
-   body:data.body||'لديك تحديث جديد في البرنامج',icon:'/icon-192.png?v=azm1',badge:'/azm-badge.png',
-   tag:'solar-'+data.id,lang:'ar',dir:'rtl',data:{id:data.id,replacementId:data.replacementId,inboundReceiptId:data.inboundReceiptId,deleteRequestId:data.deleteRequestId,profitTransferRequestId:data.profitTransferRequestId,jobId:data.jobId,userId:data.userId,transferId:data.transferId,stockTransferId:data.stockTransferId,event:data.event,invoiceKind:data.invoiceKind},
-   ...(played?{silent:true}:{silent:false,vibrate:[200,90,200]}),
-   requireInteraction:['warehouse_new','warehouse_reopened','stock_transfer_pending','inbound_receipt_pending','replacement_pending','replacement_waiting'].includes(data.event),
-   renotify:!!(data.event?.startsWith('replacement_')||data.event==='inbound_receipt_pending'||data.event?.startsWith('warehouse_')||data.event?.startsWith('stock_transfer_')||data.event?.startsWith('profit_'))
-  });
+  const tag='solar-'+data.id,key=JSON.stringify([data.userId,data.event,data.id]);
+  if(data.id&&activePushes.has(key))return activePushes.get(key);
+  const delivery=(async()=>{
+   if(data.id&&self.registration.getNotifications){
+    const current=await self.registration.getNotifications({tag}).catch(()=>[]);
+    if(current.some(n=>n.data?.userId===data.userId&&n.data?.event===data.event))return;
+   }
+   const played=await foregroundSound(data).catch(()=>false);
+   if(await pushIdentity()!==data.userId)return;
+   await self.registration.showNotification(data.title||'عبدالرحمن سولار',{
+    body:data.body||'لديك تحديث جديد في البرنامج',icon:'/icon-192.png?v=azm1',badge:'/azm-badge.png',
+    tag,lang:'ar',dir:'rtl',data:{id:data.id,replacementId:data.replacementId,inboundReceiptId:data.inboundReceiptId,deleteRequestId:data.deleteRequestId,profitTransferRequestId:data.profitTransferRequestId,jobId:data.jobId,userId:data.userId,transferId:data.transferId,stockTransferId:data.stockTransferId,event:data.event,invoiceKind:data.invoiceKind},
+    ...(played?{silent:true}:{silent:false,vibrate:[200,90,200]}),
+    requireInteraction:['warehouse_new','warehouse_reopened','stock_transfer_pending','inbound_receipt_pending','replacement_pending','replacement_waiting'].includes(data.event),
+    renotify:!!(data.event?.startsWith('replacement_')||data.event==='inbound_receipt_pending'||data.event?.startsWith('warehouse_')||data.event?.startsWith('stock_transfer_')||data.event?.startsWith('profit_'))
+   });
+  })();
+  if(data.id){
+   activePushes.set(key,delivery);
+   if(activePushes.size>300)activePushes.delete(activePushes.keys().next().value);
+  }
+  try{await delivery;}catch(error){activePushes.delete(key);throw error;}
  })());
 });
 self.addEventListener('notificationclick',event=>{

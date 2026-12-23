@@ -9,8 +9,8 @@ import {moneyInput} from './supplier-utils.mjs';
 import ReportActions from './report-actions';
 import {belowSystemMinimum,formatMaterialUnitPrice} from './system-pricing-utils.mjs';
 const number=value=>Number(value||0).toLocaleString('en-US',{maximumFractionDigits:2});
-export function InvoiceShell({title,header,checkoutIntro,children,saving=false,editing=null,className='',currency='IQD',kind='sale'}){
- const {paused,reload}=useInvoiceOperation(kind);
+export function InvoiceShell({title,header,checkoutIntro,operation,children,saving=false,editing=null,className='',currency='IQD',kind='sale'}){
+ const {paused,reload}=useInvoiceOperation(kind,operation);
  const all=Children.toArray(children),checkout=all.filter(c=>[InvoiceSummary,InvoiceActions].includes(c.type)),body=all.filter(c=>!checkout.includes(c));
  return <section className={'invoiceWorkspace '+className} aria-label={title}>{header||<header className="deskHeader"><div><small>المبيعات والمشتريات / {editing?'مراجعة الفاتورة':'فاتورة جديدة'}</small><h1>{title}</h1></div><div className="deskHeaderMeta"><span>{editing?'تعديل فاتورة #'+editing.number:'فاتورة جديدة'}</span><time>{new Date(editing?.date||Date.now()).toLocaleDateString('en-GB',{timeZone:'Asia/Baghdad'})}</time><span>{currency==='USD'?'الدولار الأمريكي · USD':'الدينار العراقي · IQD'}</span></div></header>}{paused&&<div className="operationPausedNotice" role="alert"><div><b>{kind==='purchase'?'الشراء متوقف مؤقتًا':'البيع متوقف مؤقتًا'}</b><span>أوقفت الإدارة هذا القسم مؤقتًا.</span></div><button type="button" onClick={reload}>تحديث الحالة</button></div>}<fieldset className="deskForm" disabled={saving||paused}><div className="deskMain">{body}</div>{checkout.length>0&&<aside className="deskCheckout">{checkoutIntro??<h2>ملخص الفاتورة</h2>}{checkout}</aside>}</fieldset></section>;
 }

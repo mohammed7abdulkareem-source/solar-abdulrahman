@@ -1,5 +1,7 @@
 'use client';
-import {Fragment,useEffect,useRef,useState} from 'react';
+import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
+import {noticeSections} from './notice-priority.mjs';
+import './notice-priority.css';
 import AppIcon from './app-icons';
 import StructuredNotification from './structured-notification';
 import {NoticeIcon} from './notice-toast';
@@ -86,12 +88,14 @@ export function LinkedNotice({userId,id,confirmedReads,onBack,onRead,onOpen}){
 export function NotificationInbox({userId,rows,unreadTotal,confirmedReads,loading,loadError,refresh,onRefresh,onRead,onOpen,readBusy,onMarkAll}){
  const [unreadOnly,setUnreadOnly]=useState(false),[search,setSearch]=useState(''),[expandedId,setExpandedId]=useState('');
  const history=useNotificationHistory({userId,open:true,rows,unreadTotal,unreadOnly,search,confirmedReads,refresh,expandedId});
- const list=useRef(null);
+ const list=useRef(null),openedUnread=useRef('');
+ const sections=useMemo(()=>noticeSections(history.rows,expandedId===openedUnread.current?expandedId:''),[history.rows,expandedId]);
  useEffect(()=>{if(list.current)list.current.scrollTop=0;setExpandedId('');},[search,unreadOnly,refresh]);
  const today=day.format(new Date()),yesterday=day.format(new Date(Date.now()-86400000));
  const searching=!!search.trim(),busy=loading||history.loading;
  function toggleDetails(row){
   if(expandedId===row.id){setExpandedId('');return;}
+  openedUnread.current=row.read_at?'':row.id;
   setExpandedId(row.id);
   void onRead(row);
  }
@@ -116,14 +120,21 @@ export function NotificationInbox({userId,rows,unreadTotal,confirmedReads,loadin
   <div className="notificationList" ref={list} aria-busy={busy||readBusy}>
    {loadError&&<p role="alert">{loadError} <button type="button" disabled={loading} onClick={onRefresh}>إعادة المحاولة</button></p>}
    {searching&&history.hasMore&&<small className="noticeSearchScope">البحث ضمن {history.loadedCount} إشعار. اعرض المزيد للبحث في الأقدم.</small>}
-   {history.rows.map((notice,index)=>{
-    const date=day.format(new Date(notice.created_at));
-    const start=index===0||day.format(new Date(history.rows[index-1].created_at))!==date;
-    return <Fragment key={notice.id}>
-     {start&&<h3>{date===today?'اليوم':date===yesterday?'أمس':date}</h3>}
-     <NotificationCard notice={notice} expanded={expandedId===notice.id} onToggle={()=>toggleDetails(notice)} onOpen={onOpen}/>
-    </Fragment>;
-   })}
+   {sections.map(section=><Fragment key={section.key}>
+    <h3 className="priorityHeading" data-priority={section.key}><span>{section.label}</span><bdi>{section.count}</bdi></h3>
+    {section.entries.map(({row:notice,copies},index)=>{
+     const date=day.format(new Date(notice.created_at));
+     const start=index===0||day.format(new Date(section.entries[index-1].row.created_at))!==date;
+     return <Fragment key={notice.id}>
+      {start&&<small className="priorityDate">{date===today?'اليوم':date===yesterday?'أمس':date}</small>}
+      <NotificationCard notice={notice} expanded={expandedId===notice.id} onToggle={()=>toggleDetails(notice)} onOpen={onOpen}/>
+      {!!copies.length&&<details className="noticeRepeats">
+       <summary>إشعارات مطابقة ({copies.length})</summary>
+       {copies.map(copy=><NotificationCard key={copy.id} notice={copy} expanded={expandedId===copy.id} onToggle={()=>toggleDetails(copy)} onOpen={onOpen}/>)}
+      </details>}
+     </Fragment>;
+    })}
+   </Fragment>)}
    {!history.rows.length&&!loadError&&!history.error&&(busy?<p role="status">جاري تحميل الإشعارات…</p>:
     <div className="noticeEmpty" role="status">
      <AppIcon name={searching?'search':'check'} size={25}/>

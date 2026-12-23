@@ -1,4 +1,5 @@
 'use client';
+import {useInvoiceDraft} from './invoice-drafts';
 import CustomerDebtNotice,{useCustomerDebt} from './customer-debt-notice';
 import {creditSaleChange} from './debt-limit-utils.mjs';
 
@@ -10,7 +11,7 @@ import PartySearch from './party-search';
 import {InvoiceShell,InvoiceField,InvoiceCatalog,InvoiceItems,InvoiceSummary,InvoiceActions} from './invoice-workspace';
 import {exchangeRateError,purchaseAmounts,weightedCost,saleExpenseAmounts,saleExpensesOnCustomer,invoicePayload} from './currency-utils.mjs';
 import {loadExchangeRate} from './currency-store.mjs';
-import {supplierDocument,money,moneyInput,receiptNumber} from './supplier-utils.mjs';
+import {supplierDocument,money,receiptNumber} from './supplier-utils.mjs';
 import {salesDocument} from './sales-document.mjs';
 import {invoiceError} from './review-utils.mjs';
 import {convertAmount,currencyLabel} from './fx-utils.mjs';
@@ -113,7 +114,7 @@ function PurchaseDetails({inventory,change,primaryPurchase,directInbound,editing
 }
 
 const blank=kind=>({... (kind==='sale'?{expensesOnCustomer:true}:{}),directPreparation:false,party:'',currency:'IQD',exchangeRate:'',cashCurrency:'IQD',mode:'credit',notes:'',expenses:'',warranty:blankWarranty()});
-export default function CurrencyInvoice({contact,onChanged,kind,products:catalogProducts,parties:allParties,items:draftItems,setItems,search,setSearch,onSave,onUpdateInvoice,onEditSaved,history=[],renderHistory,initialInvoice,initialParty='',onCancel,canEditRate=false,a4,openA4,saveA4,shareA4}){
+export default function CurrencyInvoice({contact,revision,onChanged,kind,products:catalogProducts,parties:allParties,items:draftItems,setItems,search,setSearch,onSave,onUpdateInvoice,onEditSaved,history=[],renderHistory,initialInvoice,initialParty='',onCancel,canEditRate=false,a4,openA4,saveA4,shareA4}){
  const parties=useMemo(()=>kind==='purchase'?allParties.filter(row=>canAccessSupplier(contact,row)):allParties,[allParties,kind,contact]);
  const [meta,setMeta]=useState(()=>{const party=parties.find(p=>p.name===initialParty);return {...blank(kind),party:kind==='purchase'?party?.name||'':initialParty,...(kind==='purchase'&&party?{currency:party.accountCurrency||'IQD',cashCurrency:party.accountCurrency||'IQD'}:{})};}),[saving,setSaving]=useState(false),[editing,setEditing]=useState(null),[backup,setBackup]=useState(null),[error,setError]=useState(''),[settings,setSettings]=useState(null),[saved,setSaved]=useState(null);
  const expenseHintId=useId();
@@ -122,7 +123,7 @@ export default function CurrencyInvoice({contact,onChanged,kind,products:catalog
  const correctionOriginalIds=(editing?.items||[]).map(item=>item.id);
  const correction=usePurchaseCorrection({enabled:purchaseEditing,scope:contact?.id?correctionScope:'',invoiceId:editing?.id,originalProductIds:correctionOriginalIds});
  const correctionRef=useRef(null),correctionFailureRef=useRef(null),errorRef=useRef(null),liveCorrection=useRef(null);
- const catalogVersion=useMemo(()=>JSON.stringify(catalogProducts||[]),[catalogProducts]);
+ const catalogVersion=useMemo(()=>revision??JSON.stringify(catalogProducts||[]),[revision,catalogProducts]);
  const inventory=useWarehouseInventory({invoiceKind:kind,versionKey:catalogVersion}),products=inventory.products;
  const primaryPurchase=kind==='purchase'&&isPrimaryReceiptWarehouse(inventory);
  const directInbound=primaryPurchase&&!editing&&meta.directInbound===true;
@@ -159,6 +160,18 @@ export default function CurrencyInvoice({contact,onChanged,kind,products:catalog
  function restore(){setCorrectionReview(null);setCorrectionBase(null);if(onCancel){onCancel();return;}inventory.setWarehouse(backup?.warehouseId||inventory.warehouseId);setItems(backup?.items||[]);setMeta(backup?.meta||blank(kind));setSearch(backup?.search||'');setEditing(null);setBackup(null);setError('');}
  const rate=meta.currency==='USD'?Number(meta.exchangeRate):1;
  const supplier=meta.saleCustomerId!=null?parties.find(s=>String(s.id)===String(meta.saleCustomerId)):parties.find(s=>s.name===meta.party),accountCurrency=supplier?.accountCurrency||'IQD';
+ const localDraft=useInvoiceDraft({kind,profile:contact,enabled:!initialInvoice&&!editing&&!saved,
+  inventory,parties,items:draftItems,fields:{...meta,warehouseId:inventory.warehouseId,partyId:supplier?.id},
+  onRestore:(data,rows)=>{
+   partySeeded.current=true;
+   const {items:lines,partyId,warehouseId,...values}=data;
+   setItems(rows.items);setSearch('');setError('');
+   setMeta({...blank(kind),...values,party:rows.party?.name||'',warranty:rows.warranty,
+    ...(kind==='sale'?{saleCustomerId:rows.party?.id??null}:
+    {exchangeRate:(canEditRate&&data.exchangeRate)||String(settings?.rate||''),directInbound:primaryPurchase&&data.directInbound})});
+  },
+  onReset:()=>{if(!editing&&!initialInvoice){setItems([]);setSearch('');setMeta(m=>({...blank(kind),exchangeRate:m.exchangeRate}));}}
+ });
  const validation=kind==='purchase'?exchangeRateError('USD',meta.exchangeRate):'';
  let amounts={items:[],sourceSubtotal:0,subtotal:0,total:0,expenses:Number(meta.expenses||0),billedExpenses:0,internalExpenses:0,profit:0};
  try{amounts=kind==='sale'?saleExpenseAmounts(items,meta.expenses||0,saleExpensesOnCustomer(meta)):purchaseAmounts(items,meta.currency,rate,meta.expenses||0);}catch{}
@@ -181,7 +194,7 @@ export default function CurrencyInvoice({contact,onChanged,kind,products:catalog
  const refreshCorrection=()=>{setCorrectionReview(null);setError('');if(correctionPayload)void correction.load(correctionPayload);};
  function document(priced=true){const d=kind==='purchase'?supplierDocument(draft):salesDocument({...draft,party_name:draft.party,created_at:draft.date,items:amounts.items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))},priced);return a4(d.title,d.body,d.total,editing?'تعديل فاتورة #'+receiptNumber(editing)+' — غير محفوظ':d.subtitle);}
  async function save(){
-  if(saveLock.current||saving||debt.blocked)return;setError('');
+  if(saveLock.current||saving||debt.blocked||localDraft.offline)return;setError('');
   if(!inventory.ready||!inventory.warehouseId){setError(inventory.error||'اختر المخزن وانتظر تحميل رصيده');return;}
   if(kind==='sale'&&!wholesale.ready){setError(wholesale.error||'انتظر تأكيد أسعار بيع الجملة أو حدّث الأسعار قبل الحفظ.');return;}
   const pricingIssue=kind==='sale'?wholesaleIssues[0]:null;
@@ -208,12 +221,13 @@ export default function CurrencyInvoice({contact,onChanged,kind,products:catalog
     const original=editing,candidate=purchaseEditing?{...correctionReview.candidate,purchaseCorrectionToken:correctionReview.data.token}:editCandidate;
     const ok=await onUpdateInvoice(original,candidate);if(ok){inventory.refresh();if(onEditSaved)await onEditSaved();else restore();}
    }
-   else{const ok=await onSave({...meta,directInbound,warehouseId:Number(inventory.warehouseId),warranty:warrantyPolicy(meta.warranty,items),...fxMeta,sourceCurrency:kind==='purchase'?meta.currency:'IQD',exchangeRate:rate},items);if(ok){inventory.refresh();if(kind==='sale'&&ok.receiptNo){setSaved(savedSaleInvoice(draft,ok));void playNotificationSound();window.scrollTo({top:0,behavior:'instant'});}setItems([]);setMeta(m=>({...blank(kind),currency:m.currency,exchangeRate:m.exchangeRate}));setSearch('');}}
+   else{const clientDraft=localDraft.prepare();const ok=await onSave({...meta,clientDraft,directInbound,warehouseId:Number(inventory.warehouseId),warranty:warrantyPolicy(meta.warranty,items),...fxMeta,sourceCurrency:kind==='purchase'?meta.currency:'IQD',exchangeRate:rate},items);if(ok){localDraft.complete(clientDraft);inventory.refresh();if(kind==='sale'&&ok.receiptNo){setSaved(savedSaleInvoice(draft,ok));void playNotificationSound();window.scrollTo({top:0,behavior:'instant'});}setItems([]);setMeta(m=>({...blank(kind),currency:m.currency,exchangeRate:m.exchangeRate}));setSearch('');}}
   }catch(e){setError(purchaseEditing?purchaseCorrectionError(e):e.message||'تعذر حفظ الفاتورة؛ أعد المحاولة بنفس البيانات.');if(purchaseEditing&&/^[0-9A-Z]{5}$/.test(e.code||''))setCorrectionReview(null);if(kind==='sale'&&e.code==='PT409')void wholesale.reload();}
   finally{saveLock.current=false;setSaving(false);}
  }
+ if(localDraft.pending)return localDraft.panel;
  if(kind==='sale'&&saved)return <><SavedSaleReceipt invoice={saved} profile={contact} onPrepared={data=>{setSaved(s=>({...s,...data}));if(onChanged)void Promise.resolve().then(onChanged).catch(()=>{});}} a4={a4} onNew={()=>{setSaved(null);setError('');window.scrollTo({top:0,behavior:'instant'});}}/>{renderHistory?.(beginEdit)}</>;
- return <><InvoiceShell kind={kind} title={kind==='purchase'?'فاتورة شراء':'فاتورة بيع جملة'} currency={kind==='purchase'?meta.currency:'IQD'} saving={saving||correction.loading} className={kind==='sale'?'saleWorkspace':'purchaseWorkspace'}
+ return <>{localDraft.panel}<InvoiceShell kind={kind} title={kind==='purchase'?'فاتورة شراء':'فاتورة بيع جملة'} currency={kind==='purchase'?meta.currency:'IQD'} saving={saving||correction.loading} className={kind==='sale'?'saleWorkspace':'purchaseWorkspace'}
   header={kind==='purchase'?<PurchaseHeader date={draft.date} editing={editing} currency={meta.currency}/>:null} editing={editing?{number:receiptNumber(editing),date:editing.date}:null}>
   {purchaseEditing&&<><section className="purchaseCorrectionIntro"><span className="purchaseCorrectionIcon"><AppIcon name="edit" size={22}/></span><div><h2>مراجعة التعديل</h2><p>{newReceiptForIncrease?'سجّل الكميات الإضافية بوصل دخول جديد إلى المخزن الرئيسي.':'عدّل المواد أو الأسعار أو المصاريف، ثم راجع أثر التعديل قبل تأكيده.'}</p><small>يُصحّح سعر الكلفة وربح الكميات المتأثرة فقط. أسعار بيع الزبائن والتسديدات الفعلية لا تتغير.</small>{correction.data?.requiresCorrection&&<small>ارتبطت بالوصل حركات لاحقة؛ يبقى المورد والمخزن والعملات والصرف وطريقة الدفع كما سُجلت.</small>}</div></section>{correction.loading&&<p className="purchaseCorrectionLoading" role="status">جاري تحميل معاينة تعديل الشراء…</p>}{correction.error&&<div ref={correctionFailureRef} tabIndex={-1} className="purchaseCorrectionFailure" role="alert">{correction.error}<button type="button" onClick={refreshCorrection}>تحديث معاينة الشراء</button></div>}</>}
   {kind==='purchase'?<PurchaseDetails inventory={inventory} change={change} primaryPurchase={primaryPurchase}
@@ -238,6 +252,6 @@ export default function CurrencyInvoice({contact,onChanged,kind,products:catalog
    ])]} total={display.value} currency={display.currency} secondary={conversionPending?'أدخل سعر الصرف لإكمال الحساب':display.currency==='USD'?'كلفة المخزون بالدينار: '+money(amounts.total)+' د.ع':''}/>
   {purchaseEditing&&<div ref={correctionRef}>{correctionConfirmed&&<PurchaseCorrectionReview review={correctionReview} original={editing} payload={correctionPayload}/>}</div>}
   {error&&<p ref={errorRef} tabIndex={-1} className="workflowError purchaseCorrectionInlineError" role="alert">{error}</p>}
-  <InvoiceActions saveDisabled={debt.blocked||!inventory.ready||(kind==='sale'&&!wholesale.ready)||(purchaseEditing&&(!correction.ready||(correctionConfirmed&&!correctionReview.data.canApply)))} documentHtml={kind==='purchase'?document:document()} documentName={'فاتورة-'+kind+(editing?'-'+receiptNumber(editing):'-مسودة')} documentEnabled={!conversionPending&&(kind!=='sale'||!!editing)&&inboundReceipt?.status!=='loading'} documentNotice={conversionPending?'أدخل سعر الصرف لإعداد الفاتورة.':inboundReceipt?.status==='loading'?'جاري تحميل حالة استلام المخزن…':kind==='sale'&&!editing?'احفظ الفاتورة وأرسلها للمخزن لعرض نسخة الزبون الكاملة مع الحساب السابق وآخر تسديد.':''} saving={saving} onSave={save} saveLabel={purchaseEditing?(correctionConfirmed?'تأكيد تعديل الشراء':'معاينة تعديل الشراء'):editing?'حفظ التعديل':kind==='sale'?(meta.directPreparation?'حفظ وتجهيز مباشر':'حفظ وإرسال للمخزن'):'حفظ الوصل'} onCancel={editing?restore:undefined} onPreview={()=>openA4(document())} onPdf={()=>saveA4(document(),'فاتورة-'+kind)} onShare={()=>shareA4('فاتورة-'+kind,'الإجمالي: '+money(display.value,display.currency)+' '+currencyLabel(display.currency),document())} onClear={()=>{if(confirm('تفريغ مواد الفاتورة الحالية؟'))setItems([]);}}>{kind==='sale'&&editing&&<><button onClick={()=>openA4(document(false))}>معاينة نسخة المخزن</button><button onClick={()=>saveA4(document(false),'فاتورة-مخزنية')}>حفظ نسخة المخزن</button></>}</InvoiceActions>
+  <InvoiceActions saveDisabled={localDraft.offline||debt.blocked||!inventory.ready||(kind==='sale'&&!wholesale.ready)||(purchaseEditing&&(!correction.ready||(correctionConfirmed&&!correctionReview.data.canApply)))} documentHtml={document} documentName={'فاتورة-'+kind+(editing?'-'+receiptNumber(editing):'-مسودة')} documentEnabled={!conversionPending&&(kind!=='sale'||!!editing)&&inboundReceipt?.status!=='loading'} documentNotice={conversionPending?'أدخل سعر الصرف لإعداد الفاتورة.':inboundReceipt?.status==='loading'?'جاري تحميل حالة استلام المخزن…':kind==='sale'&&!editing?'احفظ الفاتورة وأرسلها للمخزن لعرض نسخة الزبون الكاملة مع الحساب السابق وآخر تسديد.':''} saving={saving} onSave={save} saveLabel={purchaseEditing?(correctionConfirmed?'تأكيد تعديل الشراء':'معاينة تعديل الشراء'):editing?'حفظ التعديل':kind==='sale'?(meta.directPreparation?'حفظ وتجهيز مباشر':'حفظ وإرسال للمخزن'):'حفظ الوصل'} onCancel={editing?restore:undefined} onPreview={()=>openA4(document())} onPdf={()=>saveA4(document(),'فاتورة-'+kind)} onShare={()=>shareA4('فاتورة-'+kind,'الإجمالي: '+money(display.value,display.currency)+' '+currencyLabel(display.currency),document())} onClear={()=>{if(confirm('تفريغ مواد الفاتورة الحالية؟'))setItems([]);}}>{kind==='sale'&&editing&&<><button onClick={()=>openA4(document(false))}>معاينة نسخة المخزن</button><button onClick={()=>saveA4(document(false),'فاتورة-مخزنية')}>حفظ نسخة المخزن</button></>}</InvoiceActions>
  </InvoiceShell>{renderHistory?.(beginEdit)}</>;
 }

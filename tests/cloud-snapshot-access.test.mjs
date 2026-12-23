@@ -229,7 +229,7 @@ test('system forms and archive editors fetch only their directory, even as an ad
  await assert.rejects(loadCloud({scope:'unknown'}));
 });
 
-test('wholesale and admin profit reads have isolated invoice filters, lines and contacts',async t=>{
+test('only the opened wholesale archive fetches lines and contacts while the admin profit report uses the ledger',async t=>{
  const profile=office({}, {is_admin:true});
  const calls=[],filters=[];
  t.mock.method(supabase.auth,'getSession',async()=>({data:{session:{user:{id:profile.id}}}}));
@@ -245,12 +245,12 @@ test('wholesale and admin profit reads have isolated invoice filters, lines and 
  });
  const [a,b]=await Promise.all([loadCloud({scope:'wholesale'}),loadCloud({scope:'profit'})]);
  assert.deepEqual(filters.sort(),[
-  ['transactions','kind','sale'],['transaction_items','receipt.kind','sale'],
-  ['transactions','kind','sale','system'],['transaction_items','receipt.kind','sale','system']
+  ['transactions','kind','sale'],['transaction_items','receipt.kind','sale']
  ].sort());
  assert.deepEqual(a.tx.map(row=>row.kind),['sale']);
- assert.deepEqual(b.tx.map(row=>row.kind),['sale','system']);
- assert.equal(b.tx[1].items[0].cost,17);
+ assert.deepEqual(b.tx,[]);
+ assert.equal(a.tx[0].items[0].cost,17);
+ assert.equal(calls.filter(name=>name==='solar_receipt_contacts').length,1);
  assert.equal(a.tx[0].creatorName,'creator');
  assert.equal(calls.filter(table=>table==='customers').length,1);
  assert.ok(!calls.some(name=>['suppliers','solar_cash_entries','solar_cash_read_balances','solar_fx','brands'].includes(name)));
@@ -289,6 +289,7 @@ test('finance reads its own report and retains realtime invalidations without lo
   }
  }
  assert.equal(cloudSnapshotAccess(admin,'finance').staff,true);
+ assert.equal(cloudSnapshotAccess(admin,'profit').staff,false);
  assert.equal(cloudSnapshotAccess(admin,'full').cashBalances,true);
  assert.deepEqual(workspaceChangeTables(admin,'none'),[]);
  for(const profile of [office({}, {active:false,is_admin:true}),office({}, {user_type:'installer'}),office({}, {user_type:'warehouse'})]){

@@ -38,7 +38,7 @@ function saleFilterNote(type){
 function amount(value){
  if(value==null)return '—';
  const text=money(value);
- return '<bdi dir="ltr" class="reportNumber'+(text.length>14?' reportNumberLong':'')+'">'+text+'</bdi>';
+ return '<bdi dir="ltr" class="reportNumber'+(value<0?' negativeNumber':'')+(text.length>14?' reportNumberLong':'')+'">'+text+'</bdi>';
 }
 function periodLabel(from,to){
  return e(from||'البداية')+' — '+e(to||'اليوم');
@@ -74,9 +74,9 @@ function channelSummary(balance){
  const channels=profitChannels(balance);
  if(!channels.length||channels.some(row=>row.company===null))return '';
  return reportHeading('ربح الفواتير حسب نوع البيع · د.ع')+
-  reportTable(['نوع البيع','عدد الفواتير','فرق سعر المواد','ربح المستخدم','ربح الشركة'],[26,14,20,20,20],
-   channels.map(row=>[row.label,row.count,amount(row.internal),amount(row.customer),amount(row.company)]))+
-  '<p class="notes">'+priceBasisNote+'</p>';
+  '<p class="profitBasisCaption">'+priceBasisNote+'</p>'+
+  reportTable(['نوع البيع','عدد الفواتير','ضمن الشركة','ضمن الزبون','محصلة الربح'],[26,14,20,20,20],
+   channels.map(row=>[row.label,row.count,amount(row.internal),amount(row.customer),amount(row.company)]));
 }
 function companyUserSettlements(balance){
  const summary=balance.userSettlements;
@@ -89,9 +89,9 @@ export function profitSplitDocument(balance){
  if(balance?.ownerId!=='all'||!Object.hasOwn(saleLabels,balance.type))return '';
  const split=companyProfitSplit(balance);
  if(!split)return '';
- return '<div class="meta"><div>فترة التقرير &nbsp; <b>'+periodLabel(balance.from,balance.to)+'</b></div>'+
+ return '<section class="profitReportPrint"><div class="meta"><div>فترة التقرير &nbsp; <b>'+periodLabel(balance.from,balance.to)+'</b></div>'+
   '<div>'+saleLabels[balance.type]+' · '+e(split.count)+' فاتورة</div></div>'+
-  splitSummary(split)+companyUserSettlements(balance)+channelSummary(balance)+saleFilterNote(balance.type);
+  saleFilterNote(balance.type)+splitSummary(split)+companyUserSettlements(balance)+channelSummary(balance)+'</section>';
 }
 function receiptNumber(row){
  return row.receiptNo!=null?'<br><small>وصل #'+e(row.receiptNo)+'</small>':'';

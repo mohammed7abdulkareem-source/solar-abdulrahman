@@ -10,7 +10,7 @@ import {formatProfitFigure,profitMaterialLabels,receiptMargins,receiptProfitFigu
 import {isExternalReset,resetLedgerNote} from './profit-insights.mjs';
 import {money,dateKey,escapeHtml as e} from './supplier-utils.mjs';
 
-export default function ProfitMovement({row,ownerId,a4,meta,lastExternalReset,companyBasis=false,margins,amountMode='default'}){
+export default function ProfitMovement({row,ownerId,a4,meta,lastExternalReset,companyBasis=false,margins,summary,amountMode='default'}){
  const [open,setOpen]=useState(false),[data,setData]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),id=useId();
  useEffect(()=>{if(!open||row.receiptRestricted)return;let live=true;setLoading(true);setError('');setData(null);
   supabase.rpc(companyBasis?'solar_company_profit_detail':'solar_profit_detail',{source_key:row.key,owner_id:ownerId}).then(({data,error})=>{if(!live)return;if(error){setError(error.message||'تعذر فتح تفاصيل الوصل.');return;}setData(data);}).catch(()=>{if(live)setError('تعذر الاتصال. أعد المحاولة.');}).finally(()=>{if(live)setLoading(false);});
@@ -45,7 +45,7 @@ export default function ProfitMovement({row,ownerId,a4,meta,lastExternalReset,co
   <span className="profitMovementIdentity"><b>{row.label}</b><small>{dateKey(row.date)}</small><small>المبلغ المدفوع: <bdi>{money(row.settled)}</bdi> د.ع</small></span>
   <span>الأثر على المتاح <strong><bdi>{money(row.available)}</bdi> د.ع</strong></span>
  </div></article>;
- return <details className="profitMovement" open={open} onToggle={ev=>setOpen(ev.currentTarget.open)}><summary aria-controls={id} aria-label={external?'تفاصيل تسوية الأرباح الخارجية':'تفاصيل الوصل '+(row.receiptNo||row.label)}><span className="profitMovementIdentity"><b>{label}{row.deleted?' · حركة ملغاة':''}</b><small>{dateKey(row.date)}{row.receiptNo?' · #'+row.receiptNo:''}</small>{caption&&<small>{caption}</small>}</span><strong className={Number(displayAmount)<0?'negative':''}><bdi dir="ltr">{money(displayAmount)}</bdi> <small>د.ع</small></strong><span className="profitMovementArrow"><AppIcon name="chevron" size={18}/></span></summary>
+ return <details className="profitMovement" open={open} onToggle={ev=>setOpen(ev.currentTarget.open)}><summary aria-controls={id} aria-label={external?'تفاصيل تسوية الأرباح الخارجية':'تفاصيل الوصل '+(row.receiptNo||row.label)}>{summary||<><span className="profitMovementIdentity"><b>{label}{row.deleted?' · حركة ملغاة':''}</b><small>{dateKey(row.date)}{row.receiptNo?' · #'+row.receiptNo:''}</small>{caption&&<small>{caption}</small>}</span><strong className={Number(displayAmount)<0?'negative':''}><bdi dir="ltr">{money(displayAmount)}</bdi> <small>د.ع</small></strong><span className="profitMovementArrow"><AppIcon name="chevron" size={18}/></span></>}</summary>
   <div id={id} className="profitMovementDetail">{loading&&<p role="status">جارٍ تحميل تفاصيل الفاتورة…</p>}{error&&<div role="alert"><p>{error}</p><button type="button" className="uiButton" onClick={()=>setRetry(n=>n+1)}>إعادة المحاولة</button></div>}{data&&<>
    <h3>{isSale?(system?'فاتورة بيع منظومة':'فاتورة بيع جملة'):external?label:'تفاصيل الحركة'}{row.receiptNo?' #'+row.receiptNo:''}</h3>
    {adjustment&&<div className="profitExternalAudit">

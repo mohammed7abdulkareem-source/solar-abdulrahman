@@ -1,5 +1,7 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
+import {ReceiptLookup,ReceiptViews} from './profit-receipts';
+import {profitInvoiceRows} from './profit-report-model.mjs';
 import {ChannelMargins} from './profit-split';
 import AppIcon from './app-icons';
 import {useProfitReportBalance} from './profit-report-data';
@@ -52,13 +54,15 @@ export default function PersonalProfitReport({profile,tx,a4,onTransferInvoice}) 
  const [preset,setPreset]=useState('month');
  const [cycle,setCycle]=useState(true);
  const [type,setType]=useState('all');
+ const [view,setView]=useState('summary');
  const [refresh,setRefresh]=useState(0);
  useEffect(()=>{
   const refreshTransfers=()=>setRefresh(n=>n+1);
   window.addEventListener('solar-profit-handoff-change',refreshTransfers);
   return ()=>window.removeEventListener('solar-profit-handoff-change',refreshTransfers);
  },[]);
- const {balance,loading,error}=useProfitReportBalance({profile,owner:profile.id,...(cycle?{from:'',to:'',type:'all'}:{...period,type}),tx,refresh,enabled:!profile.is_admin});
+ const {balance,loading,error}=useProfitReportBalance({profile,owner:profile.id,...(cycle?{from:'',to:'',type:'all'}:{...period,type}),tx,refresh,enabled:!profile.is_admin,includeReceipts:!cycle});
+ const receipts=useMemo(()=>cycle||view==='summary'?[]:profitInvoiceRows(null,balance),[cycle,view,balance]);
  function choosePeriod(next,range) {setPreset(next);setPeriod(range);}
  const ownerName=userDisplayName(profile);
  return <section className="personalProfitReport" dir="rtl" aria-label="تقرير أرباحي">
@@ -66,9 +70,12 @@ export default function PersonalProfitReport({profile,tx,a4,onTransferInvoice}) 
    <button className="uiButton" type="button" onClick={()=>setRefresh(n=>n+1)} aria-label="تحديث كشف أرباحي"><AppIcon name="refresh" size={16}/> تحديث</button></header>
   <CycleMode active={cycle} onChange={setCycle}/>
   {!cycle&&<ProfitPeriodFilters today={today} period={period} preset={preset} type={type} onPeriod={choosePeriod} onType={setType}/>}
+  {!cycle&&<ReceiptViews value={view} onChange={setView}/>}
   {error?<p className="accountAlert error" role="alert">{error} <button type="button" className="uiButton" onClick={()=>setRefresh(n=>n+1)}>إعادة المحاولة</button></p>
    :loading?<p className="personalProfitStatus" role="status">جاري تحميل أرباحك…</p>
-   :balance&&cycle?<ProfitCycle balance={balance} ownerName={ownerName} a4={a4} onTransferInvoice={onTransferInvoice}/>:balance&&<>
+   :balance&&cycle?<ProfitCycle balance={balance} ownerName={ownerName} a4={a4} onTransferInvoice={onTransferInvoice}/>
+   :balance&&view!=='summary'?<ReceiptLookup key={[balance.from,balance.to,type,view].join('/')} balance={balance} rows={receipts}
+     ownerName={ownerName} mode={view} a4={a4}/>:balance&&<>
     <div className="personalProfitSummary">
      <article><h2>رصيدي الحالي</h2><Amount value={balance.remaining} id="personal-current-balance"/><p>جميع الفترات بعد التوزيعات والتسويات</p></article>
      <article><h2>ربحي المعتمد للفترة</h2><Amount value={balance.period.earned} id="personal-period-earned"/><p>ربح حركات الفترة قبل التسوية</p></article>

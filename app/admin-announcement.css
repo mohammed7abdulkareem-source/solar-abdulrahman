@@ -1,0 +1,23 @@
+.noticeCenter .adminAnnouncement{margin:0}
+.noticeCenter .adminAnnouncement form{gap:14px;line-height:1.65;padding:clamp(12px,3vw,18px)}
+.adminAnnouncement .senderLine{display:flex;gap:8px;align-items:center;color:#216661;font-size:.93rem}
+.adminAnnouncement .recipientPicker,.adminAnnouncement .audienceModes{display:grid;gap:8px;min-width:0}
+.adminAnnouncement .audienceModes{grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;background:#edf3f6;border-radius:14px;gap:4px}
+.noticeCenter .adminAnnouncement .audienceModes button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:6px 4px;border:1px solid transparent;border-radius:11px;line-height:1.5}
+.noticeCenter .adminAnnouncement .audienceModes [aria-pressed=false]{background:transparent;color:#355063}
+.adminAnnouncement .recipientPicker>header{display:flex;align-items:center;justify-content:space-between;color:#123d50}
+.noticeCenter .adminAnnouncement .recipientPicker button{padding:5px 10px;background:#eef9f6;color:#07635d;border:1px solid #c6ded9;display:inline-flex;gap:5px;align-items:center;min-height:38px;overflow-wrap:anywhere;font-size:.9rem}
+.adminAnnouncement .recipientChips{display:flex;flex-wrap:wrap;gap:6px}
+.adminAnnouncement .recipientList{display:grid;border:1px solid #d8e5ea;max-height:212px;overflow:auto;overscroll-behavior:contain;border-radius:12px}
+.noticeCenter .adminAnnouncement .recipientList label{display:flex;align-items:center;padding:9px 12px;gap:12px;cursor:pointer}
+.noticeCenter .adminAnnouncement .recipientList label+label{border-block-start:1px solid #e1ecef}
+.adminAnnouncement .recipientList label[data-selected=true]{background:#e9faf5}
+.noticeCenter .adminAnnouncement .recipientList input{width:20px;height:20px;flex:none;accent-color:#08756b;padding:0;margin:0;appearance:auto}
+.adminAnnouncement .recipientList label span{display:grid;overflow-wrap:anywhere}
+.adminAnnouncement .recipientList label small{font-size:.85rem;color:#536774;font-weight:500}
+.adminAnnouncement .recipientPicker p{padding:8px;margin:0;font-size:.92rem}
+.adminAnnouncement .recipientPicker [role=alert]{color:#a33332}
+.noticeCenter .adminAnnouncementPreview{display:grid;gap:5px;overflow-wrap:anywhere;border:1px solid #addcd1;border-radius:14px;padding:14px;background:#f2fbf9}
+.noticeCenter .adminAnnouncementPreview :is(p,b){font-size:1rem;color:#163646}
+.noticeCenter .adminAnnouncementPreview small{font-size:.9rem;color:#34645b}
+.adminAnnouncementPreview strong{color:#04665f;font-size:.94rem}

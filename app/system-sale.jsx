@@ -20,6 +20,7 @@ import {materialItemTotal} from './material-quantity.mjs';
 import AppIcon from './app-icons';
 import './system-sale-form.css';
 import './system-materials.css';
+import {useInvoiceDraft} from './invoice-drafts';
 import PartySearch from './party-search';
 import {InvoiceShell,InvoiceField,InvoiceCatalog,InvoiceItems,InvoiceSummary,InvoiceActions} from './invoice-workspace';
 import {a4} from './document-template.mjs';
@@ -53,12 +54,14 @@ function SaleStep({number,title,complete,priceWarning,className,children}){
  </section>;
 }
 
-export function SystemSale({contact,products:catalogProducts,customers,installers:staff=[],onFollow,onSave,initialParty=''}){
+export function SystemSale({contact,revision,products:catalogProducts,customers,installers:staff=[],onFollow,onSave,initialParty=''}){
  const installers=selectableInstallers(contact,staff);
  const onlyAssigned=Array.isArray(contact.permissions?.installerIds)&&installers.length===1&&!contact.is_admin;
  const [saving,setSaving]=useState(false),[warranty,setWarranty]=useState(blankWarranty),[saved,setSaved]=useState(null);
  const [draftItems,setItems]=useState([]),[q,setQ]=useState(''),[party,setParty]=useState(initialParty),[salePrice,setSalePrice]=useState(''),[notes,setNotes]=useState(''),[selectedId,setInstallerId]=useState(null),[booking,setBooking]=useState(null),[scheduleEnabled,setScheduleEnabled]=useState(false),[installDate,setInstallDate]=useState(''),[installTime,setInstallTime]=useState(''),[address,setAddress]=useState('');
- const catalogVersion=useMemo(()=>JSON.stringify(catalogProducts||[]),[catalogProducts]);
+ const [customerId,setCustomerId]=useState(null);
+ const customer=customerId==null?customers.find(c=>c.name===party):customers.find(c=>String(c.id)===String(customerId));
+ const catalogVersion=useMemo(()=>revision??JSON.stringify(catalogProducts||[]),[revision,catalogProducts]);
  const inventory=useWarehouseInventory({invoiceKind:'system',versionKey:catalogVersion}),products=inventory.products;
  const personalPrices=usesPersonalSalePrices(contact);
  const valuedItems=currentSaleItems(draftItems,products,[],personalPrices);
@@ -66,18 +69,32 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
  const items=materialPrices.items.map(item=>newSaleItemWithApprovedPrice(item,item.materialPrice));
  const materialsTotal=systemMaterialTotal(items),hiddenCost=hasHiddenSaleCost(items);
  const expenses=0;
- const {data:pricingStatus,error:pricingStatusError,reload:reloadPricing}=useOperationStatus(),pricingReady=!!pricingStatus&&!pricingStatusError&&typeof pricingStatus.systemFreePricing==='boolean';
+ const operation=useOperationStatus();
+ const {data:pricingStatus,error:pricingStatusError,reload:reloadPricing}=operation,pricingReady=!!pricingStatus&&!pricingStatusError&&typeof pricingStatus.systemFreePricing==='boolean';
  const minimumQuote=pricingStatus?.systemFreePricing===false&&materialsTotal!==null?systemMinimumQuote(items,pricingStatus.systemMarkupPercent,expenses,0,'materialPrice'):null,belowMinimum=!!minimumQuote&&salePrice!==''&&belowSystemMinimum(salePrice,minimumQuote.minimum);
  const cost=materialTotal(items,'cost'),profit=(+salePrice||0)-cost-(+expenses||0);
  const add=p=>{if(!items.some(i=>i.id===p.id))setItems(current=>current.some(i=>i.id===p.id)?current:[{...p,availableQty:+p.qty||0,qty:''},...current])};
  const installerId=selectedId??(onlyAssigned?installers[0].id:'');
  const installer=installers.find(u=>String(u.id)===String(installerId));
+ const resetForm=()=>{
+  setWarranty(blankWarranty());setItems([]);setParty('');setCustomerId(null);setInstallerId(null);
+  setScheduleEnabled(false);setBooking(null);setQ('');setInstallDate('');setInstallTime('');
+  setAddress('');setSalePrice('');setNotes('');
+ };
+ const localDraft=useInvoiceDraft({kind:'system',profile:contact,inventory,parties:customers,installers,items:draftItems,
+  fields:{warehouseId:inventory.warehouseId,partyId:customer?.id,installerId:selectedId,address,notes,installDate,installTime,salePrice,scheduleEnabled,warranty},
+  onRestore:(data,rows)=>{
+   setItems(rows.items);setWarranty(rows.warranty);setParty(rows.party?.name||'');setCustomerId(rows.party?.id??null);
+   setInstallerId(rows.installer?.id??null);setAddress(data.address);setNotes(data.notes);setSalePrice(data.salePrice);
+   setBooking(null);setScheduleEnabled(data.scheduleEnabled);setInstallDate(data.installDate);setInstallTime(data.installTime);
+  },onReset:resetForm
+ });
  const doc=(customerCopy=true)=>{
-  const d=salesDocument({creatorName:userDisplayName(contact),creatorPhone:contact?.phone,warehouseId:Number(inventory.warehouseId),warehouseName:inventory.warehouseName,warranty:warrantyPolicy(warranty,items),draft:true,kind:'system',receipt_no:'مسودة',party_name:party,created_at:new Date().toISOString(),installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customers.find(c=>c.name===party)?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,total:Number(salePrice||0),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))},customerCopy);
+  const d=salesDocument({creatorName:userDisplayName(contact),creatorPhone:contact?.phone,warehouseId:Number(inventory.warehouseId),warehouseName:inventory.warehouseName,warranty:warrantyPolicy(warranty,items),draft:true,kind:'system',receipt_no:'مسودة',party_name:party,created_at:new Date().toISOString(),installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customer?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,total:Number(salePrice||0),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))},customerCopy);
   return a4(d.title,d.body,d.total,d.subtitle);
  };
  const shareWarehouse=()=>shareA4('وصل-منظومة-مخزني','وصل مخزني - '+(party||''),doc(false));
- const debt=useCustomerDebt(contact,customers.find(c=>c.name===party)?.id,Number(salePrice)||0);
+ const debt=useCustomerDebt(contact,customer?.id,Number(salePrice)||0);
  const checks=systemSaleChecks({
   party,inventory,installer,installers,address,scheduleEnabled,installDate,installTime,installerId,booking,
   items,products,materialPrices,pricingReady,pricingStatus,pricingStatusError,materialsTotal,minimumQuote,
@@ -94,30 +111,30 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
  const linesReady=inventory.ready&&!checks[2];
  useEffect(()=>{if(saved)jumpToStep('saved');},[saved]);
  const saveSystem=async()=>{
-  if(saving)return;
+  if(saving||localDraft.offline)return;
   if(!ready)return jumpToStep(firstIssue+1);
   setSaving(true);
   try{
+   const clientDraft=localDraft.prepare();
    const ok=await onSave({
-    systemMaterialPriceTokens:materialPrices.tokens,valuationRevision:inventory.valuationRevision,
+    clientDraft,saleCustomerId:customer?.id,systemMaterialPriceTokens:materialPrices.tokens,valuationRevision:inventory.valuationRevision,
     warehouseId:Number(inventory.warehouseId),warehouseName:inventory.warehouseName,
     warranty:warrantyPolicy(warranty,items),items:items.map(i=>({...i,qty:+i.qty||0})),
     total:+salePrice,expenses:+expenses||0,cost,profit,currency:'IQD',party,notes,cash:true,
     installerId,installDate:scheduleEnabled?installDate:'',installTime:scheduleEnabled?installTime:'',
-    customerAddress:address,customerPhone:customers.find(c=>c.name===party)?.phone||'',installationStatus:'pending'
+    customerAddress:address,customerPhone:customer?.phone||'',installationStatus:'pending'
    });
    if(!ok)return;
-   inventory.refresh();
+   localDraft.complete(clientDraft);inventory.refresh();
    if(ok.receiptNo){
-    const d=salesDocument({kind:'system',...ok,installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customers.find(c=>c.name===party)?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,warranty:ok.warranty||warrantyPolicy(warranty,items),party_name:party,created_at:ok.date||new Date().toISOString(),total:Number(salePrice),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))});
+    const d=salesDocument({kind:'system',...ok,installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customer?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,warranty:ok.warranty||warrantyPolicy(warranty,items),party_name:party,created_at:ok.date||new Date().toISOString(),total:Number(salePrice),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))});
     setSaved({id:ok.id,number:ok.receiptNo,token:ok.warrantyToken,html:a4(d.title,d.body,d.total,d.subtitle)});
    }else setSaved(null);
-   setWarranty(blankWarranty());setItems([]);setParty('');setInstallerId(null);
-   setScheduleEnabled(false);setBooking(null);setQ('');setInstallDate('');setInstallTime('');
-   setAddress('');setSalePrice('');setNotes('');
+   resetForm();
    if(!ok.receiptNo)alert('تم حفظ المنظومة وإسناد مهمة التنصيب للمهندس')
   }finally{setSaving(false)}
  };
+ if(localDraft.pending)return localDraft.panel;
  const saveHint=ready?priceWarning&&<button type="button" className="systemReviewIssue systemReviewPriceAlert" onClick={()=>jumpToStep(4)}>
   <b>سعر البيع أقل من مجموع المواد</b>
   <strong>{priceDistance(preview.difference)}</strong>
@@ -150,7 +167,8 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
     <button type="button" onClick={()=>setSaved(null)}>إغلاق</button>
    </div>
   </section>}
-  <InvoiceShell kind="system" title="فاتورة بيع منظومة" saving={saving} className="systemWorkspace azmSystemSale" checkoutIntro={review}>
+  {localDraft.panel}
+  <InvoiceShell kind="system" operation={operation} title="فاتورة بيع منظومة" saving={saving} className="systemWorkspace azmSystemSale" checkoutIntro={review}>
    <nav className="systemProgress" aria-label="خطوات فاتورة المنظومة">
     {steps.map((text,index)=>{
      const warning=priceWarning&&index>=3;
@@ -163,7 +181,7 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
    </nav>
    <SaleStep number={1} title="العميل ومخزن التجهيز" className="systemCustomerSection" complete={!checks[0]}>
     <div className="deskMeta">
-     <InvoiceField label="العميل"><PartySearch rows={customers} value={party} onChange={setParty}/></InvoiceField>
+     <InvoiceField label="العميل"><PartySearch rows={customers} value={party} selectedId={customerId} onSelectRow={row=>{setCustomerId(row?.id??null);setParty(row?.name||'');}}/></InvoiceField>
      <WarehouseField inventory={inventory} disabled={saving} label="مخزن تجهيز المنظومة"/>
     </div>
    </SaleStep>
@@ -208,7 +226,7 @@ export function SystemSale({contact,products:catalogProducts,customers,installer
     ['مجموع أسعار المواد بالمفرد',preview.state==='ready'?formatWholeDinar(preview.total)+' د.ع':'—'],
     [personalPrices?'ربح المستخدم قبل مصاريف التنصيب':'ربح الشركة حسب الكلفة الفعلية',!linesReady||!Number(salePrice)?'—':preview.state==='hidden'||hiddenCost||cost===null?'يُحسب عند الحفظ':fmt(profit)+' د.ع']
    ]} label="سعر المنظومة" total={salePrice} empty={!Number(salePrice)}/>
-   <InvoiceActions saveHint={saveHint} saveDisabled={!ready} documentHtml={()=>doc(true)} draftTitle="معاينة وطباعة نسخة العميل"
+   <InvoiceActions saveHint={saveHint} saveDisabled={!ready||localDraft.offline} documentHtml={()=>doc(true)} draftTitle="معاينة وطباعة نسخة العميل"
     documentName={'فاتورة-منظومة-'+(party||'عميل')} saving={saving} onSave={saveSystem} saveLabel="حفظ المنظومة وإسناد التنصيب">
     <button onClick={()=>openA4(doc(false))}>معاينة النسخة المخزنية</button><button onClick={()=>saveA4(doc(false),'وصل-منظومة-مخزني')}>حفظ نسخة المخزن</button><button onClick={()=>shareWarehouse()}>مشاركة للمخزن</button>
    </InvoiceActions>

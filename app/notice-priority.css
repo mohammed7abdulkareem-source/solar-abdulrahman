@@ -1,0 +1,10 @@
+.noticeCenter .notificationList .priorityHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:1rem;font-weight:700;line-height:1.7;padding:7px 12px;margin:8px 0 0;background:#e3f5f1;color:#076259;border-radius:12px}
+.noticeCenter .priorityHeading[data-priority=action]{background:#fff0cf;color:#79420c}
+.noticeCenter .priorityHeading[data-priority=important]{background:#e0eeff;color:#154d89}
+.noticeCenter .priorityHeading[data-priority=read]{background:#e6edf1;color:#415865}
+.priorityHeading bdi{background:#ffffffc9;min-width:30px;border-radius:9px;text-align:center;padding:1px 6px;font-size:.94rem;font-variant-numeric:tabular-nums}
+.priorityDate{font-weight:600;color:#465f70;margin-inline:3px;font-size:.85rem}
+.noticeRepeats{border-inline-start:2px solid #acc8cb;padding-inline-start:10px;margin-top:-5px}
+.noticeRepeats summary{padding:8px 4px;color:#176663;cursor:pointer;font-size:.89rem}
+.noticeRepeats[open]>:not(summary){margin-block-end:8px}
+.noticeCenter .noticeRow .noticeText>span{white-space:pre-line;overflow-wrap:anywhere}

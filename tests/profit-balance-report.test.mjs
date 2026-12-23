@@ -28,7 +28,7 @@ test('PDF distinguishes the zero current balance from historical profit settled 
 test('unconfirmed balances produce no report; negative actual profits remain visible',()=>{
  assert.equal(profitBalanceReport({balance:null}),'');
  const html=profitBalanceReport({balance:{remaining:-40000,period:{earned:100000,settled:140000,available:-40000}},ownerName:'المستخدم',rows:[],expenses:0,fx:0,externalProfit:0});
- assert.match(html,/بعد التسوية: <bdi dir="ltr" class="reportNumber">-40,000<\/bdi> د.ع/);
+ assert.match(html,/بعد التسوية: <bdi dir="ltr" class="reportNumber negativeNumber">-40,000<\/bdi> د.ع/);
 });
 
 test('company invoice expenses are disclosed as already deducted without reducing earned or settlement balances twice',()=>{
@@ -41,7 +41,7 @@ test('company invoice expenses are disclosed as already deducted without reducin
  assert.match(html,/مصاريف وصولات الجملة على الشركة: <bdi dir="ltr" class="reportNumber">100,000/);
  assert.match(html,/مخصومة ضمن ربح المبيعات المعروض، ولا تُطرح مرة أخرى/);
  assert.match(html,/ربح الفترة قبل التسويات<\/span><strong><bdi dir="ltr" class="reportNumber">200,000/);
- assert.match(html,/بعد التسوية: <bdi dir="ltr" class="reportNumber">-100,000/);
+ assert.match(html,/بعد التسوية: <bdi dir="ltr" class="reportNumber negativeNumber">-100,000/);
  assert.equal(JSON.stringify(balance),snapshot);
 });
 

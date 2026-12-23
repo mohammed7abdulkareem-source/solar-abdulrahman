@@ -85,8 +85,9 @@ export default function ProfitSettlements({profile,staff=[],onChanged,a4,hidden=
   try{const {data:result,error}=await supabase.rpc('solar_profit_workspace',{action:'overview',payload:{ownerId:admin?owner:profile.id,from,to}});if(error)throw error;if(seq!==sequence.current)return;setData(result);onPending?.(result.requests.filter(r=>r.status==='pending').length);}
   catch(err){if(seq===sequence.current){setData(null);setError(err.message);}}finally{if(seq===sequence.current)setLoading(false);}
  },[admin,owner,profile.id,from,to,onPending]);
- useEffect(()=>{load();return()=>{sequence.current++;};},[load,revision,tx]);
+ useEffect(()=>{if(hidden)return;load();return()=>{sequence.current++;};},[load,revision,tx,hidden]);
  useEffect(()=>{
+  if(hidden)return;
   // Keep previews and expanded receipts mounted during routine foreground checks.
   const refresh=()=>{if(!document.hidden&&!lock.current)void load(true);};
   const unsubscribe=subscribeProfitChanges(changed=>{
@@ -95,7 +96,7 @@ export default function ProfitSettlements({profile,staff=[],onChanged,a4,hidden=
   window.addEventListener('solar-notification',refresh);
   const timer=setInterval(refresh,30000);
   return()=>{unsubscribe();window.removeEventListener('solar-notification',refresh);clearInterval(timer);};
- },[load]);
+ },[load,hidden]);
  useEffect(()=>{if(selected&&!hidden)panel.current?.scrollIntoView({block:'start',behavior:'smooth'});},[selected?.id,hidden]);
  function choose(r){if(operationLocked)return;setExternalError('');if(admin){setOwner(r.owner_id);setFrom(r.date_from||'');setTo(r.date_to);}setSelected(r);setShare('');setPercent('');setSupplierId('');setPreview('');setNote('');setError('');setMessage('');}
  async function act(action,payload){

@@ -1,0 +1,83 @@
+.receiptViews,.receiptExplorer,.receiptLookupHead,.receiptLookupList,.receiptExplorer .receiptLookupRow,
+.receiptListTitle>span,.receiptFigures,.receiptLookupResult,.receiptLookupResult>span:first-child {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0
+}
+.receiptViews{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#e1ecef;border-radius:14px}
+.receiptViews button{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;background:none;
+ padding:7px 3px;border:0;min-width:0;border-radius:11px;line-height:1.7;color:#365665;
+ font-size:14px;font-weight:700;cursor:pointer
+}
+.receiptViews button[aria-pressed=true]{background:#00695e;color:white;box-shadow:0 2px 5px #06403a17}
+.receiptExplorer{scroll-margin-top:100px;gap:13px;color:var(--pl-ink);overflow-wrap:anywhere}
+.receiptLookupHead,.receiptExplorer .receiptLookupList>button,.receiptExplorer .profitMovement,.receiptExplorer .receiptPrivate{
+ margin:0;background:white;border:1px solid var(--pl-line);border-radius:17px;min-width:0;max-width:100%;box-shadow:0 3px 10px #07314804
+}
+.receiptLookupHead{padding:15px;gap:14px}
+.receiptLookupSearch{display:flex;align-items:center;gap:10px;padding-inline:12px;background:#f5f9fa;border-radius:13px;border:1px solid #c7d9df;color:#416574}
+.receiptLookupSearch:focus-within{border-color:#008679;box-shadow:0 0 0 3px #0987741c}
+.receiptLookupSearch>svg,.receiptListTitle>svg{flex:none}
+body.premiumSolar .receiptExplorer .receiptLookupSearch input[type=search]{
+ flex:1;min-width:0;border:0!important;outline:none;box-shadow:none!important;background:transparent;
+ min-height:46px;height:auto;font:inherit;font-size:16px!important;padding:7px 0!important;color:#123846
+}
+.receiptListTitle,.receiptLookupResult>span:first-child,.receiptExplorer h2{
+ display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 12px
+}
+.receiptListTitle{flex-wrap:nowrap}
+.receiptListTitle>span{gap:3px}
+.receiptListTitle>svg{color:var(--pl-action)}
+.receiptListTitle b,.receiptLookupResult>span:first-child b,.receiptExplorer h2{font-size:17px;line-height:1.75;color:var(--pl-ink);margin:0}
+.receiptExplorer .receiptListTitle small,.receiptLookupResult>span:first-child small,.receiptExplorer h2 span,.receiptLookupHead p{
+ font-size:13px;line-height:1.75;color:var(--pl-muted);font-weight:500;margin:0
+}
+.receiptExplorer .receiptLookupRow{width:100%;padding:14px;gap:11px;text-align:start;cursor:pointer;font:inherit}
+.receiptExplorer .receiptPrivate .receiptLookupRow{cursor:default}
+.receiptExplorer .profitMovement>summary{display:block;padding:0!important;border-radius:17px;background:none;min-height:0}
+.receiptExplorer .profitMovement[open] .receiptListTitle>svg{transform:rotate(180deg)}
+.receiptExplorer .profitMovement[open] .profitMovementDetail{padding:12px;border-top:1px solid var(--pl-line)}
+.receiptExplorer .receiptFigures{gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.receiptExplorer .receiptFigure{
+ display:grid;align-content:center;gap:2px;padding:10px 12px;line-height:1.65;
+ min-width:0;border-radius:11px;color:#14567c;background:#edf5fc
+}
+.receiptExplorer .receiptFigure>span{font-size:13px;font-weight:600}
+.receiptExplorer .receiptFigure.customer{background:#eaf7f2;color:#076150}
+.receiptExplorer .receiptFigure.net{background:#eaf0f4;color:#112f42;font-weight:700}
+.receiptExplorer .receiptFigure:only-child{grid-column:1/-1}
+.receiptExplorer .receiptFigure .insightMoney{font-size:17px;color:inherit;margin:0;font-variant-numeric:tabular-nums}
+.receiptExplorer .receiptFigure .insightMoney small{font-size:11px;color:inherit}
+.receiptExplorer .receiptFigure .insightMoney.insightLoss{color:#aa2a30}
+.receiptExplorer .receiptLookupResult .net{background:linear-gradient(110deg,#0d3148,#0b5357);color:#fff}
+.receiptExplorer .receiptLookupResult .net .insightLoss{color:#ffcdc3}
+.receiptExplorer .receiptLookupResult .insightMoney{font-size:clamp(19px,2vw,25px)}
+.receiptExplorer :is(button,summary):focus-visible,.receiptViews button:focus-visible{outline:3px solid #268b82;outline-offset:2px}
+.receiptExplorer .receiptLookupList>button:hover,.receiptExplorer .profitMovement:hover{border-color:#61a79d}
+@media(max-width:850px){
+ .receiptExplorer .receiptFigures{grid-template-columns:minmax(0,1fr);gap:0}
+ .receiptExplorer .receiptFigure{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:3px 8px;padding:7px 9px;border-radius:0}
+ .receiptExplorer .receiptFigure:first-child{border-radius:10px 10px 0 0}
+ .receiptExplorer .receiptFigure:last-child{border-radius:0 0 10px 10px}
+ .receiptExplorer .receiptFigure:only-child{border-radius:10px}
+ .receiptExplorer .receiptFigure .insightMoney{margin-inline-start:auto}
+ .receiptExplorer .receiptLookupResult .net{padding-block:10px}
+}
+@media(max-width:520px){
+ .receiptViews button svg{display:none}
+ .receiptLookupHead,.receiptExplorer .receiptLookupRow{padding:12px}
+ .receiptExplorer .receiptLookupResult .insightMoney{font-size:17px}
+ .receiptExplorer .receiptLookupResult .net .insightMoney{font-size:21px}
+ .receiptExplorer .receiptFigure .insightMoney{font-size:16px}
+}
+@media(max-width:355px){
+ .receiptViews button{font-size:13px}
+ .receiptExplorer .insightActions{grid-template-columns:minmax(0,1fr)}
+}
+.receiptLookupEntry{display:grid;min-width:0;gap:6px}
+.receiptExplorer .receiptChoose{display:inline-flex;align-items:center;justify-self:end;gap:6px;min-height:40px;padding:6px 12px;border:1px solid var(--pl-line);color:var(--pl-action);background:#fff;font-weight:700;border-radius:10px;font-size:.91rem}
+.receiptExplorer .receiptNumberHint{background:#fff3db;color:#75460b;border-radius:10px;padding:10px}
+.receiptExplorer .receiptFigure>span{font-size:.93rem}
+.receiptExplorer .receiptFigure .insightMoney small{font-size:.82rem}
+.receiptExplorer .receiptLookupSearch input::placeholder{color:#486976}
+body.premiumSolar .smoothFrame .receiptViews button{font-size:15px;transition:none}
+@media(max-width:360px){body.premiumSolar .smoothFrame .receiptViews button{font-size:14px}}

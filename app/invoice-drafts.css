@@ -1,0 +1,14 @@
+.draftRecovery,.draftIndicator{color:#075d57;background:#ecf9f6;border:1px solid #b9ded6;border-radius:14px;line-height:1.75}
+.draftIndicator{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 12px;font-size:.88rem;font-weight:600;max-width:100%;margin:0 auto 10px}
+.draftIndicator svg{flex:none}
+.draftIndicator[data-state=offline]{background:#fff7e7;color:#844608;border-color:#edd4a4}
+.draftIndicator[data-state=error]{background:#fff3f3;color:#a42c3c;border-color:#efbcc0}
+.draftRecovery{max-width:600px;margin:16px auto;background:white;padding:clamp(16px,4vw,28px);box-shadow:0 6px 18px #0a385209}
+.draftRecovery>span{display:flex;align-items:center;gap:8px;font-weight:700}
+.draftRecovery h2{margin:10px 0 6px;font-size:1.3rem;color:#113949;overflow-wrap:anywhere}
+.draftRecovery p{margin:8px 0;color:#425969}
+.draftRecovery p[role=alert]{color:#9c381d}
+.draftRecovery>div{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.draftRecovery button{flex:1 1 150px;min-height:46px;padding:8px;border:1px solid #c3d5da;background:white;color:#12465a;border-radius:12px;font-weight:bold}
+.draftRecovery button.primary{background:#087672;color:white;border-color:transparent}
+.draftRecovery button:disabled{opacity:.6}

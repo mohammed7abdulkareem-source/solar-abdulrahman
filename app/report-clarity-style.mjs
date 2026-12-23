@@ -1,7 +1,7 @@
 // Report-only typography. Invoice, receipt and quotation layouts keep their own styles.
 export function isReportDocument(title,body=''){
  if(/class="(?:quoteDocument|salesDocument|customerReceiptDocument)/.test(body))return false;
- return /class="(?:invoiceReport|partyReport|cashStatementDocument|materialLedgerReport)\b/.test(body)||/كشف|تقرير|أرصدة|مدين|مبيعات الفترة|المنظومات غير المغلقة|حركة المواد|حركة مادة|تفاصيل أرباح|تفاصيل حركة أرباح|قاصة الدولار/.test(title);
+ return /class="(?:profitReportPrint|invoiceReport|partyReport|cashStatementDocument|materialLedgerReport)\b/.test(body)||/كشف|تقرير|أرصدة|مدين|مبيعات الفترة|المنظومات غير المغلقة|حركة المواد|حركة مادة|تفاصيل أرباح|تفاصيل حركة أرباح|قاصة الدولار/.test(title);
 }
 export const reportClarityStyle=`
 .sheet.reportSheet{color:#172f40;font-size:12px;line-height:1.7}
@@ -30,5 +30,24 @@ export const reportClarityStyle=`
 .reportSheet .reportEmpty{text-align:center;color:#425766;padding:16px}
 .reportSheet .reportNumber{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}
 .reportSheet td .reportNumberLong{font-size:clamp(9px,.75em,10px)}
+.reportSheet .profitReportPrint .meta{margin:6px 0 10px}
+.reportSheet .profitReportPrint .meta>div{padding:4px 8px;font-size:12px}
+.profitReportPrint .reportMetric{padding:6px 9px;line-height:1.55}
+.profitReportPrint .reportMetric:first-child{background:#eaf4ff;border-color:#afcbe2}
+.profitReportPrint .reportMetric:first-child strong{color:#135887}
+.profitReportPrint .reportMetric:nth-child(2){background:#eaf8f3;border-color:#b2d7c8}
+.profitReportPrint .reportMetric:nth-child(2) strong{color:#08614b}
+.profitReportPrint .receiptPrintTotals .reportMetric:last-child{background:#103c4d;border-color:#103c4d}
+.profitReportPrint .receiptPrintTotals .reportMetric:last-child>*{color:#fff}
+.profitReportPrint .receiptPrintTotals .reportMetric:only-child{grid-column:1/-1}
+.profitReportPrint .reportCurrentBalance{padding:6px 12px}
+.profitReportPrint .reportCurrentBalance p{margin:0}
+.profitReportPrint .reportSectionTitle{margin:10px 0 4px}
+.profitReportPrint p{margin:6px 0;line-height:1.65}
+.profitReportPrint .profitBasisCaption{font-size:11px;color:#29495b}
+.reportSheet .profitReportPrint :is(th,td){padding:6px 5px!important;overflow-wrap:anywhere}
+.profitReportPrint tfoot td{background:#e4f2ef!important;color:#0a574f!important}
+.reportNumber.negativeNumber{color:#912137}
+.profitReportPrint .receiptPrintTotals .reportMetric:last-child .negativeNumber{color:#ffdecc}
 @media print{.reportSheet th,.reportSheet td{font-size:10px}.reportSheet .reportMetric>strong{font-size:14px}}
 `;

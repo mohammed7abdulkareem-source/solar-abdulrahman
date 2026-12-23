@@ -1,0 +1,84 @@
+/* Shared screen palette. Keep the print renderer, saved home layouts and
+   optional large Naskh face independent from application controls. */
+@media screen {
+ body.premiumSolar{
+  --azm-ink:#103848;--azm-muted:#405d6c;--azm-line:#d3e1e6;--azm-brand:#08665f;
+  --azm-ok:#086149;--azm-ok-bg:#e4f6ee;--azm-ok-edge:#afdcca;
+  --azm-out:#a02738;--azm-out-bg:#fff0f1;--azm-out-edge:#efc1c6;
+  --azm-wait:#76480b;--azm-wait-bg:#fff4d9;--azm-wait-edge:#ebd394;
+  --azm-info:#155882;--azm-info-bg:#eaf4fe;--azm-info-edge:#bcd9ec;
+  --azm-retail:#603c88;--azm-retail-bg:#f5f1fb;--azm-retail-edge:#d6c6ed;
+  --p-ink:var(--azm-ink);--solar-ink:var(--azm-ink);
+  --p-muted:var(--azm-muted);--solar-muted:var(--azm-muted);
+  --p-bg:#f2f6f8;--solar-bg:var(--p-bg);--p-line:var(--azm-line);--solar-line:var(--azm-line);
+  --p-green:#08796b;--solar-teal:var(--p-green);--solar-blue:#176597;
+  --reading-label:15px;--reading-note:14px;
+  font-size:15px;line-height:1.72;color:var(--azm-ink);background:var(--p-bg);
+ }
+ .premiumSolar :where(.smoothFrame,.noticeCenter,.loginCard) :is(input,textarea,button,select,label,h1,h2,h3,h4,summary){
+  font-family:var(--p-font);letter-spacing:normal
+ }
+ body.premiumSolar .smoothFrame .appContent>main>.top{
+  min-height:46px;padding-block-end:2px;margin-block-end:12px;gap:8px;align-items:center
+ }
+ .premiumSolar :where(main,.noticeCenter) :is(input,button,textarea,select){max-width:100%}
+ .premiumSolar :where(main,.noticeCenter) :is(input,select,textarea):disabled{opacity:1;color:var(--azm-muted)}
+ .premiumSolar :where(.smoothFrame,.noticeCenter) :is(bdi,time,input[inputmode=decimal]){font-variant-numeric:tabular-nums lining-nums}
+ body.premiumSolar .smoothFrame .appContent :is(.wpSearch,.wpPriceInput,.receiptLookupSearch,.handoffSearch,.purchaseHubSearch,.deskCatalogSearch,.cfSearch,.dashboardSectionSearch,.warehouseSearchBox,.inventorySearch) input:not([type=checkbox]):not([type=radio]){
+  border:none!important;box-shadow:none!important;outline:none!important;background:transparent!important;
+  min-width:0;font-size:16px!important;padding-inline:0!important;line-height:1.6;flex:1
+ }
+ body.premiumSolar .smoothFrame .appContent :is(.wpSearch,.wpPriceInput,.receiptLookupSearch,.handoffSearch,.purchaseHubSearch,.deskCatalogSearch,.cfSearch,.dashboardSectionSearch,.warehouseSearchBox,.inventorySearch):focus-within{
+  border-color:var(--azm-brand);outline:2px solid var(--azm-brand);outline-offset:-1px;box-shadow:0 0 0 3px #08796b18
+ }
+ body.premiumSolar .smoothFrame .appContent :is(.receiptLookupSearch,.wpSearch,.wpPriceInput){
+  display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;min-width:0
+ }
+ body.premiumSolar .smoothFrame .appContent .wpChannelHead :is(.wpPriceLabel,.wpApply){font-size:15px;font-weight:700;color:var(--ink)}
+ body.premiumSolar .smoothFrame .appContent :is(.wpTabs button,.wpSummary button span,.wpEditMeta button){
+  font-size:var(--reading-label);line-height:1.6
+ }
+ body.premiumSolar .smoothFrame .appContent :is(.wpEffective .wpFloorSource,.wpPriceInput .wpUnit,.wpPolicyMeta,.wpBasisBody>p){
+  font-size:var(--reading-note)
+ }
+ body.premiumSolar .smoothFrame .wpTable td[data-price-channel=wholesale]{
+  --ink:var(--azm-ok);--line:#b8dfd4;--wash:#f1faf7
+ }
+ body.premiumSolar .smoothFrame .wpTable td[data-price-channel=system]{
+  --ink:var(--azm-retail);--line:var(--azm-retail-edge);--wash:#faf7fe
+ }
+ .smoothFrame .wpSummary button:nth-child(2){--tone:var(--azm-ok);--tint:var(--azm-ok-bg)}
+ .smoothFrame .wpSummary button:nth-child(3){--tone:var(--azm-retail);--tint:var(--azm-retail-bg)}
+ .smoothFrame .wpSummary button:first-child{--tone:var(--azm-info);--tint:var(--azm-info-bg)}
+ .smoothFrame .wpPolicy .wpConfigurationHint{color:var(--azm-muted);font-size:14px}
+ .smoothFrame .wpStock .wpCostNote{color:var(--azm-info)}
+ .smoothFrame .wpTable .wpProduct .wpQty{color:var(--azm-ok);background:var(--azm-ok-bg)}
+ body.premiumSolar .smoothFrame :is(.inventoryStatus,.warehouseBadge,.invoiceWarehouseBadge,.movementBadge,.inventoryReserved){
+  font-weight:700;font-size:13px;line-height:1.55;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+  padding:5px 9px;border-radius:9px;border:1px solid var(--state-edge,var(--azm-ok-edge));
+  color:var(--state-ink,var(--azm-ok))!important;background:var(--state-bg,var(--azm-ok-bg));
+ }
+ .smoothFrame :is(.warehouseBadge:not(.ready),.invoiceWarehouseBadge.pending,.inventoryStatus.pending,.inventoryReserved){
+  --state-ink:var(--azm-wait);--state-bg:var(--azm-wait-bg);--state-edge:var(--azm-wait-edge)
+ }
+ .smoothFrame :is(.warehouseBadge.cancelled,.inventoryStatus.cancelled,.inventoryStatus.reversed,.movementBadge.out){
+  --state-ink:var(--azm-out);--state-bg:var(--azm-out-bg);--state-edge:var(--azm-out-edge)
+ }
+ .smoothFrame .movementBadge.adjust{--state-ink:var(--azm-info);--state-bg:var(--azm-info-bg);--state-edge:var(--azm-info-edge)}
+ body.premiumSolar .smoothFrame :is(.cashIn,.cashMovementIn,.activityGain){color:var(--azm-ok)!important}
+ body.premiumSolar .smoothFrame :is(.cashOut,.cashMovementOut,.activityLoss){color:var(--azm-out)!important}
+ .smoothFrame .inventoryBalancePanel :is(.cost,.wholesale,.retail){font-variant-numeric:tabular-nums}
+ .smoothFrame .inventoryBalancePanel .cost{--price-ink:var(--azm-info);--price-bg:var(--azm-info-bg)}
+ .smoothFrame .inventoryBalancePanel .wholesale{--price-ink:var(--azm-ok);--price-bg:var(--azm-ok-bg)}
+ .smoothFrame .inventoryBalancePanel .retail{--price-ink:var(--azm-retail);--price-bg:var(--azm-retail-bg)}
+ .smoothFrame .salesArchive .saleHistoryWarehouse .invoiceWarehouseBadge.ready{background:var(--azm-ok-bg);color:var(--azm-ok)}
+ body.premiumSolar .noticeCenter .notificationList .priorityHeading{font-size:16px;min-height:42px}
+ body.premiumSolar .noticeCenter .notificationList .priorityHeading>span{font-size:inherit;line-height:inherit}
+ body.premiumSolar .noticeCenter :is(.priorityDate,.noticeText time){font-size:14px}
+ body.premiumSolar .noticeCenter :is(.noticeText,.adminAnnouncementPreview){line-height:1.75;font-size:15px}
+ body.premiumSolar .noticeCenter .adminAnnouncement .senderLine{justify-content:flex-start}
+ body.premiumSolar .noticeCenter .adminAnnouncement .senderLine span{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+ .premiumSolar :is(button,a,input,select,textarea){transition:none!important}
+}

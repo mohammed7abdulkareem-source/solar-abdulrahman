@@ -12,6 +12,7 @@ import {notificationReadBoundary,applyConfirmedNotificationReads,mergeNotificati
 import './notification-read.css';
 import AppIcon from './app-icons';
 import {noticeColumns} from './notification-history-data.mjs';
+import {createAlertFilter} from './notice-priority.mjs';
 import {notificationBanners} from './notification-details.mjs';
 import {NoticeToast} from './notice-toast';
 import {createForegroundAlerts} from './foreground-alerts.mjs';
@@ -57,7 +58,7 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
  const currentUser=useRef(userId),sessionEpoch=useRef(0),readAllLock=useRef(false),readController=useRef(null),readingIds=useRef(new Set()),confirmedReads=useRef(new Map()),arrivals=useRef(new Map()),arrivalVersion=useRef(0);currentUser.current=userId;
  const current=(owner,epoch)=>alive.current&&currentUser.current===owner&&sessionEpoch.current===epoch;
  const [enabled,setEnabled]=useState(false),[supported,setSupported]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[notices,setNotices]=useState([]),[open,setOpen]=useState(false),[error,setError]=useState(false);
- const device=useRef(null);
+ const device=useRef(null),alerts=useRef(createAlertFilter());
  function deviceEnabled(){
   if(!pushSupported()||Notification.permission!=='granted')return false;
   // Cover the initial subscription check, even if a push arrives at launch.
@@ -69,7 +70,7 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   if(!alive.current)return;
   const fresh=initial?(tracker.current.baseline(rows),[]):tracker.current.receive(rows,realtime);
   if(!fresh.length)return;
-  const unread=fresh.filter(n=>!n.read_at&&!confirmedReads.current.has(n.id));
+  const unread=alerts.current(fresh.filter(n=>!n.read_at&&!confirmedReads.current.has(n.id)));
   if(unread.length){
    if(!panelOpen.current&&document.visibilityState==='visible')setBanners(current=>notificationBanners(current,unread));
    for(const row of unread)void coordinator.current?.notify(row.id);
@@ -78,20 +79,23 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   if(fresh.some(n=>n.stock_transfer_id||n.inbound_receipt_id||n.replacement_id))window.dispatchEvent(new Event('solar-warehouse-queue-changed'));
   if(fresh.some(n=>profitNotificationTarget(n)?.tab==='transfers'))window.dispatchEvent(new Event('solar-profit-handoff-change'));
  }
- async function load(initial=false){
+ async function load(initial=false,full=panelOpen.current){
   if(readAllLock.current||readingIds.current.size)return;
   const request=++latestLoad.current,owner=userId,epoch=sessionEpoch.current,version=arrivalVersion.current;
   setLoading(true);
   try{
    const [list,count]=await Promise.all([
-    supabase.from('solar_notifications').select(noticeColumns).eq('user_id',owner).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(30),
+    supabase.from('solar_notifications').select(full?noticeColumns:'id,read_at').eq('user_id',owner).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(30),
     supabase.from('solar_notifications').select('id',{count:'exact',head:true}).eq('user_id',owner).is('read_at',null)
    ]);
    if(!current(owner,epoch)||request!==latestLoad.current)return;
    if(list.error)throw list.error;
    const rows=list.data||[],newer=[...arrivals.current.values()].filter(entry=>entry.version>version).map(entry=>entry.notice);
+   // Closed bell polling needs only identities and read states. Fetch the
+   // protected contents when the user opens the inbox or an arrival was missed.
+   if(!full&&!initial&&rows.some(n=>!n.read_at&&!tracker.current.has(n.id)))return void load(false,true);
    receive(rows,initial);
-   setNotices(mergeNotificationRows(rows,newer,confirmedReads.current));
+   if(full)setNotices(mergeNotificationRows(rows,newer,confirmedReads.current));
    if(count.error||!Number.isFinite(count.count))throw count.error||new Error('Unread count unavailable');
    setLoadError('');
    if(arrivalVersion.current!==version){void load();return;}
@@ -131,7 +135,7 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   setTab('inbox');
   setBanners([]);
   setOpen(true);
-  void load();
+  void load(false,true);
  }
  async function checkDevice(){
   const revision=++statusRevision.current;
@@ -167,7 +171,7 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   alive.current=true;sessionEpoch.current++;readAllLock.current=false;
   readingIds.current=new Set();confirmedReads.current=new Map();arrivals.current=new Map();arrivalVersion.current=0;
   setNoticeOwner(userId);setNotices([]);setUnreadTotal(null);setReadBusy(false);setReadMessage('');setReadError(false);
-  setBanners([]);tracker.current=createNoticeTracker();
+  setBanners([]);tracker.current=createNoticeTracker();alerts.current=createAlertFilter();
   void checkDevice();void load(true);
   const epoch=sessionEpoch.current,checkingArrivals=new Set();
   const updates=notificationRefresh({
@@ -361,7 +365,7 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
      {tabs.map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>switchTab(key)}>{label}</button>)}
     </nav>
     {tab==='inbox'&&readMessage&&<p role={readError?'alert':'status'} className={'notificationReadMessage'+(readError?' error':'')}>{readMessage}</p>}
-    {tab==='inbox'&&(linkedId?<LinkedNotice key={linkedId} userId={userId} id={linkedId} confirmedReads={confirmedReads.current} onBack={()=>setLinkedId('')} onOpen={openNotice} onRead={markOneRead}/>:
+    {tab==='inbox'&&(linkedId?<LinkedNotice key={linkedId} userId={userId} id={linkedId} confirmedReads={confirmedReads.current} onBack={()=>showInbox()} onOpen={openNotice} onRead={markOneRead}/>:
      <NotificationInbox userId={userId} rows={visibleNotices} unreadTotal={total} confirmedReads={confirmedReads.current} loading={loading}
       loadError={loadError} refresh={refresh} onRefresh={refreshInbox} onRead={markOneRead} onOpen={openNotice} readBusy={readBusy} onMarkAll={markAllRead}/>)}
     {tab==='settings'&&<div className="noticeSettings">

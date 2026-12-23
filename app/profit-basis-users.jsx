@@ -75,8 +75,8 @@ export default function ProfitBasisUsers({actorId}){
  const users=state?.users||[],filtered=users.filter(user=>normalizeSearch(user.name).includes(normalizeSearch(query)));
  const changedCount=Object.keys(changes).length,selected=users.filter(user=>user.enabled).length;
  const frozen=loading||saving||!!pending||conflict;
- return <details className="wpBasisPanel" aria-label="أساس ربح المستخدمين">
-  <summary><AppIcon name="users" size={19}/><span>أساس ربح المستخدمين</span>{state&&<small>{selected} بسعر المادة</small>}<AppIcon name="chevron" size={16}/></summary>
+ return <section className="wpBasisPanel" aria-label="أساس ربح المستخدمين">
+  <header><AppIcon name="users" size={19}/><span>أساس ربح المستخدمين</span>{state&&<small>{selected} بسعر المادة</small>}</header>
   <div className="wpBasisBody">
    <p>للوصولات الجديدة، يُحسب ربح المستخدم المحدد من سعر الجملة في بيع الجملة ومن سعر المفرد في بيع المنظومات. يُحسب ربح بقية المستخدمين على الكلفة الفعلية.</p>
    {loading&&<p role="status">جاري تحميل المستخدمين…</p>}
@@ -99,5 +99,5 @@ export default function ProfitBasisUsers({actorId}){
     {(state||pending)&&<button type="button" className="primary" disabled={saving||loading||conflict||(!pending&&!changedCount)} onClick={save}>{saving?'جاري الحفظ…':pending?'تأكيد الحفظ السابق':'حفظ أساس الربح'}</button>}
    </div></div>
   </div>
- </details>;
+ </section>;
 }

@@ -137,3 +137,32 @@ test('worker silences only a confirmed foreground chime, preserves native fallba
  await inbox.push({...notice,id:'n5'});
  assert.equal(inbox.shown.length,4);
 });
+
+test('duplicate push deliveries share a single phone alert and a failed delivery can retry',async()=>{
+ const handlers={},shown=[];
+ let fail=true;
+ const self={location:{origin:'https://solar.example'},addEventListener:(name,handler)=>handlers[name]=handler,
+  clients:{matchAll:async()=>[]},registration:{
+   getNotifications:async({tag})=>tag==='solar-already-shown'?[{data:{userId:'recipient',event:'warehouse_new'}}]:[],
+   async showNotification(title,{data}){
+    if(data.id==='retry'&&fail){fail=false;throw Error('notification unavailable');}
+    shown.push(data.id);
+   }
+  }};
+ const context=vm.createContext({URL,self});
+ vm.runInContext(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),context);
+ vm.runInContext('pushIdentity=async()=>"recipient"',context);
+ function deliver(id,userId='recipient'){
+  let done;
+  handlers.push({data:{json:()=>({id,userId,event:'warehouse_new'})},waitUntil:p=>done=p});
+  return done;
+ }
+ await Promise.all([deliver('one'),deliver('one'),deliver('one')]);
+ await deliver('one');
+ await deliver('already-shown');
+ await deliver('two','other');
+ await deliver('two');
+ await assert.rejects(deliver('retry'));
+ await deliver('retry');
+ assert.deepEqual(shown,['one','two','retry']);
+});

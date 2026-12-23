@@ -17,12 +17,23 @@ function matchesPeriod(data,from,to,type){
  return data && (data.from??'')===from && (!to || data.to===to) && data.type===type;
 }
 
+function validReceipt(row,admin){
+ const receipt=row.receipt;
+ if(receipt==null)return true;
+ if(row.receiptRestricted||row.deleted||!['sale','system'].includes(row.kind)||
+    !/^tx:-?\d+$/.test(row.key)||typeof receipt.party!=='string'||
+    (receipt.partyId!=null&&!/^-?\d+$/.test(receipt.partyId)))return false;
+ if(!admin)return Object.keys(receipt).every(key=>key==='party'||key==='partyId');
+ return [receipt.sales,receipt.expenses,receipt.installation].every(amount)
+  &&(receipt.materials==null||amount(receipt.materials))&&typeof receipt.expensesOnCustomer==='boolean';
+}
+
 export function verifyProfitBalance(data,{owner,from,to,type,admin}){
  if(!matchesPeriod(data,from,to,type) || data.ownerId!==owner || data.currency!=='IQD'
    || !amount(data.remaining) || !validPeriod(data.period) || !Array.isArray(data.rows)
    || !validReset(data.lastExternalReset) || (owner==='all'&&data.lastExternalReset!=null)
    || (data.userSettlements!=null&&(!admin||owner!=='all'||type!=='all'||!validExternal(data.userSettlements)||!amount(data.userSettlements.remaining)))
-   || data.rows.some(row=>!row?.ownerId || (owner!=='all' && row.ownerId!==owner))
+   || data.rows.some(row=>!row?.ownerId || (owner!=='all' && row.ownerId!==owner)||!validReceipt(row,admin))
    || (owner!=='all'&&!from&&!to&&type==='all'&&!validProfitCycle(data.cycle,data.period,data.rows))
    || (!admin && (owner==='all' || data.comparison || data.rows.some(row=>row.companyReceiptProfit!=null||row.beneficiaryProfit!=null||row.personalMaterialCost!=null))))throw scopeError();
  return data;
@@ -49,18 +60,25 @@ export function profitInvoiceRows(transactions,balance){
   const key=String(row.key);
   const invoiceId=key.startsWith('tx:')?key.slice(3):null;
   const invoice=invoices.get(invoiceId);
-  const source=!row.receiptRestricted&&invoice?.kind===row.kind?invoice:null;
+  // The compact report is read in the ledger's transaction. No second
+  // inventory read or re-pricing of historical invoices is needed.
+  const receipt=row.receiptRestricted?null:row.receipt;
+  const source=receipt?{
+   kind:row.kind,party:receipt.party,partyId:receipt.partyId,total:receipt.sales,
+   expenses:receipt.expenses,expensesOnCustomer:receipt.expensesOnCustomer,
+   installationExpenses:receipt.installation,cost:receipt.materials
+  }:!row.receiptRestricted&&invoice?.kind===row.kind?invoice:null;
   const salesAmount=source && (row.kind==='system'?source.total:source.subtotal??source.total);
   const sales=salesAmount!=null && Number.isFinite(Number(salesAmount))?Number(salesAmount):null;
   const hasCost=source && !source.personalCostHidden && (row.kind==='system'?row.personalMaterialCost!=null || source.cost!=null
-   :row.personalMaterialCost!=null || (source.fxPricing && source.cost!=null) ||
+   :row.personalMaterialCost!=null || ((receipt||source.fxPricing) && source.cost!=null) ||
     (source.items?.length>0 && source.items.every(item=>item.cost!=null)));
-  const charges=hasCost?invoiceCharges(source,row.personalMaterialCost):null;
+  const charges=hasCost?invoiceCharges(source,row.personalMaterialCost??receipt?.materials):null;
   const cost=charges?.cost??null;
   return {...source,id:source?.id??(invoiceId==null?key:Number(invoiceId)),key,kind:row.kind,
    date:row.date,party:row.receiptRestricted?'أثر حسابي':source?.party||row.label,receiptNo:row.receiptRestricted?null:source?.receiptNo??row.receiptNo,
    receiptRestricted:!!row.receiptRestricted,charges,margins:invoiceMargins(balance,row),
    sales,cost,earned:row.value,settled:row.settled,available:row.available,
-   profitOwnerId:row.ownerId,deleted:false,incomplete:sales==null||cost==null};
+   profitOwnerId:row.ownerId,profitOwnerName:row.ownerName,deleted:false,incomplete:sales==null||cost==null};
  });
 }

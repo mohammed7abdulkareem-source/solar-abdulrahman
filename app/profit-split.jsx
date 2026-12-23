@@ -1,29 +1,41 @@
 'use client';
 import {priceBasisNote,profitChannels} from './profit-insights.mjs';
+import {companyMovementTotals} from './company-profit-figures.mjs';
 import AppIcon from './app-icons';
 import {InsightMoney,PrintStatement} from './profit-cycle';
 import {profitSplitDocument} from './profit-balance-report.mjs';
 
 export function CompanyMargins({split,balance,a4,lifetime}){
  if(!split)return <p role="alert" className="accountAlert error">تعذّرت مطابقة جزأي الربح مع سجل الشركة. حدّث التقرير قبل الطباعة.</p>;
+ const {expenses,fx,externalProfit}=companyMovementTotals(balance.rows.filter(row=>!row.deleted));
+ const movements=[['مصاريف التشغيل',-expenses],['الأرباح الخارجية',externalProfit],['فرق الصرف المحقّق',fx]];
+ const range=(balance.from||'البداية')+' — '+balance.to;
  return <section className="marginPaper" aria-label="ربح الشركة من الفواتير">
+  <div className="marginNet" data-negative={split.net<0}>
+   <div>
+    <span><AppIcon name="building" size={17}/>المحصلة النهائية</span>
+    <h2>{lifetime?'صافي ربح الشركة منذ البداية':'صافي ربح الشركة خلال الفترة'}</h2>
+   </div>
+   <InsightMoney id="profit-period-earned" value={split.net}/>
+   <small><bdi>{range}</bdi> · {balance.type==='sale'?'الجملة':balance.type==='system'?'المنظومات المغلقة':'الجملة والمنظومات المغلقة'}</small>
+  </div>
   <div className="marginHead"><h2>ربح الفواتير</h2><span>{split.count} فاتورة</span></div>
   <div className="marginLegs">
    <article><h3><AppIcon name="building" size={18}/>ضمن الشركة</h3>
-    <InsightMoney id="margin-internal" value={split.internal}/><p>فرق أسعار المواد المعتمدة للمستخدم عن كلفتها الفعلية</p>
+    <InsightMoney id="margin-internal" value={split.internal}/><p>السعر المقرّر للمستخدم مطروحاً منه كلفة المواد الفعلية.</p>
    </article>
    <article><h3><AppIcon name="user" size={18}/>ضمن الزبون</h3>
-    <InsightMoney id="margin-customer" value={split.customer}/><p>ربح المستخدم بعد خصم أسعار المواد ومصاريف الفاتورة التي تتحمّلها الشركة</p>
+    <InsightMoney id="margin-customer" value={split.customer}/><p>سعر البيع بعد خصم السعر المقرّر ومصاريف الفاتورة والتنصيب المعتمدة على الشركة.</p>
    </article>
   </div>
   <dl className="marginSummary">
    <div><dt>مجموع ربح الفواتير</dt><dd><InsightMoney id="margin-invoices" value={split.invoices}/></dd></div>
-   <div><dt>صافي الحركات الأخرى</dt><dd><InsightMoney id="margin-other" value={split.other}/></dd></div>
   </dl>
-  <div className="marginNet"><h2>{lifetime?'صافي ربح الشركة منذ البداية':'صافي ربح الشركة خلال الفترة'}</h2>
-   <InsightMoney id="profit-period-earned" value={split.net}/>
-  </div>
-  <p className="marginNote">تشمل الحركات الأخرى مصاريف التشغيل والأرباح الخارجية وفرق الصرف.</p>
+  <details className="marginMovement">
+   <summary><span><AppIcon name="chevron" size={16}/>صافي الحركات الأخرى</span><InsightMoney id="margin-other" value={split.other}/></summary>
+   <dl>{movements.map(([name,amount])=><div key={name}><dt>{name}</dt><dd><InsightMoney value={amount}/></dd></div>)}</dl>
+  </details>
+  <p className="marginNote">تجمع المحصلة ربح الفواتير وصافي الحركات الأخرى. تُعرض تسويات المستخدمين بشكل مستقل.</p>
   <PrintStatement title="ملخص أرباح الشركة" makeHtml={()=>a4('ملخص أرباح الشركة',profitSplitDocument(balance),'')}/>
  </section>;
 }

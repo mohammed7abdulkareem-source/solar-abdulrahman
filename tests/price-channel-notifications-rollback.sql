@@ -99,7 +99,7 @@ begin
    assert wholesale @> '[
     {"type":"wholesale_prices_updated","currency":"IQD","updatedByName":"مسؤول الأسعار","items":[
      {"name":"620W","brand":"SUN","category":"ألواح","minPrice":145000,"enabled":true,"oldEnabled":false}]},
-    {"type":"wholesale_prices_updated","updatedByName":"إدارة البرنامج","items":[
+    {"type":"wholesale_prices_updated","updatedByName":"إدارة الشركة","items":[
      {"name":"620W","minPrice":148000,"oldEnabled":true,"oldMinPrice":145000}]}]';
    assert not exists(select from jsonb_array_elements(wholesale) r where jsonb_array_length(r->'items')<>1);
    assert wholesale::text !~ '170000|175000|230000|16KW','Wholesale notification contains system prices';
@@ -109,7 +109,7 @@ begin
     {"type":"system_prices_updated","currency":"IQD","updatedByName":"مسؤول الأسعار","items":[
      {"name":"620W","brand":"SUN","category":"ألواح","minPrice":170000.25,"enabled":true,"oldEnabled":false},
      {"name":"16KW","brand":"SUN","category":"بطارية","minPrice":230000,"enabled":true}]},
-    {"type":"system_prices_updated","updatedByName":"إدارة البرنامج","items":[
+    {"type":"system_prices_updated","updatedByName":"إدارة الشركة","items":[
      {"name":"620W","minPrice":175000,"oldEnabled":true,"oldMinPrice":170000.25},
      {"name":"16KW","enabled":false,"oldEnabled":true,"minPrice":null,"oldMinPrice":230000}]},
     {"type":"system_prices_updated","items":[{"name":"16KW","enabled":false,"oldEnabled":false,"minPrice":null}]}]';

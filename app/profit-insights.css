@@ -259,3 +259,42 @@ body.premiumSolar .smoothFrame .profitWorkspaceTabs.profitTopNav button.active{c
  .personalProfitSummary{grid-template-columns:minmax(0,1fr)}
 }
 .companyProfit .profitUserName small .insightMoney {font-size:13px}
+
+/* The net result includes operating movements; invoice margins do not. */
+.companyProfit .marginPaper{padding:clamp(12px,2vw,20px);border-radius:18px}
+.companyProfit .marginNet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:6px 12px;padding:17px 20px;margin:0 0 18px;border-radius:14px;background:linear-gradient(110deg,#0b3650,#075758)}
+.companyProfit .marginNet[data-negative=true]{background:linear-gradient(110deg,#242f48,#573746)}
+.companyProfit .marginNet>div>span{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:.9rem;color:#ffdfa2}
+.companyProfit .marginNet h2{font-size:1.09rem;line-height:1.6;color:white}
+.companyProfit .marginNet>small{grid-column:1/-1;font-size:.9rem;line-height:1.7;font-weight:500;color:#ebf7f7}
+.companyProfit .marginNet>.insightMoney{font-size:clamp(25px,3vw,34px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.companyProfit .marginNet>.insightMoney>small{color:inherit}
+.companyProfit .marginHead{margin-bottom:10px}
+.companyProfit .marginHead>span{background:#eff4f8;color:var(--pl-ink);border-radius:8px;padding:4px 10px;font-weight:600;font-size:.91rem}
+.companyProfit .marginLegs article{display:grid;align-content:start;gap:3px}
+.companyProfit .marginLegs article h3{font-size:1rem}
+.companyProfit .marginLegs article p,.companyProfit .marginPaper .marginNote{font-size:.9rem;color:#425d6b;line-height:1.72}
+.companyProfit .marginLegs article .insightMoney{font-size:clamp(19px,2.7vw,26px);margin:0;line-height:1.55}
+.companyProfit .marginMovement{margin:0 0 8px;border-block:1px solid var(--pl-line)}
+.companyProfit .marginMovement summary,.companyProfit .marginMovement dl>div{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px 8px;line-height:1.6}
+.companyProfit .marginMovement summary{list-style:none;cursor:pointer;min-height:48px;padding:6px 0;font-size:.99rem;color:#245369;font-weight:600}
+.companyProfit .marginMovement summary::-webkit-details-marker{display:none}
+.companyProfit .marginMovement summary span{display:inline-flex;align-items:center;gap:6px}
+.companyProfit .marginMovement[open] summary svg{transform:rotate(180deg)}
+.companyProfit .marginMovement dl{padding:10px 12px;border-radius:11px;background:#f6f9fb;font-size:.94rem;margin:0 0 8px}
+.companyProfit .marginMovement dd{margin:0}
+.companyProfit .marginMovement dl>div+div{padding-top:7px}
+.companyProfit .marginMovement summary .insightMoney{font-size:18px}
+@media(max-width:720px){
+ .companyProfit .marginNet{grid-template-columns:minmax(0,1fr);gap:4px;padding:13px 15px}
+ .companyProfit .marginNet .insightMoney{font-size:clamp(23px,6.5vw,30px)}
+ .companyProfit .marginNet>small{font-size:.85rem}
+ .companyProfit .marginLegs{grid-template-columns:1fr;gap:8px}
+ .companyProfit .marginLegs article{grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:baseline;gap:4px;padding:10px 12px}
+ .companyProfit .marginLegs article p{grid-column:1/-1}
+ .companyProfit .marginSummary>div{flex-wrap:wrap}
+}
+@media(max-width:390px){
+ .companyProfit .marginLegs article{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px}
+ .companyProfit .marginLegs article p{flex-basis:100%}
+}

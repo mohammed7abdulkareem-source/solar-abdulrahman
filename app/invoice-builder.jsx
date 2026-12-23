@@ -3,7 +3,9 @@ import WarehouseBadge,{useWarehouseStatuses} from './warehouse-badge';
 import {purchaseInboundText} from './purchase-inbound.mjs';
 import SalePreparation from './sale-preparation';
 import WarrantyManage from './warranty-manage';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
+import {loadCloud} from './supabase';
+import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {canDeletePurchase,canDeleteSale} from './access-utils.mjs';
 import PartySearch from './party-search';
 import MenuSymbol from './app-icons';
@@ -17,13 +19,39 @@ import {fmt,rawMoney,moneyValue,openA4,saveA4,shareA4} from './invoice-helpers';
 import {PurchaseExport,SavedInvoiceExport} from './saved-invoice-export';
 
 export function InvoiceBuilder(props){
- const [historyOpen,setHistoryOpen]=useState(false);
- const showSales=historyOpen&&!props.hideHistory&&props.kind==='sale';
- const statuses=useWarehouseStatuses(showSales?props.history:[],props.onChanged);
- const history=showSales?props.history.map(t=>({...t,warehouseStatus:statuses[t.id]||t.warehouseStatus})):[];
- return <CurrencyInvoice {...props} a4={a4} openA4={openA4} saveA4={saveA4} shareA4={shareA4} renderHistory={props.hideHistory?undefined:begin=><details className="deskHistory" onToggle={event=>setHistoryOpen(event.currentTarget.open)}><summary>الفواتير السابقة <span>{props.history.length}</span></summary> {props.kind==='purchase'?
-   historyOpen&&<PurchasesHub embedded profile={props.contact} history={props.history} onEdit={begin} onDelete={props.onDeleteInvoice} onRefresh={props.onChanged} refreshing={props.refreshing} renderExport={row=><PurchaseExport row={row}/>}/>:
-   showSales&&<InvoiceHistory profile={props.contact} onWarrantyChanged={props.onChanged} onBeginEdit={begin} canDelete={props.canDeleteSales} kind={props.kind} history={history} products={props.products} parties={props.parties} onDelete={props.onDeleteInvoice} onUpdate={props.onUpdateInvoice}/>}</details>}/>;
+ const {contact,kind,revision,onChanged,hideHistory}=props;
+ const [items,setItems]=useState([]),[search,setSearch]=useState('');
+ const [historyOpen,setHistoryOpen]=useState(false),[result,setResult]=useState(null),[retry,setRetry]=useState(0);
+ const auth=salesAuthorizationKey(contact);
+ useEffect(()=>{
+  if(!historyOpen||hideHistory)return;
+  let current=true;
+  loadCloud({scope:kind==='purchase'?'purchases':'wholesale',fresh:true}).then(snapshot=>{
+   if(!current||snapshot.authorizationKey!==auth)return;
+   const rows=snapshot.tx.filter(row=>row.kind===kind&&(contact.is_admin||row.createdBy===contact.id));
+   setResult({rows,products:snapshot.products});
+  }).catch(()=>{if(current)setResult({failed:true});});
+  return()=>{current=false;};
+ },[historyOpen,hideHistory,auth,kind,revision,retry,contact.id,contact.is_admin]);
+ const rows=result?.rows||[];
+ const statuses=useWarehouseStatuses(historyOpen&&kind==='sale'?rows:[],onChanged);
+ function renderHistory(begin){
+  return <details className="deskHistory" onToggle={event=>{
+   const open=event.currentTarget.open;
+   setHistoryOpen(open);if(!open)setResult(null);
+  }}>
+   <summary>الفواتير السابقة {result?.rows&&<span>{rows.length}</span>}</summary>
+   {historyOpen&&(result?.failed?<p role="alert">تعذّر فتح الفواتير السابقة. <button type="button" className="uiButton" onClick={()=>{setResult(null);setRetry(n=>n+1);}}>إعادة المحاولة</button></p>
+    :!result?<p role="status">جارٍ تحميل الفواتير السابقة…</p>
+    :kind==='purchase'?<PurchasesHub embedded profile={contact} history={rows} onEdit={begin} onDelete={props.onDeleteInvoice}
+      onRefresh={onChanged} refreshing={props.refreshing} renderExport={row=><PurchaseExport row={row}/>}/>
+    :<InvoiceHistory profile={contact} onWarrantyChanged={onChanged} onBeginEdit={begin} canDelete={props.canDeleteSales}
+      kind={kind} history={rows.map(t=>({...t,warehouseStatus:statuses[t.id]||t.warehouseStatus}))}
+      products={result.products} parties={props.parties} onDelete={props.onDeleteInvoice} onUpdate={props.onUpdateInvoice}/>)}
+  </details>;
+ }
+ return <CurrencyInvoice {...props} items={items} setItems={setItems} search={search} setSearch={setSearch}
+  a4={a4} openA4={openA4} saveA4={saveA4} shareA4={shareA4} renderHistory={hideHistory?undefined:renderHistory}/>;
 }
 export function InvoiceHistory({profile,onWarrantyChanged,onBeginEdit,initialEdit=false,canDelete=false,kind,history,products,parties,onDelete,onUpdate}){
  const [editing,setEditing]=useState(initialEdit?history[0]?.id:null),[draft,setDraft]=useState(initialEdit?{...history[0],items:(history[0]?.items||[]).map(x=>({...x}))}:null),[query,setQuery]=useState(''),[saving,setSaving]=useState(false);

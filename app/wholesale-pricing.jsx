@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import {canManageWholesalePricing,isAdministrator} from './access-utils.mjs';
 import {usesPersonalSalePrices} from './inventory-valuation.mjs';
@@ -12,11 +12,12 @@ import {unlockNotificationSound,playNotificationSound} from './notification-soun
 import {WHOLESALE_PRICE_BATCH_LIMIT,availableWholesalePriceProducts,refreshWholesalePricing,reconcileWholesaleSave,wholesaleEffectivePrice,systemEffectivePrice,priceChannelValidation,wholesalePriceSaveNotice,wholesalePriceDraft,wholesalePriceChanged,wholesalePriceValidation,wholesalePriceItems,wholesaleConfigurationDraft,wholesaleConfigurationChanged,wholesaleConfigurationValidation,wholesaleConfigurationPayload,wholesaleConfigurationUser,readWholesalePriceAttempt,rememberWholesalePriceAttempt,clearWholesalePriceAttempt} from './wholesale-pricing-utils.mjs';
 import AppIcon from './app-icons';
 import MoneyInput from './money-input';
-import ProfitBasisUsers from './profit-basis-users';
+import dynamic from 'next/dynamic';
+const ProfitBasisUsers=dynamic(()=>import('./profit-basis-users'),{loading:()=><p className="wpLoading" role="status">جارٍ تحميل إعدادات الربح…</p>});
 import './wholesale-pricing.css';
 
 const dateLabel=value=>{const date=value?new Date(value):null;return date&&!Number.isNaN(date.getTime())?date.toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'}):'لم يُسجل تغيير بعد';};
-const PAGE_SIZE=40;
+const PAGE_SIZE=24;
 const hasScopeState=state=>['all','selected'].includes(state?.scopeMode)&&typeof state?.scopeConfigured==='boolean'&&Array.isArray(state?.eligibleUsers)&&Array.isArray(state?.selectedUserIds);
 const scopeStatus=user=>user.effectiveEnforced===true?'سعر إلزامي':user.reason==='override'?'بيع حر بصلاحية':user.reason==='outside_scope'?'بيع حر · خارج النطاق':user.reason==='disabled'?'الإلزام متوقف':'بانتظار التحديث';
 const isManual=price=>price?.enabled===true&&Number(price.minPrice)>0;
@@ -30,13 +31,16 @@ function PriceChannel({row,draft,system=false,disabled,restricted,onChange}){
  const effective=system?systemEffectivePrice(row,draft,restricted):wholesaleEffectivePrice(row,draft,restricted);
  const changed=price.enabled!==value.enabled||String(price.minPrice??'')!==value.minPrice;
  const error=priceChannelValidation(value,price);
- return <td className="wpPriceCell" data-price-channel={channel}>
+ const old=changed?(system?systemEffectivePrice(row,null,restricted):wholesaleEffectivePrice(row,null,restricted)):null;
+ const loss=!error&&!restricted&&value.enabled&&row.cost!=null&&effective.amount!=null&&Number(effective.amount)<Number(row.cost);
+ const storedInactive=!value.enabled&&value.minPrice!=='';
+ return <td className="wpPriceCell" data-price-channel={channel} data-manual={value.enabled} data-changed={changed}>
   <div className="wpChannelHead">
-   <label htmlFor={inputId} className="wpPriceLabel"><AppIcon name={system?'sun':'package'} size={17}/>{label}</label>
+   <label htmlFor={inputId} className="wpPriceLabel"><AppIcon name={system?'sun':'package'} size={17}/>{system?'المفرد للمنظومات':'بيع الجملة'}</label>
    <label className="wpApply"><input type="checkbox" aria-label={'اعتماد '+inputName} checked={value.enabled} onChange={event=>onChange({enabled:event.target.checked})} disabled={disabled}/><span>يدوي</span></label>
   </div>
   <div className="wpPriceInput">
-   <MoneyInput id={inputId} aria-label={inputName} value={value.minPrice} onChange={minPrice=>onChange({minPrice})} disabled={disabled} placeholder="سعر اختياري" aria-invalid={!!error} aria-describedby={error?inputId+'-error':inputId+'-effective'}/>
+   <MoneyInput id={inputId} aria-label={inputName} value={value.minPrice} onChange={minPrice=>onChange({minPrice})} disabled={disabled} placeholder="أدخل السعر اليدوي" aria-invalid={!!error} aria-describedby={error?inputId+'-error':inputId+'-effective'}/>
    <span>د.ع</span>
   </div>
   {error?<p className="wpRowError" id={inputId+'-error'}>{error}</p>:
@@ -44,6 +48,9 @@ function PriceChannel({row,draft,system=false,disabled,restricted,onChange}){
     <small className="wpFloorSource">{effective.source==='cost'?'تلقائي حسب الكلفة':changed?'السعر بعد الحفظ':'السعر المعتمد'}</small>
     {effective.amount!=null?<strong className="wpCost"><bdi dir="ltr">{formatMaterialUnitPrice(effective.amount)}</bdi> <small>د.ع</small></strong>:!restricted&&<span>غير متاح</span>}
    </div>}
+  {storedInactive&&!error&&<small className="wpInactive">السعر المكتوب غير مطبّق. فعّل «يدوي» لاعتماده.</small>}
+  {changed&&old&&!error&&<small className="wpPrior">قبل التعديل · {old.amount==null?'تلقائي':<><bdi dir="ltr">{formatMaterialUnitPrice(old.amount)}</bdi> د.ع</>}</small>}
+  {loss&&<small className="wpLoss" role="status"><AppIcon name="info" size={15}/>السعر أقل من الكلفة بمقدار <bdi dir="ltr">{money(Number(row.cost)-Number(effective.amount))}</bdi> د.ع</small>}
  </td>;
 }
 
@@ -55,8 +62,32 @@ function PriceHistory({row}){
  </details>;
 }
 
+const ProductPriceRow=memo(function ProductPriceRow({row,edited,restricted,disabled,onChange,onReset}){
+ const draft=edited||wholesalePriceDraft(row);
+ const changed=wholesalePriceChanged(row,draft);
+ return <tr className={changed?'isDirty':''} data-price-product={row.id}>
+  <td className="wpProduct">
+   <div className="wpProductHead">
+    <bdi className="wpProductName">{row.name}</bdi>
+    <span className="wpQty">متوفر <bdi dir="ltr">{money(row.qty)}</bdi></span>
+   </div>
+   <span className="wpProductMeta">{[row.code&&'كود '+row.code,row.brand,row.category].filter(Boolean).join(' · ')}</span>
+   <div className="wpStock">
+    {!restricted&&row.cost!=null&&<span className="wpCostNote">كلفة الوحدة <bdi dir="ltr">{formatMaterialUnitPrice(row.cost)}</bdi> د.ع</span>}
+    <PriceHistory row={row}/>
+   </div>
+   {changed&&<div className="wpEditMeta"><span className="wpRowChanged">غير محفوظ</span>
+    <button type="button" onClick={()=>onReset(row.id)} disabled={disabled} aria-label={'التراجع عن تعديل '+row.name}>تراجع</button></div>}
+  </td>
+  <PriceChannel row={row} draft={draft} restricted={restricted} disabled={disabled} onChange={patch=>onChange(row,patch)}/>
+  <PriceChannel system row={row} draft={draft} restricted={restricted} disabled={disabled} onChange={patch=>onChange(row,patch,true)}/>
+ </tr>;
+});
+
 export default function WholesalePricing({profile}){
  const allowed=canManageWholesalePricing(profile),userId=profile?.id;
+ const [panel,setPanel]=useState('prices'),[basisOpened,setBasisOpened]=useState(false);
+ const top=useRef(null),catalog=useRef(null);
  const [data,setData]=useState(null),[drafts,setDrafts]=useState({}),[query,setQuery]=useState(''),[filter,setFilter]=useState('available'),[limit,setLimit]=useState(PAGE_SIZE),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[pending,setPending]=useState(null),[conflict,setConflict]=useState(false),[reloadWarning,setReloadWarning]=useState(false);
  const [configurationDraft,setConfigurationDraft]=useState(null),[usersQuery,setUsersQuery]=useState('');
  const sequence=useRef(0),controller=useRef(null),lock=useRef(false),mounted=useRef(true),liveUser=useRef(userId);liveUser.current=userId;
@@ -67,7 +98,7 @@ export default function WholesalePricing({profile}){
  const scopeReady=hasScopeState(data),configuration=configurationDraft||wholesaleConfigurationDraft(data),configurationDirty=wholesaleConfigurationChanged(data,configurationDraft),configurationNeedsSave=scopeReady&&(!data.scopeConfigured||configurationDirty),configurationError=wholesaleConfigurationValidation(configuration,data?.eligibleUsers),scopeUsers=(data?.eligibleUsers||[]).filter(user=>!usersQuery||normalizeSearch(user.name).includes(normalizeSearch(usersQuery)));
  const selectedCount=configuration.mode==='all'?(data?.eligibleUsers?.length||0):configuration.userIds.length;
  const allUsersInput=useRef(null);
- useEffect(()=>{if(allUsersInput.current)allUsersInput.current.indeterminate=configuration.mode==='selected'&&selectedCount>0;},[configuration.mode,selectedCount,loading,scopeReady]);
+ useEffect(()=>{if(allUsersInput.current)allUsersInput.current.indeterminate=configuration.mode==='selected'&&selectedCount>0;},[configuration.mode,selectedCount,loading,scopeReady,panel]);
  const edits=useRef(false),suspendRefresh=useRef(true);
  edits.current=dirtyCount>0||configurationDirty;
  suspendRefresh.current=!data||loading||busy||!!pending||conflict;
@@ -99,11 +130,15 @@ export default function WholesalePricing({profile}){
   const timer=setInterval(refresh,60000);
   return()=>{clearInterval(timer);for(const event of events)window.removeEventListener(event,refresh);document.removeEventListener('visibilitychange',refresh);};
  },[allowed,load]);
+ useEffect(()=>{if(error||notice)top.current?.scrollIntoView({block:'nearest'});},[notice,error]);
  useEffect(()=>{setLimit(PAGE_SIZE);},[query,filter]);
  const matches=useMemo(()=>{
-  const needle=normalizeSearch(query);
+  const words=normalizeSearch(query).split(/\s+/).filter(Boolean);
   return products.filter(row=>{
-   if(needle&&!normalizeSearch([row.name,row.code,row.brand,row.category].join(' ')).includes(needle))return false;
+   if(words.length){
+    const text=normalizeSearch([row.name,row.code,row.brand,row.category].join(' '));
+    if(!words.every(word=>text.includes(word)))return false;
+   }
    // Keep the row visible until save, even when changing its mode under a filter.
    switch(filter){
     case 'active':return isManual(row);
@@ -115,7 +150,7 @@ export default function WholesalePricing({profile}){
    }
   });
  },[products,query,filter,drafts]);
- function changeRow(row,patch,system=false){
+ const changeRow=useCallback((row,patch,system=false)=>{
   if(frozen)return;
   setDrafts(previous=>{
    const current=previous[row.id]||wholesalePriceDraft(row);
@@ -124,7 +159,12 @@ export default function WholesalePricing({profile}){
    return {...previous,[row.id]:next};
   });
   setError('');setNotice('');
- }
+ },[frozen]);
+ const resetRow=useCallback(id=>{
+  if(frozen)return;
+  setDrafts(previous=>{const next={...previous};delete next[id];return next;});
+  setError('');setNotice('');
+ },[frozen]);
  function changeConfiguration(patch){if(frozen)return;setConfigurationDraft(previous=>({...(previous||wholesaleConfigurationDraft(data)),...patch}));setError('');setNotice('');}
  function changeConfigurationUser(id,checked){if(frozen)return;setConfigurationDraft(previous=>wholesaleConfigurationUser(previous||wholesaleConfigurationDraft(data),id,checked,data.eligibleUsers));setError('');setNotice('');}
  function saveConfiguration(){if(frozen||!configurationNeedsSave)return;if(configurationError){setError(configurationError);return;}void write('configure',wholesaleConfigurationPayload(configuration,data.revision));}
@@ -162,62 +202,94 @@ export default function WholesalePricing({profile}){
  }
  if(!allowed)return <p className="wpAlert" role="alert">إدارة أسعار المواد غير متاحة ضمن صلاحيات حسابك.</p>;
  return <section className="wholesalePricing" aria-label="إدارة أسعار المواد">
+  <nav className="wpTabs" aria-label="أقسام أسعار المواد" ref={top}>
+   {[
+    ['prices','الأسعار','tag',dirtyCount>0],
+    ['policy','إلزام الجملة','shield',configurationDirty],
+    ...(isAdministrator(profile)?[['basis','أساس الربح','users']]:[])
+   ].map(([key,title,icon,dirty])=><button type="button" key={key} aria-label={title} aria-pressed={panel===key}
+    onClick={()=>{setPanel(key);if(key==='basis')setBasisOpened(true);}}>
+    <AppIcon name={icon} size={18}/><span>{title}</span>{dirty&&<i title="تعديلات غير محفوظة" aria-label="تعديلات غير محفوظة"/>}
+   </button>)}
+  </nav>
   {error&&<p className="wpAlert" role="alert">{error}</p>}{notice&&<p className="wpSuccess" role="status">{notice}</p>}
   {pending&&<div className="wpPending" role="status"><span>يوجد طلب حفظ لم يتأكد بعد. تبقى بيانات الطلب ثابتة حتى تأكيد النتيجة.</span><button type="button" disabled={busy||loading} onClick={()=>write(pending.action,pending.payload)}>{busy?'جاري التأكيد…':'تأكيد حفظ أسعار المواد السابق'}</button></div>}
-  {isAdministrator(profile)&&<ProfitBasisUsers key={userId} actorId={userId}/>}
-  {loading?<div className="wpLoading" role="status"><AppIcon name="refresh" size={19}/>جاري تحميل المواد والأسعار…</div>:!data?<div className="wpEmpty"><p>لم تُحمّل قائمة الأسعار.</p><button type="button" onClick={()=>void load()}><AppIcon name="refresh" size={17}/>إعادة التحميل</button></div>:<>
-   <section className={'wpPolicy wpUnifiedPolicy'+(data.enabled?' on':'')} aria-label="إعدادات إلزام أسعار المواد">
-    <header className="wpPolicyHead"><h2>الحد الأدنى لبيع الجملة</h2><span className="wpSavedStatus"><i className="wpPolicyDot"/>المحفوظ: {data.enabled?'مفعّل':'متوقف'}</span></header>
+  {isAdministrator(profile)&&basisOpened&&<div className="wpBasisView" hidden={panel!=='basis'}><ProfitBasisUsers key={userId} actorId={userId}/></div>}
+  {panel==='basis'?null:loading?<div className="wpLoading" role="status"><AppIcon name="refresh" size={19}/>جاري تحميل المواد والأسعار…</div>:!data?<div className="wpEmpty"><p>لم تُحمّل قائمة الأسعار.</p><button type="button" onClick={()=>void load()}><AppIcon name="refresh" size={17}/>إعادة التحميل</button></div>:<>
+   {reloadWarning&&<div className="wpReloadWarning"><span>تحديث القائمة يلغي التعديلات غير المحفوظة على الأسعار وإعدادات الإلزام.</span><div><button type="button" onClick={()=>void load()}>تحديث وإلغاء التعديلات</button><button type="button" onClick={()=>setReloadWarning(false)}>الاحتفاظ بالتعديلات</button></div></div>}
+   {panel==='policy'?<section className={'wpPolicy wpUnifiedPolicy'+(data.enabled?' on':'')} aria-label="إعدادات إلزام أسعار المواد">
+    <header className="wpPolicyHead"><h2>الحد الأدنى لبيع الجملة</h2><span className="wpSavedStatus"><i className="wpPolicyDot"/>الإلزام {data.enabled?'مفعّل':'متوقف'}</span></header>
     {scopeReady?<fieldset className="wpConfiguration" disabled={frozen}>
      <legend className="wpVisuallyHidden">تشغيل الإلزام واختيار المستخدمين</legend>
      <label className="wpMasterSwitch"><span><b>تشغيل الإلزام</b><small>على مبيعات الجملة للمستخدمين المختارين أدناه</small></span><input type="checkbox" role="switch" aria-label="تشغيل الإلزام" checked={configuration.enabled} onChange={event=>changeConfiguration({enabled:event.target.checked})}/><span className="wpSwitchTrack" aria-hidden="true"/></label>
-     <div className="wpScopeListHead"><small>اختر المستخدمين · الشارات تعرض الحالة المحفوظة</small>{data.eligibleUsers.length>6&&<input aria-label="البحث في مستخدمي تسعير المواد" value={usersQuery} onChange={event=>setUsersQuery(event.target.value)} placeholder="ابحث باسم المستخدم…"/>}</div>
+     <div className="wpScopeListHead"><small>حدّد من يلتزم بالحد الأدنى. تظهر الحالة المحفوظة بجانب كل اسم.</small>{data.eligibleUsers.length>6&&<input aria-label="البحث في مستخدمي تسعير المواد" value={usersQuery} onChange={event=>setUsersQuery(event.target.value)} placeholder="ابحث باسم المستخدم…"/>}</div>
      <div className="wpUnifiedChecklist">
-      <label className="wpSelectAll"><input ref={allUsersInput} type="checkbox" aria-label="تحديد جميع المستخدمين" checked={configuration.mode==='all'} onChange={event=>changeConfiguration({mode:event.target.checked?'all':'selected',userIds:[]})}/><span>تحديد جميع المستخدمين<small>يشمل المستخدمين الجدد أيضاً</small></span><strong>{money(selectedCount)} / {money(data.eligibleUsers.length)}</strong></label>
+      <label className="wpSelectAll"><input ref={allUsersInput} type="checkbox" aria-label="تحديد جميع المستخدمين" checked={configuration.mode==='all'} onChange={event=>changeConfiguration({mode:event.target.checked?'all':'selected',userIds:[]})}/><span>تحديد جميع المستخدمين<small>يشمل المستخدمين الجدد أيضاً</small></span><strong><bdi dir="ltr">{money(selectedCount)} / {money(data.eligibleUsers.length)}</bdi></strong></label>
       <div className="wpScopeUsers">{scopeUsers.map(user=>{const checked=configuration.mode==='all'||configuration.userIds.includes(user.id);return <label key={user.id} className={'wpScopeUser'+(checked?' checked':'')}>
        <input type="checkbox" aria-label={'تطبيق الأسعار على — '+user.name} checked={checked} onChange={event=>changeConfigurationUser(user.id,event.target.checked)}/><span className="wpScopeUserName">{user.name}{user.isAdmin&&<small>إدارة البرنامج</small>}</span><span className={'wpScopeStatus '+(user.effectiveEnforced?'required':'free')}>{scopeStatus(user)}</span>
       </label>;})}</div>
       {!scopeUsers.length&&<p className="wpScopeEmpty">{usersQuery?'لا يوجد مستخدم مطابق للبحث.':'لا يوجد مستخدم متاح لبيع الجملة حالياً.'}</p>}
      </div>
-     <p className="wpConfigurationHint">إيقاف الإلزام يحفظ اختياراتك ولا يغيّر أساس ربح المستخدمين.</p>
+     <p className="wpConfigurationHint">يمكنك إيقاف الإلزام مع الاحتفاظ بالاختيارات. يبقى أساس الربح مستقلاً.</p>
      {configurationError&&<p className="wpScopeError" role="status">{configurationError}</p>}
      <div className="wpConfigurationSave"><span>{configurationDirty?'تعديلات غير محفوظة':!data.scopeConfigured?'احفظ لاعتماد اختيارك؛ الاستثناءات السابقة ما زالت سارية.':'الإعدادات محفوظة'}</span><div>{configurationDirty&&<button type="button" onClick={()=>setConfigurationDraft(null)}>إلغاء التعديل</button>}<button type="button" className="primary" disabled={!configurationNeedsSave||!!configurationError} onClick={saveConfiguration}>{busy&&pending?.action==='configure'?'جاري الحفظ…':'حفظ إعدادات الإلزام'}</button></div></div>
     </fieldset>:<p className="wpScopeEmpty">حدّث القائمة لتحميل إعدادات الإلزام.</p>}
     <details className="wpPolicyDetails"><summary>كيف يُطبّق التسعير؟</summary><p>اختيارك في هذه القائمة هو المعتمد عند الحفظ، حتى للأدمن وأصحاب صلاحية البيع الحر. عند التشغيل يلتزم المستخدمون المحددون في بيع الجملة بسعر الجملة اليدوي للمواد المفعّلة وبالكلفة الحالية لبقية المواد. يتحدّث السعر التلقائي عند تغيّر الكلفة أو سعر الصرف.</p></details><div className="wpPolicyMeta"><span>آخر تعديل: <b>{dateLabel(data.updatedAt)}</b></span>{data.updatedByName&&<span>بواسطة: <b>{data.updatedByName}</b></span>}</div>
-   </section>
-   <div className="wpSummary">
-    <div><span>مواد متوفرة</span><strong>{money(products.length)}</strong></div>
-    <div><span>جملة يدوي</span><strong>{money(products.filter(isManual).length)}</strong></div>
-    <div><span>مفرد يدوي</span><strong>{money(products.filter(row=>isManual(row.systemPrice)).length)}</strong></div>
+   <button type="button" className="wpRefreshPolicy" onClick={reload} disabled={busy||!!pending}><AppIcon name="refresh" size={17}/>تحديث الإعدادات</button>
+   </section>:<>
+   <div className="wpSummary" role="group" aria-label="ملخص الأسعار المحفوظة">
+    {[['available','المتوفر',products.length],['active','جملة يدوي',products.filter(isManual).length],
+     ['system-active','مفرد يدوي',products.filter(row=>isManual(row.systemPrice)).length]].map(([key,label,count])=>
+      <button key={key} type="button" aria-pressed={filter===key} onClick={()=>{setQuery('');setFilter(key);}}>
+       <span>{label}</span><strong>{money(count)}</strong>
+      </button>)}
    </div>
    <form onSubmit={save}>
-    <section className="wpCatalog"><header className="wpCatalogHead"><h3>أسعار المواد</h3><div className="wpCatalogActions"><button type="button" className="wpCatalogRefresh" aria-label="تحديث أسعار المواد" title="تحديث" disabled={busy||!!pending} onClick={reload}><AppIcon name="refresh" size={17}/></button><button type="submit" className="wpQuickSave" aria-label="حفظ الأسعار" disabled={frozen||!dirtyCount||Object.keys(rowErrors).length>0}><AppIcon name={busy?'refresh':'check'} size={17}/>{busy?'جاري الحفظ…':dirtyCount?'حفظ ('+dirtyCount+')':'حفظ'}</button></div></header>
-     <p className="wpFloorHint">لكل مادة سعران مستقلان. حدّد «يدوي» لاعتماد السعر المكتوب. عند إلغاء التحديد يبقى الرقم محفوظاً ويتبع السعر المعتمد الكلفة الحالية وسعر الصرف تلقائياً.</p>
+    <section className="wpCatalog" ref={catalog}>
+     <header className="wpCatalogHead">
+      <h3>قائمة الأسعار <small>د.ع</small></h3>
+      <div className="wpCatalogActions">
+       <button type="button" className="wpCatalogRefresh" aria-label="تحديث أسعار المواد" title="تحديث" disabled={busy||!!pending} onClick={reload}><AppIcon name="refresh" size={17}/></button>
+       <button type="submit" className="wpQuickSave" aria-label="حفظ الأسعار" disabled={frozen||!dirtyCount||Object.keys(rowErrors).length>0}>
+        <AppIcon name={busy?'refresh':'check'} size={17}/>{busy?'جارٍ الحفظ…':dirtyCount?'حفظ ('+dirtyCount+')':'حفظ'}</button>
+      </div>
+     </header>
      {refreshError&&<p className="wpScopeError" role="status">تعذّر تحديث الكلفة. <button type="button" onClick={()=>void load(true)}>إعادة المحاولة</button></p>}
-     {reloadWarning&&<div className="wpReloadWarning"><span>تحديث القائمة يلغي تعديلاتك غير المحفوظة ويجلب آخر الأسعار المعتمدة.</span><div><button type="button" onClick={()=>void load()}>تحديث وإلغاء تعديلاتي</button><button type="button" onClick={()=>setReloadWarning(false)}>الاحتفاظ بتعديلاتي</button></div></div>}
-     <div className="wpFilters"><label className="wpSearch"><AppIcon name="search" size={18}/><input aria-label="البحث في أسعار المواد" value={query} onChange={event=>setQuery(event.target.value)} placeholder="ابحث باسم المادة أو الكود أو البراند…"/></label><label className="wpFilterSelect">عرض<select aria-label="تصفية أسعار المواد" value={filter} onChange={event=>setFilter(event.target.value)}><option value="available">المتوفر بالمخزن</option><option value="active">الجملة · يدوي</option><option value="auto">الجملة · تلقائي</option><option value="system-active">المنظومات · يدوي</option><option value="system-auto">المنظومات · تلقائي</option><option value="changed">التعديلات الحالية</option></select></label><span className="wpFilterCount">{money(matches.length)} مادة</span></div>
-     {!matches.length?<div className="wpEmpty"><AppIcon name="package" size={25}/><p>{query||filter!=='available'?'لا توجد مواد متوفرة مطابقة للبحث والتصفية.':'لا توجد مواد بكميات متوفرة ضمن مخازنك المسموحة.'}</p></div>:<div className="wpTableWrap"><table className="wpTable"><thead className="wpVisuallyHidden"><tr><th scope="col">المادة</th><th scope="col">سعر الجملة</th><th scope="col">سعر المنظومات (المفرد)</th></tr></thead><tbody>{matches.slice(0,limit).map(row=>{
-      const draft=drafts[row.id]||wholesalePriceDraft(row),changed=wholesalePriceChanged(row,draft),disabled=frozen||(!changed&&dirtyCount>=WHOLESALE_PRICE_BATCH_LIMIT);
-      const restricted=personalPrices||row.personalPriceBasis===true;
-      return <tr key={row.id} className={changed?'isDirty':''} data-price-product={row.id}>
-       <td className="wpProduct">
-        <div className="wpProductHead"><bdi className="wpProductName">{row.name}</bdi>{changed&&<span className="wpRowChanged">غير محفوظ</span>}</div>
-        <span className="wpProductMeta">{[row.code&&'كود '+row.code,row.brand,row.category].filter(Boolean).join(' · ')}</span>
-        <div className="wpStock">
-         <span>المتوفر <bdi className="wpQty" dir="ltr">{money(row.qty)}</bdi></span>
-         {!restricted&&row.cost!=null&&<span className="wpCostNote">الكلفة الحالية <bdi dir="ltr">{formatMaterialUnitPrice(row.cost)}</bdi> د.ع</span>}
-        </div>
-        <PriceHistory row={row}/>
-       </td>
-       <PriceChannel row={row} draft={draft} restricted={restricted} disabled={disabled} onChange={patch=>changeRow(row,patch)}/>
-       <PriceChannel system row={row} draft={draft} restricted={restricted} disabled={disabled} onChange={patch=>changeRow(row,patch,true)}/>
-      </tr>;
-     })}</tbody></table></div>}
+     <div className="wpFilters">
+      <label className="wpSearch"><AppIcon name="search" size={18}/>
+       <input aria-label="البحث في أسعار المواد" value={query} onChange={event=>setQuery(event.target.value)} placeholder="اسم المادة أو الكود أو العلامة"/>
+       {query&&<button type="button" aria-label="مسح البحث" onClick={()=>setQuery('')}><AppIcon name="close" size={16}/></button>}
+      </label>
+      <label className="wpFilterSelect"><span className="wpVisuallyHidden">عرض</span>
+       <select aria-label="تصفية أسعار المواد" value={filter} onChange={event=>setFilter(event.target.value)}>
+        <option value="available">كل المواد المتوفرة</option><option value="active">الجملة · يدوي</option><option value="auto">الجملة · تلقائي</option>
+        <option value="system-active">المفرد · يدوي</option><option value="system-auto">المفرد · تلقائي</option>
+        <option value="changed">التعديلات الحالية</option>
+       </select>
+      </label>
+      <span className="wpFilterCount">العدد {money(matches.length)}</span>
+     </div>
+     <details className="wpGuide"><summary><AppIcon name="info" size={16}/>كيف يُعتمد السعر؟</summary>
+      <p>سعر الجملة لبيع الجملة، وسعر المفرد للمنظومات. لتطبيق سعر ثابت، أدخله وحدّد «يدوي» ثم احفظ.</p>
+      <p>عند إلغاء التحديد يُحفظ الرقم للرجوع إليه وتُستخدم الكلفة الحالية تلقائياً. يسري التعديل على العمليات الجديدة ويصل إشعار لكل قائمة تغيّرت حسب الصلاحيات.</p>
+     </details>
+     {!!dirtyCount&&<div className="wpReviewLine"><span>{Object.keys(rowErrors).length?'راجع الأسعار غير الصالحة':'مواد معدّلة ('+dirtyCount+')'}</span>
+      <button type="button" onClick={()=>{setFilter(filter==='changed'?'available':'changed');setQuery('');}}>{filter==='changed'?'عرض الكل':'مراجعة التعديلات'}</button></div>}
+     {!matches.length?<div className="wpEmpty"><AppIcon name="package" size={25}/><p>{query||filter!=='available'?'لا توجد مواد متوفرة مطابقة للبحث والتصفية.':'لا توجد مواد بكميات متوفرة ضمن مخازنك المسموحة.'}</p>{(query||filter!=='available')&&<button type="button" onClick={()=>{setFilter('available');setQuery('');}}>إلغاء التصفية</button>}</div>:<div className="wpTableWrap"><table className="wpTable"><thead className="wpVisuallyHidden"><tr><th scope="col">المادة</th><th scope="col">سعر الجملة</th><th scope="col">سعر المنظومات (المفرد)</th></tr></thead><tbody>{matches.slice(0,limit).map(row=>
+      <ProductPriceRow key={row.id} row={row} edited={drafts[row.id]} restricted={personalPrices||row.personalPriceBasis===true}
+       disabled={frozen||(!drafts[row.id]&&dirtyCount>=WHOLESALE_PRICE_BATCH_LIMIT)} onChange={changeRow} onReset={resetRow}/>
+     )}</tbody></table></div>}
      {matches.length>limit&&<button type="button" className="wpLoadMore" onClick={()=>setLimit(value=>value+PAGE_SIZE)}>عرض {Math.min(PAGE_SIZE,matches.length-limit)} مادة أخرى</button>}
     </section>
-    <div className="wpSaveBar"><div><b>{dirtyCount?dirtyCount+' مادة بانتظار الحفظ':'الأسعار المحفوظة جاهزة'}</b><small>{dirtyCount>=WHOLESALE_PRICE_BATCH_LIMIT?'احفظ هذه التعديلات قبل تعديل مواد أخرى.':'يسري التعديل عند حفظ الأسعار.'}</small></div><button type="submit" aria-label="حفظ الأسعار من أسفل القائمة" disabled={frozen||!dirtyCount||Object.keys(rowErrors).length>0}><AppIcon name={busy?'refresh':'check'} size={18}/>{busy?'جاري الحفظ…':'حفظ التعديلات'}</button></div>
+    {!!dirtyCount&&<div className="wpSaveBar"><div>
+     <b>بانتظار الحفظ ({dirtyCount})</b>
+     <button type="button" onClick={()=>{setFilter('changed');setQuery('');catalog.current?.scrollIntoView({block:'start'});}}>مراجعة التعديلات</button></div>
+     <button type="submit" aria-label="حفظ الأسعار من أسفل القائمة" disabled={frozen||!!Object.keys(rowErrors).length}>
+      <AppIcon name={busy?'refresh':'check'} size={18}/>{busy?'جارٍ الحفظ…':'حفظ التعديلات'}</button>
+    </div>}
+    {dirtyCount>=WHOLESALE_PRICE_BATCH_LIMIT&&<p className="wpPrivateNote">احفظ هذه التعديلات قبل تعديل مواد أخرى.</p>}
    </form>
-   <p className="wpPrivateNote">تُطبّق الأسعار المحفوظة على العمليات الجديدة. عند تغيير أسعار الجملة والمفرد معاً، يتلقّى المستخدمون إشعاراً مستقلاً لكل قائمة بحسب صلاحياتهم.</p>
+   </>}
   </>}
  </section>;
 }

@@ -114,3 +114,101 @@
  .wpFilterSelect{flex-basis:100%}
  .wpSummary>div{padding:7px}
 }
+
+/* Prices, wholesale enforcement and profit basis have independent actions. */
+.wpTabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;padding:5px;background:#e2ecef;border-radius:15px;scroll-margin-top:100px}
+.wpTabs button{min-width:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;position:relative;border-radius:11px;background:transparent;border:1px solid transparent;min-height:50px;line-height:1.55;font-size:1rem;font-weight:700;color:#35556a;padding:7px 3px}
+.wpTabs button[aria-pressed=true]{background:#0a6667;color:#fff;box-shadow:0 2px 5px #0e363e14}
+.wpTabs i{position:absolute;top:5px;inset-inline-end:5px;width:8px;height:8px;border-radius:50%;background:#f9b346;border:1px solid white}
+.wpSummary button{--tone:#096b62;--tint:#e7f7ef;display:flex;align-items:center;justify-content:space-between;gap:3px 8px;background:white;color:var(--tone);border:1px solid #d6e3e7;border-radius:14px;padding:12px 16px;min-width:0}
+.wpSummary button:nth-child(2){--tone:#205e95;--tint:#eaf4ff}
+.wpSummary button:nth-child(3){--tone:#875508;--tint:#fff6dd}
+.wpSummary button[aria-pressed=true]{border-color:var(--tone);background:var(--tint)}
+.wpSummary button span{color:#2c4956;font-weight:600;font-size:1rem;line-height:1.5}
+.wpSummary button strong{font-size:1.4rem;line-height:1.32;color:var(--tone)}
+.wpCatalog{scroll-margin-top:90px}
+.wpCatalogHead h3{font-size:1.1rem;line-height:1.55}
+.wpCatalogHead h3 small{color:#536e7b;font-size:.84rem;font-weight:500}
+.wpCatalogHead .wpQuickSave,.wpCatalogHead .wpCatalogRefresh{font-size:.95rem;min-height:44px}
+.wpCatalogHead .wpCatalogRefresh{width:44px}
+.wpCatalog .wpSearch{background:#fff;color:#446679;border-color:#c3d5dc;gap:6px;padding:0 10px}
+.wpCatalog .wpSearch button{border:none;background:transparent;color:#426071;min-width:36px;height:42px;display:grid;place-items:center}
+.wpCatalog .wpSearch input{padding-inline:0!important;outline:none!important}
+.wpCatalog .wpSearch input,.wpFilterSelect select{font-size:1rem;min-height:46px}
+.wpFilters{margin-bottom:6px}
+.wpFilterCount{font-size:.9rem;color:#3f5967;font-weight:600}
+.wpGuide{color:#385366;margin:4px 0 10px;font-size:.91rem;line-height:1.75}
+.wpGuide summary{cursor:pointer;display:flex;align-items:center;gap:5px;min-height:36px;width:fit-content;color:#176867;font-weight:600}
+.wpGuide summary::-webkit-details-marker{display:none}
+.wpGuide p{margin:4px 0;background:#f1f6f9;padding:8px 12px;border-radius:8px}
+.wpTable .wpProductName{font-size:1.1rem;line-height:1.55;color:#10384b;font-weight:700}
+.wpProductHead .wpQty{font-size:.9rem;font-weight:600;background:#e2f6ed;padding:3px 9px;border-radius:8px;color:#075e4c;white-space:nowrap}
+.wpQty bdi{font-size:1.06rem;font-weight:700}
+.wpTable .wpProductMeta,.wpStock,.wpHistory{font-size:.89rem;color:#47606c;line-height:1.7}
+.wpCostNote bdi{font-size:1rem}
+.wpTable .wpHistory{margin:0}
+.wpHistory[open]{flex-basis:100%}
+.wpTable td.wpPriceCell{--ink:#17598a;--wash:#f3f8ff;--line:#c6dceb}
+.wpTable td[data-price-channel=system]{--ink:#835008;--wash:#fffaee;--line:#e5d4ad}
+.wpTable td.wpPriceCell[data-changed=true]{border-color:var(--ink)}
+.wpPriceLabel,.wpApply{font-size:.97rem}
+.wpApply{min-height:44px}
+.wpApply input{width:21px;height:21px;min-height:21px}
+.wpEffective{padding-top:6px}
+.wpFloorSource,.wpTable .wpRowError,.wpTable .wpCost small{font-size:.88rem}
+.wpEffective .wpCost{font-size:1.11rem;line-height:1.55}
+.wpPriceInput .moneyInput{font-weight:700}
+.wpTable :is(.wpPrior,.wpInactive,.wpLoss){display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:6px;font-size:.86rem;color:#42576a;line-height:1.7}
+.wpTable .wpLoss{color:#9e2e3e;font-weight:600}
+.wpTable .wpInactive{color:#754716}
+.wpEditMeta,.wpReviewLine{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.wpReviewLine{background:#fff7e4;color:#714709;font-size:.92rem;border-radius:10px;padding:6px 10px;margin-bottom:10px}
+.wpEditMeta button,.wpReviewLine button,.wpSaveBar>div button,.wpRefreshPolicy{border:1px solid #cddedd;background:white;color:#075e5a;font-size:.9rem;font-weight:600;min-height:38px;border-radius:9px;padding:5px 10px}
+.wpEditMeta .wpRowChanged{font-size:.87rem}
+.wpSaveBar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 3px 16px #143e4d10;background:#edf8f6;border-color:#b8d9d5}
+.wpSaveBar>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.wpSaveBar b{font-size:.95rem}
+.wpSaveBar>button{font-size:.97rem}
+.wpRefreshPolicy{display:inline-flex;align-items:center;justify-content:center;gap:6px;justify-self:start}
+.wpBasisPanel>header{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-height:55px;padding:10px 14px;border-bottom:1px solid #dbebee;font-weight:700;font-size:1.08rem}
+.wpBasisPanel>header small{font-size:.87rem;color:#11655a;margin-inline-start:auto}
+.wpPolicy .wpSavedStatus,.wpSelectAll strong,.wpConfigurationSave>span,.wpMasterSwitch small,.wpScopeListHead small,.wpSelectAll small,.wpScopeUser .wpScopeUserName small,.wpConfigurationHint,.wpPrivateNote,.wpPolicyMeta,.wpPolicyDetails{font-size:.87rem;line-height:1.7;color:#496371}
+.wpMasterSwitch b,.wpSelectAll>span,.wpScopeUser .wpScopeUserName,.wpConfigurationSave button,.wpConfigurationSave button.primary,.wpBasisBody>p,.wpScopeListHead input{font-size:.96rem;line-height:1.7}
+.wpScopeListHead input,.wpConfigurationSave button{min-height:44px}
+.wpScopeUser .wpScopeStatus{font-size:.82rem;color:#3e5664}
+.wpScopeUser .wpScopeStatus.required{color:#086252}
+.wpScopeUsers{max-height:min(47dvh,430px)}
+.wpScopeUsers .wpScopeUser{min-height:54px}
+.wpScopeUsers .wpScopeUser input,.wpSelectAll>input{width:20px;height:20px}
+.wpBasisPanel .wpConfigurationSave>div,.wpPolicy .wpConfigurationSave>div{gap:8px}
+@media (max-width:760px){
+ .wpSummary button{flex-direction:column;padding:10px 3px;gap:3px}
+ .wpSummary button span{font-size:.88rem}
+ .wpTabs button{font-size:.95rem}
+ .wpSaveBar{bottom:calc(81px + env(safe-area-inset-bottom));flex-direction:row;align-items:center;gap:6px;padding:8px}
+ .wpSaveBar>div{flex:1;min-width:0;display:grid;gap:0}
+ .wpSaveBar>div button{background:transparent;justify-content:flex-start;padding:2px;border:0;min-height:30px;width:auto;font-size:.85rem}
+ .wpSaveBar b{font-size:.84rem}
+ .wpSaveBar>button{width:auto;padding:9px 11px;white-space:normal}
+ .wpFilterSelect{flex:1 1 165px}
+ .wpSaveBar+.wpPrivateNote{margin-bottom:46px}
+}
+@media (max-width:530px){
+ .wpTabs button{flex-direction:column;gap:2px;line-height:1.45}
+ .wpCatalog{background:transparent;border:0;padding:0}
+ .wpFilters{gap:8px}
+ .wpCatalogHead{margin:2px 0 10px}
+ .wpTable tbody tr{padding:12px}
+ .wpProductMeta{margin-top:4px}
+ .wpStock{padding-top:5px}
+ .wpSummary button strong{font-size:1.27rem}
+ .wpSelectAll,.wpScopeUsers .wpScopeUser{grid-template-columns:21px minmax(0,1fr) auto;padding:10px 8px}
+ .wpScopeUser .wpScopeStatus{max-width:90px}
+}
+@media(max-width:350px){
+ .wpTabs button,.wpSummary button span{font-size:.86rem}
+ .wpTabs{gap:2px;padding:3px}
+ .wpPriceLabel,.wpApply{font-size:.9rem}
+ .wpScopeUser .wpScopeStatus{grid-column:2/-1;justify-self:start;max-width:none}
+ .wpSelectAll strong{grid-column:2/-1}
+}

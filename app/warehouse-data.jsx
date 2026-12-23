@@ -32,7 +32,11 @@ export function useWarehouseInventory({aggregate=false,versionKey,initialWarehou
   return()=>window.removeEventListener(VALUATION_EVENT,refresh);
  },[balancePrices,refresh]);
  useEffect(()=>{const id=++generation.current,controller=new AbortController();let live=true;setLoading(true);setError('');
-  inventoryCall('stock',{warehouseId:warehouseId?Number(warehouseId):null,...(replacementQueue?{replacementQueue:true}:{}),...(byWarehouse?{byWarehouse:true}:{}),...(balancePrices?{balancePrices:true}:invoiceKind?{invoiceKind}:{})},null,controller.signal).then(result=>{
+  // Invoice forms start by selecting the first permitted active warehouse.
+  // A context read avoids calculating and transferring every warehouse's
+  // combined stock only to immediately throw that catalog away.
+  const selectLocation=invoiceKind&&!aggregate&&!warehouseId&&!balancePrices&&!byWarehouse&&!replacementQueue;
+  inventoryCall(selectLocation?'context':'stock',{warehouseId:warehouseId?Number(warehouseId):null,...(replacementQueue?{replacementQueue:true}:{}),...(byWarehouse?{byWarehouse:true}:{}),...(balancePrices?{balancePrices:true}:invoiceKind?{invoiceKind}:{})},null,controller.signal).then(result=>{
    if(!live||id!==generation.current)return;
    if(byWarehouse&&!Array.isArray(result.warehouseBalances))throw new Error('تعذّر تحميل تفصيل الأرصدة حسب المخزن.');
    if(balancePrices)verifyBalancePrices(result,viewerChannel);

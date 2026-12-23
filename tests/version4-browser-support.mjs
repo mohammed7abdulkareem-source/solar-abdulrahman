@@ -26,7 +26,7 @@ export async function createHarness(name){
    const req=route.request(),url=new URL(req.url());if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});if(url.pathname==='/auth/v1/user')return route.fulfill({json:session.user});
    if(url.pathname==='/functions/v1/solar-admin-users'&&uid===ids.admin)return route.fulfill({json:{ok:true,users:JSON.parse(sql('select jsonb_agg(to_jsonb(p)order by id)from(select id,display_name,username,honorific,phone,permissions,is_admin,user_type,active from profiles)p'))}});
    if(!url.pathname.startsWith('/rest/v1/'))return route.abort();
-   const call={who,path:url.pathname,method:req.method(),body:req.postData()?JSON.parse(req.postData()):null};calls.push(call);const headers={...req.headers(),authorization:'Bearer '+token};delete headers.apikey;delete headers.host;delete headers.origin;
+   const call={who,path:url.pathname,method:req.method(),body:req.postData()?JSON.parse(req.postData()):null};calls.push(call);const headers={...req.headers(),authorization:'Bearer '+token};delete headers.apikey;delete headers.host;headers.origin=base;
    const response=await ctx.request.fetch(api+url.pathname.replace('/rest/v1','')+url.search,{method:req.method(),headers,data:req.postDataBuffer()||undefined});call.status=response.status();
    if(intercept&&await intercept({route,call,response}))return;
    if(response.status()>=400)errors.push({who,path:url.pathname,status:response.status(),body:await response.text()});return route.fulfill({response});

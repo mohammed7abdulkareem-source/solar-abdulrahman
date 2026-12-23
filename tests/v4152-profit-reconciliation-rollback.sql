@@ -123,6 +123,19 @@ begin
  assert company->'rows' @> jsonb_build_array(
   jsonb_build_object('key','tx:'||job,'value',269.99,'beneficiaryProfit',130,'ownerId',seller),
   jsonb_build_object('key','tx:'||bill,'value',289.99,'beneficiaryProfit',200,'ownerId',seller));
+ -- The compact read and the unmodified settlement ledger must agree.
+ assert not company ? 'receiptIndex';
+ q:=public.solar_profit_workspace('balance',null,'{"ownerId":"all","includeReceipts":true}');
+ assert q->>'receiptIndex'='1' and q->'period'=company->'period' and q->'remaining'=company->'remaining';
+ select r into strict row_data from jsonb_array_elements(q->'rows') r where r->>'key'='tx:'||bill;
+ assert row_data->'receipt' @> '{"party":"متجر الاختبار","partyId":"-415201","sales":500,"expenses":10,"expensesOnCustomer":false,"installation":0}';
+ assert (row_data->>'value')::numeric-(row_data->>'beneficiaryProfit')::numeric=89.99;
+ select r into strict row_data from jsonb_array_elements(q->'rows') r where r->>'key'='tx:'||job;
+ assert row_data->'receipt' @> '{"party":"منظومة الاختبار","partyId":"-415202","sales":500,"installation":30}';
+ assert (row_data->>'value')::numeric-(row_data->>'beneficiaryProfit')::numeric=139.99;
+ q:=public.solar_profit_workspace('balance',null,jsonb_build_object('ownerId',seller,'includeReceipts',true,'type','system'));
+ assert q->'comparison' @> '{"companyEarned":269.99,"personalEarned":130}';
+ assert not exists(select from jsonb_array_elements(q->'rows')r where r->>'kind'='sale');
  q:=public.solar_company_profit_detail('tx:'||bill,seller)->'breakdown';
  assert q @> '{"materialsCost":200.01,"grossProfit":299.99,"companyInvoiceExpenses":10,
   "netProfit":289.99,"profitAdjustment":0}','Fractional unit prices must not introduce a spurious adjustment';
@@ -132,6 +145,11 @@ begin
  q:=public.solar_profit_workspace('balance');
  assert q->'period'=ledger->'period' and q->'remaining'=ledger->'remaining' and not q ? 'comparison';
  assert not exists(select from jsonb_array_elements(q->'rows')r where r ?| array['companyReceiptProfit','personalMaterialCost','beneficiaryProfit']);
+ q:=public.solar_profit_workspace('balance',null,'{"includeReceipts":true}');
+ assert q->'period'=ledger->'period' and not q ? 'comparison';
+ assert not exists(select from jsonb_array_elements(q->'rows')r where r ?| array['companyReceiptProfit','personalMaterialCost','beneficiaryProfit']
+  or (r->'receipt')-array['party','partyId']<>'{}'::jsonb or r->>'receiptRestricted'='true' and r ? 'receipt');
+ assert q->'rows' @> '[{"receiptRestricted":true,"value":130},{"receipt":{"party":"متجر الاختبار"},"value":200}]';
  begin
   perform public.solar_user_activity(jsonb_build_object('ownerId',author));
   raise exception 'A seller saw another user’s activity';

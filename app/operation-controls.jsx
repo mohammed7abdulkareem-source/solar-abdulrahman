@@ -3,13 +3,25 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import AppIcon from './app-icons';
 const options=[['sale','بيع الجملة','receipt'],['system','بيع المنظومات','sun'],['purchase','الشراء','truck']];
-export function useOperationStatus(){
+export function useOperationStatus(enabled=true){
  const [data,setData]=useState(null),[error,setError]=useState(''),sequence=useRef(0);
  const reload=useCallback(async()=>{const n=++sequence.current;try{const {data,error}=await supabase.rpc('solar_operation_status');if(error)throw error;if(n===sequence.current){setData(data);setError('');}return data;}catch(e){if(n===sequence.current)setError(e.message||'تعذر تحديث حالة البيع والشراء.');}},[]);
- useEffect(()=>{reload();const refresh=()=>{if(document.visibilityState==='visible')reload();};window.addEventListener('focus',refresh);window.addEventListener('solar-notification',refresh);window.addEventListener('solar-operation-control',refresh);const timer=setInterval(refresh,15000);return()=>{sequence.current++;clearInterval(timer);window.removeEventListener('focus',refresh);window.removeEventListener('solar-notification',refresh);window.removeEventListener('solar-operation-control',refresh);};},[reload]);
+ useEffect(()=>{
+  if(!enabled)return;
+  const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)reload();};
+  refresh();
+  window.addEventListener('online',refresh);
+  window.addEventListener('focus',refresh);window.addEventListener('solar-notification',refresh);window.addEventListener('solar-operation-control',refresh);const timer=setInterval(refresh,15000);return()=>{sequence.current++;clearInterval(timer);
+   window.removeEventListener('online',refresh);
+   window.removeEventListener('focus',refresh);window.removeEventListener('solar-notification',refresh);window.removeEventListener('solar-operation-control',refresh);};
+ },[reload,enabled]);
  return {data,error,reload};
 }
-export function useInvoiceOperation(kind){const {data,reload}=useOperationStatus();return {paused:!!data?.[kind],reload};}
+export function useInvoiceOperation(kind,provided){
+ const local=useOperationStatus(!provided);
+ const {data,reload}=provided||local;
+ return {paused:!!data?.[kind],reload};
+}
 export default function OperationControls(){
  const {data,error:loadError,reload}=useOperationStatus(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[note,setNote]=useState(''),[percent,setPercent]=useState(25),pending=useRef(null),lock=useRef(false);
  useEffect(()=>{if([15,25].includes(Number(data?.systemMarkupPercent)))setPercent(Number(data.systemMarkupPercent));},[data?.systemMarkupPercent]);

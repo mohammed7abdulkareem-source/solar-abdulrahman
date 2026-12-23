@@ -1,4 +1,5 @@
 import {invoiceAttemptSignature} from './inventory-valuation.mjs';
+import {clearPostedDraft} from './invoice-draft-store.mjs';
 const storageKey=uid=>'solar-invoice-attempt-v1:'+uid;
 const browserStorage=()=>{try{return globalThis.localStorage;}catch{return null;}};
 const valid=record=>record&&typeof record.requestId==='string'&&/^[a-f0-9-]{36}$/i.test(record.requestId)&&record.payload&&['sale','system','purchase'].includes(record.payload.kind)&&Array.isArray(record.payload.items);
@@ -21,6 +22,7 @@ async function resolveRecord(attempt,uid,record,{resolve,currentUser,storage}){
  await sameUser(uid,currentUser);
  if(!['saved','not_saved','deleted'].includes(data?.state))throw new Error('تعذر التحقق من محاولة الحفظ السابقة.');
  if(data.state!=='saved')clearInvoiceAttempt(attempt,uid,storage,record.requestId);
+ else clearPostedDraft(uid,record.payload.kind,record.draftId,storage);
  return data;
 }
 export async function resolveInvoiceAttempt(attempt,uid,options){
@@ -29,7 +31,7 @@ export async function resolveInvoiceAttempt(attempt,uid,options){
  if(!record)return {state:'not_saved'};
  attempt.busy=true;try{return await resolveRecord(attempt,uid,record,{...options,storage});}finally{attempt.busy=false;}
 }
-export async function saveInvoiceAttempt(attempt,uid,candidate,{send,resolve,currentUser,storage=browserStorage(),uuid=()=>crypto.randomUUID()}){
+export async function saveInvoiceAttempt(attempt,uid,candidate,{send,resolve,currentUser,draftId,storage=browserStorage(),uuid=()=>crypto.randomUUID()}){
  if(attempt.busy)throw new Error('جاري تأكيد الحفظ؛ انتظر النتيجة.');
  attempt.busy=true;
  try{
@@ -44,7 +46,7 @@ export async function saveInvoiceAttempt(attempt,uid,candidate,{send,resolve,cur
    }
    record=null;
   }
-  if(!record){record={userId:uid,requestId:uuid(),payload:JSON.parse(JSON.stringify(candidate)),signature,createdAt:new Date().toISOString()};attempt.current=record;persist(record,storage);}
+  if(!record){record={userId:uid,requestId:uuid(),payload:JSON.parse(JSON.stringify(candidate)),signature,createdAt:new Date().toISOString(),draftId};attempt.current=record;persist(record,storage);}
   await sameUser(uid,currentUser);
   const {data,error}=await send(record);
   await sameUser(uid,currentUser);
@@ -54,6 +56,7 @@ export async function saveInvoiceAttempt(attempt,uid,candidate,{send,resolve,cur
    if(/^[0-9A-Z]{5}$/.test(error.code||''))clearInvoiceAttempt(attempt,uid,storage,record.requestId);
    throw error;
   }
+  clearPostedDraft(uid,record.payload.kind,record.draftId,storage);
   clearInvoiceAttempt(attempt,uid,storage,record.requestId);return data;
  }finally{attempt.busy=false;}
 }

@@ -37,7 +37,7 @@ test('settlement snapshot is explicitly historical and does not imply its stored
 
 test('company profit PDF records the sales filter and unavailable settlement amounts without inventing zero',()=>{
  const body=profitBalanceReport({balance:{remaining:-500,period:{earned:600,settled:100,available:500}},ownerName:'مالك',type:'system',from:'2026-01-01',to:'2026-02-01',rows:[{date:'2026-01-10',kind:'system',party:'عميل',receiptNo:99,sales:800,cost:200,earned:600,settled:null,available:null}],expenses:0,fx:-50,externalProfit:0});
- assert.match(body,/المبيعات: المنظومات المغلقة/);assert.match(body,/وصل #99/);assert.match(body,/<td><bdi dir="ltr" class="reportNumber">600<\/bdi><\/td><td>—<\/td><td>—<\/td>/);assert.match(body,/بعد التسوية: <bdi dir="ltr" class="reportNumber">-500<\/bdi> د.ع/);assert.match(body,/فرق الصرف المحقق<\/span><strong><bdi dir="ltr" class="reportNumber">-50<\/bdi> د.ع/);
+ assert.match(body,/المبيعات: المنظومات المغلقة/);assert.match(body,/وصل #99/);assert.match(body,/<td><bdi dir="ltr" class="reportNumber">600<\/bdi><\/td><td>—<\/td><td>—<\/td>/);assert.match(body,/بعد التسوية: <bdi dir="ltr" class="reportNumber negativeNumber">-500<\/bdi> د.ع/);assert.match(body,/فرق الصرف المحقق<\/span><strong><bdi dir="ltr" class="reportNumber negativeNumber">-50<\/bdi> د.ع/);
 });
 
 test('an external profit settlement changes personal remaining without inflating earned profit in either PDF',()=>{

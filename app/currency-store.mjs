@@ -37,7 +37,7 @@ export async function recoverCurrencyInvoice(attempt){
 export async function saveCurrencyInvoice(attempt,kind,meta,items,original){
  const uid=await invoiceUser();
  try{const result=await saveInvoiceAttempt(attempt,uid,invoicePayload(kind,meta,items,original),{
-  currentUser:invoiceUser,resolve:resolveAttempt,
+  currentUser:invoiceUser,resolve:resolveAttempt,draftId:original?undefined:meta.clientDraft,
   send:record=>saveRequest(signal=>supabase.rpc('solar_invoice_save',{request_id:record.requestId,payload:record.payload}).abortSignal(signal))
  });
  if(kind==='purchase')refreshValuation();
