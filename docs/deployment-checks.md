@@ -1,0 +1,3 @@
+# Solar deployment checks
+
+V4.4.0 infrastructure-only candidate. No database, invoices, user permissions or Supabase migration changes. Run npm ci, npm test (all existing .test.mjs units with an allowlisted environment), npm run audit:prod and npm run build before promotion. The Vercel build now fails if the unit suite or Next.js compilation fails. The public repository PR checks use no production secrets and no SQL/browser scripts. Require the Solar deployment checks job on main in GitHub/Vercel before production release. Keep the hardening branch disabled for Vercel deployment until reviewed. Do not publish while the live project and its settings remain unverified. Audit results are not proof of a vulnerability-free application.

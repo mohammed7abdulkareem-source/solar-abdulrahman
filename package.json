@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node scripts/test-unit.mjs",
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
+    "check:deploy": "npm test && npm run build"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.4",

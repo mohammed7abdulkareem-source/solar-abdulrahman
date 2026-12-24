@@ -1,0 +1,9 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "npm run check:deploy",
+  "git": {
+    "deploymentEnabled": {
+      "codex/vercel-deployment-hardening-20261224": false
+    }
+  }
+}
