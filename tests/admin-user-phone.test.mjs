@@ -6,6 +6,8 @@ import {webcrypto,randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {normalizeHonorific,validHonorific} from '../app/user-name-utils.mjs';
 import {normalizeUserPhone,validUserPhone} from '../app/user-phone-utils.mjs';
+import {passwordIssue} from '../supabase/functions/_shared/password-policy.mjs';
+import {readJsonBody} from '../supabase/functions/_shared/request-body.mjs';
 const require=createRequire(import.meta.url),{transform}=require('next/dist/build/swc');
 const source=(await readFile(new URL('../supabase/functions/solar-admin-users/index.ts',import.meta.url),'utf8')).replace(/^import[^;]+;/gm,'').replace(/import\{createClient\}from"[^"]+";/,'');
 const {code}=await transform(source,{jsc:{parser:{syntax:'typescript'},target:'es2022'}});
@@ -35,7 +37,7 @@ function fixture(role='admin'){
   }}
  };
  let handler;
- vm.runInNewContext(code,{normalizeHonorific,validHonorific,normalizeUserPhone,validUserPhone,
+ vm.runInNewContext(code,{normalizeHonorific,validHonorific,normalizeUserPhone,validUserPhone,passwordIssue,readJsonBody,
   createClient:(_url,key)=>key==='service'?admin:client,crypto:webcrypto,TextEncoder,
   Deno:{env:{get:name=>name==='SUPABASE_SERVICE_ROLE_KEY'?'service':'public'},serve:fn=>handler=fn},Response});
  return {existingId,patches,finalizations,creates,authUpdates,request:async body=>{
@@ -79,4 +81,19 @@ test('honorific is saved separately, normalized, optional for old clients and ca
  r=await f.request({action:'update',user_id:f.creates[0].id,username:'engineer_user',display_name:'صفاء',role:'installer'});assert.equal(r.status,200);assert.equal(Object.hasOwn(f.patches[1],'honorific'),false);
  r=await f.request({action:'update',user_id:f.creates[0].id,username:'engineer_user',honorific:'',role:'installer'});assert.equal(r.status,200);assert.equal(f.patches[2].honorific,'');
  for(const honorific of ['<script>x</script>','أ'.repeat(51),{role:'admin'},'المهندس\n']){const bad=fixture();assert.equal((await bad.request({action:'create',username:'invalid_user',password:'local-fixture',phone:'07701234567',honorific})).status,400);assert.equal(bad.creates.length,0);assert.equal(bad.patches.length,0);}
+});
+
+test('provisioning and explicit resets enforce the credential policy before any mutation',async()=>{
+ const f=fixture();
+ const form={username:'new_user',phone:'07701234567',role:'user'};
+ for(const password of ['abc123','123456789012','كلمة المرور١٢٣٤','*'.repeat(80)]){
+  const create=await f.request({...form,password,action:'save_details',request_id:randomUUID()});
+  const reset=await f.request({...form,password,action:'update',user_id:f.existingId,changePassword:true});
+  assert.equal(create.status,400);
+  assert.equal(reset.status,400);
+  assert.ok(!create.data.error.includes(password)&&!reset.data.error.includes(password));
+ }
+ const invalid=await f.request({...form,action:'create',display_name:'أ'.repeat(33000),password:'a-valid-fixture'});
+ assert.equal(invalid.status,400);
+ assert.equal(f.patches.length+f.creates.length+f.authUpdates.length+f.finalizations.length,0);
 });

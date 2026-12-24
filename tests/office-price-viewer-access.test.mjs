@@ -56,7 +56,7 @@ test('conflicting and disabled sales roles do not enable selling or any price',(
 test('administrator, installation and warehouse accounts keep separate scopes',()=>{
  const admin={...staff,is_admin:true,user_type:'admin'};
  assert.equal(canOpenPage(admin,'users'),true);
- assert.deepEqual(stockPricePermissions(admin),{wholesale:true,retail:true,cost:true});
+ assert.deepEqual(stockPricePermissions(admin),{wholesale:true,trade:true,retail:true,cost:true});
  for(const user_type of ['warehouse','installer']){
   const user={...staff,user_type,permissions:stale};
   assert.equal(salesRole(user),null);

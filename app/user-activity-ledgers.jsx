@@ -9,6 +9,7 @@ import {dateKey} from './supplier-utils.mjs';
 import ProfitMovement from './profit-movement';
 import {invoiceMargins,isExternalReset,resetLedgerNote} from './profit-insights.mjs';
 import {LatestExternalReset} from './user-activity-performance';
+import {wholesaleListLabel} from './price-lists.mjs';
 import {activityInvoiceMargin,pricingBasisNote,pricingTypes,assignmentNote} from './user-activity-pricing.mjs';
 import './profit-settlements.css';
 
@@ -131,7 +132,7 @@ export function ActivityInvoices({data}){
   <Ledger rows={data.invoices} title="فواتير البيع" filters={filters} hint="تُعرض الفواتير باسم مُصدرها. افتح الفاتورة لمراجعة المصاريف والمستفيد من الربح.">{row=>
    <details className="activityInvoice">
     <summary>
-     <Entry title={saleTypes[row.kind]} row={row}>
+     <Entry title={row.kind==='sale'&&row.wholesaleTier?'بيع · '+wholesaleListLabel(row.wholesaleTier):saleTypes[row.kind]} row={row}>
       <Amount value={row.totalIQD}/>
       {row.recognized?<span>ربح الشركة <Amount value={row.companyProfitIQD}/></span>:<span className="activityWaiting">{row.kind==='system'?'بانتظار إغلاق المنظومة':'غير محتسب'}</span>}
      </Entry>

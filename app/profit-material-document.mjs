@@ -1,3 +1,4 @@
+import {wholesaleListLabel} from './price-lists.mjs';
 import {resetLedgerNote} from './profit-insights.mjs';
 import {materialQuantity} from './material-quantity.mjs';
 import {formatMaterialUnitPrice} from './system-pricing-utils.mjs';
@@ -22,8 +23,10 @@ export function profitMaterialLabels(breakdown){
   note+=' تُضاف المصاريف إلى حساب الزبون دون أن تُخصم من الربح.';
  if(breakdown.kind==='system'&&prescribed)
   note+=' يُعتمد سعر المفرد للمنظومات الجديدة عند تفعيله. تحفظ كل فاتورة أسعارها الأصلية.';
- if(breakdown.kind==='sale'&&prescribed)
-  note+=' يُعتمد سعر الجملة عند تفعيله وقت البيع.';
+ if(breakdown.kind==='sale'){
+  if(breakdown.wholesaleTier)note+=' قائمة البيع المعتمدة «'+wholesaleListLabel(breakdown.wholesaleTier)+'».';
+  if(prescribed)note+=' يُعتمد سعر الجملة المقرّر لهذه الفاتورة وقت البيع، أو الكلفة الحالية عند غياب السعر المفعّل.';
+ }
  if(!breakdown.costHidden&&breakdown.items?.some(item=>Number.isFinite(item.unitCost)&&!Number.isInteger(item.unitCost)))
   note+=' تُعرض الكلفة لأقرب دينار، ويُحتسب الإجمالي والربح من الكلفة الدقيقة.';
  return {unit:prescribed?'سعر المادة المقرّر':'الكلفة / وحدة',line:prescribed?'مجموع سعر الفقرة':'كلفة الفقرة',note};

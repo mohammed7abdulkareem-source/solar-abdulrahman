@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {createHarness,db} from './version4-browser-support.mjs';
 
-assert.match(db,/^solar_v43\w*_browser$/);
+assert.match(db,/^solar_v4[34]\w*_browser$/);
 const h=await createHarness('reports-pricing-drafts');
 const clicked=(page,name)=>page.getByRole('button',{name,exact:true}).click();
 const called=(from,endpoint)=>h.calls.slice(from).some(c=>c.path.endsWith('/'+endpoint));
@@ -36,7 +36,7 @@ try{
  const first=price.page.locator('[data-price-product]').first();
  await first.waitFor();
  assert.ok(!called(start,'solar_profit_basis_users'));
- for(const channel of ['wholesale','system']){
+ for(const channel of ['wholesale','trade','system']){
   const cell=first.locator('[data-price-channel="'+channel+'"]');
   await cell.getByRole('textbox').fill('1234567');
   await cell.getByRole('checkbox').check();
@@ -47,7 +47,7 @@ try{
  await clicked(price.page,'أساس الربح');
  await price.page.locator('.wpBasisPanel .wpScopeUsers').waitFor();
  await clicked(price.page,'الأسعار');
- assert.equal(await first.locator('.wpPriceCell input[type=checkbox]:checked').count(),2);
+ assert.equal(await first.locator('.wpPriceCell input[type=checkbox]:checked').count(),3);
  await first.locator('.wpEditMeta button').click();
  assert.equal(await price.page.locator('.wpEditMeta').count(),0);
  await price.ctx.close();

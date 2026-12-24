@@ -134,3 +134,15 @@
 }
 .uaReview dt,.uaPanel .uaHint,.uaInstallerScope .uaHint,.uaWarehouses .uaHint{font-size:14px}
 .uaPermissionGroup .uaIncluded{display:block;color:#115b52;font-size:14px;font-weight:600}
+
+.uaListAssignment .uaScopeOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.uaListAssignment .uaScopeOptions label{cursor:pointer;justify-content:center}
+.uaListAssignment .uaHint{margin:.7rem 0 0}
+.uaListAssignment label[data-tier=trade]{--scope-ink:#1e5589;--scope-edge:#99bfdf;--scope-bg:#edf6ff}
+.uaReview .uaListReview,.uaListBadge{background:#e6f6ef;color:#075c53}
+.uaReview .uaRetailReview{background:#f6f0ff;color:#603880}
+.uaListBadge{display:table;margin-block-start:5px;padding:3px 9px;font-weight:650;font-size:.85rem;border-radius:8px}
+.uaReview .uaListReview[data-tier=trade],.uaListBadge[data-tier=trade]{background:#edf6ff;color:#1e5589}
+@media(max-width:358px){
+ .uaListAssignment .uaScopeOptions{grid-template-columns:minmax(0,1fr)}
+}

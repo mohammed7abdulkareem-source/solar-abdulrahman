@@ -144,15 +144,17 @@ test('price audit entries show only active prices, preserve the old and new mode
   {id:1,date:at,channel:'wholesale',name:'لوح <أ>',code:'A&4',oldEnabled:false,oldMinPrice:91912,enabled:true,minPrice:185000.5},
   {id:2,date:at,channel:'system',name:'بطارية ب',code:'16-K',oldEnabled:true,oldMinPrice:197123.45,enabled:false,minPrice:399882,companyCost:75221},
   {id:3,date:at,channel:'system',name:'صنف محجوب',receiptRestricted:true,enabled:true,minPrice:449922},
-  {id:4,date:at,channel:'internal',name:'خاص',enabled:true,minPrice:455523}
+  {id:4,date:at,channel:'internal',name:'خاص',enabled:true,minPrice:455523},
+  {id:5,date:at,channel:'trade',name:'مادة الجملة الجديدة',oldEnabled:false,enabled:true,minPrice:162773}
  ];
  const data={...office,priceChanges:changes};
  const summary=userActivityDocument(data).body;
- assert.match(summary,/تعديلات أسعار المواد خلال الفترة.*سعر الجملة.*>1<.*سعر المفرد للمنظومات.*>1</);
+ assert.match(summary,/تعديلات أسعار المواد خلال الفترة.*سعر جملة الجملة.*>1<.*سعر الجملة.*>1<.*سعر المفرد للمنظومات.*>1</);
  assert.doesNotMatch(summary,/لوح|A&amp;4|185,000|197,123/);
  const {body}=userActivityDocument(data,{detailed:true});
  assert.match(body,/سجلّ تعديلات الأسعار.*لوح &lt;أ&gt;.*A&amp;4.*تلقائي حسب الكلفة.*185,000\.5/);
  assert.match(body,/بطارية ب.*16-K.*سعر المفرد للمنظومات.*197,123\.45.*تلقائي حسب الكلفة/);
+ assert.match(body,/مادة الجملة الجديدة.*سعر الجملة.*162,773/);
  assert.doesNotMatch(body,/91,912|399,882|75,221|449,922|455,523|صنف محجوب/);
 });
 

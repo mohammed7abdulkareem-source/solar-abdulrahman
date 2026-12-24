@@ -71,7 +71,7 @@ export function inventoryBalanceView({products,warehouses,warehouseBalances,ware
 
 export function balancePriceSource(row,col){
  if(!col.source)return '';
- if((col.key==='retail'||col.key==='wholesale')&&row[col.source]==='cost')return 'تلقائي';
+ if(['retail','wholesale','trade'].includes(col.key)&&row[col.source]==='cost')return 'تلقائي';
  return stockPriceSource(row,col.source);
 }
 
@@ -96,8 +96,10 @@ export function inventoryBalanceDocument(view,{warehouseName,warehouseNames=[],b
   const heading=group?'<tr><th class="inventoryGroupHead" colspan="'+colCount+'">'+e(group.name)+subtotals+'</th></tr>':'';
   const body=items.map(p=>'<tr><td>'+e(p.code)+'</td><td>'+e(p.name)+'<br><small>'+e([p.brand,p.category].filter(Boolean).join(' · '))+'</small></td><td><bdi>'+qty(p.qty)+'</bdi></td>'+
    (showReserved?'<td><bdi>'+qty(p.reservedQty??0)+'</bdi></td>':'')+financialCells(p)+'</tr>').join('');
-  const widths=columns.length===3
-   ?'<colgroup>'+(showReserved?[9,18,8,8,19,19,19]:[9,23,11,19,19,19]).map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>':'';
+  const sizes=columns.length===4?(showReserved?[8,16,6,6,16,16,16,16]:[8,19,9,16,16,16,16]):
+   showReserved?[9,18,8,8,19,19,19]:[9,23,11,19,19,19];
+  const widths=columns.length>=3
+   ?'<colgroup>'+sizes.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>':'';
   return '<table data-pdf-paginate>'+widths+'<thead>'+heading+'<tr>'+headers+'</tr></thead><tbody>'+(body||'<tr><td colspan="'+colCount+'">لا توجد مواد ضمن الاختيارات.</td></tr>')+'</tbody></table>';
  }
  const scopeName=warehouseNames.length>1?e(warehouseName)+' ('+qty(warehouseNames.length)+') · '+warehouseNames.map(e).join('، '):e(warehouseName);

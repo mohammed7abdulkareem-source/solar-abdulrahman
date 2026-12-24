@@ -1,6 +1,6 @@
 import {cycleCaption,isExternalReset,profitChannels,validProfitCycle} from './profit-insights.mjs';
 
-export const pricingTypes={wholesale:'سعر الجملة',system:'سعر المفرد للمنظومات'};
+export const pricingTypes={wholesale:'سعر جملة الجملة',trade:'سعر الجملة',system:'سعر المفرد للمنظومات'};
 export {priceBasisNote as pricingBasisNote} from './profit-insights.mjs';
 export const assignmentNote='يتبع ربح الفاتورة المستفيد المسجّل بعد قبول التحويل. تبقى المبيعات في سجلّ مُصدر الفاتورة.';
 const text=value=>typeof value==='string'?value.trim():'';

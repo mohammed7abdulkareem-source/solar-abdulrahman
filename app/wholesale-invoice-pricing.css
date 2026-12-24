@@ -3,3 +3,23 @@
 .wholesaleInvoicePolicy.error{background:#fff3f1;border-color:#e5c5c0;color:#9b4339}.wholesaleInvoicePolicy.historical{background:#f1f5fa;border-color:#cbd9e8;color:#355e7a}.deskMaterial .deskWholesalePrice{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;color:#145c72!important;font-size:11px!important;line-height:1.8;margin-top:5px}.deskWholesalePrice strong{font-size:12px;white-space:nowrap}.deskWholesalePrice em{white-space:nowrap;font-size:10px;font-style:normal;color:#607f85;background:#eef5f5;border-radius:5px;padding:1px 5px}.deskWholesalePrice.required em{color:#096952;background:#e2f4eb}.deskWholesaleWarning{display:block;margin-top:5px;color:#ae3e33!important;font-size:11px;line-height:1.8}.deskUnitPrice input[aria-invalid=true]{border-color:#c8584b!important;background:#fff5f3!important}
 .invoiceWorkspace .deskUseWholesalePrice{min-height:30px;padding:3px 7px;border:1px solid #c4ddd3;border-radius:7px;background:#f1f8f4;color:#166c55;font:inherit;font-size:10px;cursor:pointer}
 @media(max-width:600px){.wholesaleInvoicePolicy{padding:12px;flex-wrap:wrap}.wholesaleInvoicePolicy button{margin-inline-start:auto}.deskWholesalePrice{font-size:12px!important}.deskWholesalePrice strong{font-size:13px}.deskWholesaleWarning{font-size:12px}}
+
+.wholesaleInvoicePolicy[data-tier=trade]:not(.error,.historical) {
+ background:#eef6ff;border-color:#bad5ee;color:#164977
+}
+.wholesaleInvoicePolicy[data-tier=trade] button {border-color:#aecae7;color:#154b80}
+.premiumSolar .appContent .invoiceWorkspace .deskMaterial .deskWholesalePrice {
+ --list-ink:#0b6251;--list-fill:#edf8f3;--list-line:#c4e3d4;
+ width:100%;min-width:0;gap:6px 8px;padding:8px 10px;border:1px solid var(--list-line);
+ border-radius:10px;background:var(--list-fill);align-items:center;
+ font-size:14px!important;line-height:1.65;color:var(--list-ink)!important;font-weight:600
+}
+.premiumSolar .appContent .invoiceWorkspace .deskMaterial .deskWholesalePrice[data-tier=trade] {
+ --list-ink:#164977;--list-fill:#f0f7ff;--list-line:#c5dcf3
+}
+.deskMaterial .deskWholesalePrice strong {font-size:16px;font-weight:750;font-variant-numeric:tabular-nums}
+.deskMaterial .deskWholesalePrice em {font-size:13px;color:var(--list-ink);background:#fff}
+.invoiceWorkspace .deskWholesalePrice .deskUseWholesalePrice {
+ color:var(--list-ink);background:#fff;border-color:var(--list-line);font-size:14px;min-height:42px
+}
+.premiumSolar .appContent .invoiceWorkspace .deskMaterial .deskWholesaleWarning {font-size:14px!important}

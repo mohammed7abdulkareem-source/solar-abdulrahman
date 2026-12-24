@@ -11,7 +11,7 @@ function noticeIcon(n){
  if(n.inbound_receipt_id||event.startsWith('warehouse_')||event==='purchase_received')return 'warehouse';
  if(n.transfer_id||event.startsWith('cash_'))return 'wallet';
  if(n.delete_request_id||event==='invoice_deleted')return 'trash';
- if(event==='wholesale_prices_updated')return 'tag';
+ if(event==='wholesale_prices_updated'||event==='trade_prices_updated')return 'tag';
  if(event==='system_prices_updated')return 'sun';
  if(n.job_id)return 'tools';
  return event==='admin_message'?'building':'info';

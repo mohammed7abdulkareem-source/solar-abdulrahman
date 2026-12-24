@@ -117,7 +117,10 @@ select pg_temp.check_price_viewer();
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000415553',true);
 do $admin$
 begin
- assert public.solar_sales_history()->>'count'='2','Role change modified existing sales';
+ assert public.solar_sales_history('المكتب')->'rows' @> jsonb_build_array(
+  jsonb_build_object('id',current_setting('test.sale_id')::bigint,'kind','sale'),
+  jsonb_build_object('id',current_setting('test.system_id')::bigint,'kind','system')
+ ),'Role change modified existing sales';
  assert jsonb_array_length(public.solar_installation_jobs())>0;
 end $admin$;
 rollback;

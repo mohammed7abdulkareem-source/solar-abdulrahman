@@ -97,6 +97,7 @@ body.premiumSolar .smoothFrame .appContent :is(.homeMaterialStatus button,.dashb
  background: #eef5fb; color: #205884;
 }
 .materialSearchResult .quickSearchPrices > [data-search-price=wholesale] { background: #ebf8f3; color: #00645a; }
+.materialSearchResult .quickSearchPrices > [data-search-price=trade] { background: #edf4ff; color: #174a8d; }
 .materialSearchResult .quickSearchPrices > [data-search-price=retail] { background: #f6f2fc; color: #624095; }
 .materialSearchResult .quickSearchPrices [data-search-price] :is(b,small) { color: inherit; }
 .materialSearchResult .quickSearchPrices [data-search-price] small { font-size: 12px; }

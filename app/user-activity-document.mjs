@@ -1,4 +1,5 @@
 import {operationFields} from './user-activity-operations.mjs';
+import {wholesaleListLabel} from './price-lists.mjs';
 import {activityInvoiceMargin,activityPriceChanges,activityProfitDetails,assignmentNote,pricingBasisNote,pricingTypes} from './user-activity-pricing.mjs';
 import {escapeHtml} from './document-format.mjs';
 import {formatMoney,currencyName,currencyUnit} from './money-format.mjs';
@@ -134,7 +135,7 @@ function detailTables({invoices,accounting,settlements,cashLedgers=[],pendingTra
    const expenseType=system?'الفاتورة':row.expensesOnCustomer===false?'على الشركة':'على الزبون';
    const expense=number(row.expensesIQD)+(numeric(row.expensesIQD)?' '+expenseType:'')+
     (system?'<br>'+number(row.installationExpensesIQD)+' تنصيب':'');
-   return [timestamp(row.date),label(row,system?'منظومة':'جملة',row.party),number(row.totalIQD),
+   return [timestamp(row.date),label(row,system?'منظومة':row.wholesaleTier?wholesaleListLabel(row.wholesaleTier):'جملة',row.party),number(row.totalIQD),
     expense,row.recognized?number(row.companyProfitIQD)+split:system?'بانتظار الإغلاق':'غير محتسب'];
   });
  const hasReset=!!accounting?.lastExternalReset;

@@ -7,7 +7,10 @@ insert into public.profiles(id,display_name,is_admin,user_type,phone,active,perm
 ('00000000-0000-0000-0000-000000414003','مستخدم آخر',false,'admin_staff','07700414003',true,'{"sale":true}');
 insert into public.customers(id,name,customer_type,owner_id)values(-414002,'عميل توزيع المصاريف','wholesale','00000000-0000-0000-0000-000000414002');
 insert into public.products(id,code,name,qty,cost)values(-414001,'EXPENSE-A','مادة مصاريف',1000,600),(-414002,'EXPENSE-B','مادة إضافية',1000,400);
-insert into public.solar_cash_entries(owner_id,actor_id,delta,entry_type)values('00000000-0000-0000-0000-000000414002','00000000-0000-0000-0000-000000414001',100000,'transfer_in');
+insert into solar_private.cash_transfers(id,sender_id,recipient_id,amount,status)
+ values('00000000-0000-0000-0000-000000414011','00000000-0000-0000-0000-000000414001','00000000-0000-0000-0000-000000414002',100000,'accepted');
+insert into public.solar_cash_entries(owner_id,actor_id,delta,entry_type,transfer_id)
+ values('00000000-0000-0000-0000-000000414002','00000000-0000-0000-0000-000000414001',100000,'transfer_in','00000000-0000-0000-0000-000000414011');
 update solar_private.wholesale_pricing_control set enabled=false where id;
 -- A historical raw sale retains its NULL legacy policy and exact amounts.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414002',true);

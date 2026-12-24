@@ -1,17 +1,18 @@
 export const balancePriceOptions=[
  {key:'cost',field:'cost',total:'value',unit:'سعر الكلفة',value:'القيمة بالكلفة'},
- {key:'wholesale',field:'wholesalePrice',total:'wholesaleValue',unit:'سعر بيع الجملة',value:'القيمة بسعر الجملة',source:'wholesalePriceSource'},
+ {key:'wholesale',field:'wholesalePrice',total:'wholesaleValue',unit:'سعر جملة الجملة',value:'القيمة بسعر جملة الجملة',source:'wholesalePriceSource'},
+ {key:'trade',field:'tradePrice',total:'tradeValue',unit:'سعر الجملة',value:'القيمة بسعر الجملة',source:'tradePriceSource'},
  {key:'retail',field:'retailPrice',total:'retailValue',unit:'سعر بيع المفرد',value:'القيمة بسعر المفرد',source:'retailPriceSource'}
 ];
 
 // Never infer one price from another. Automatic prices, including a genuine
 // zero, must come from the server for that specific channel and exchange rate.
 export function verifyBalancePrices(result,viewerChannel=null){
- const allowed=result?.pricePermissions;
+ const allowed={trade:false,...result?.pricePermissions};
  // Field engineers can be shown either, both or neither unit price.
  // All read-only responses omit company costs and pricing sources.
  const mismatch=viewerChannel==='installer'?allowed?.cost!==false:
-  viewerChannel!==null&&(!['wholesale','retail'].includes(viewerChannel)||
+  viewerChannel!==null&&(!['wholesale','trade','retail'].includes(viewerChannel)||
    balancePriceOptions.some(({key})=>allowed?.[key]!== (key===viewerChannel)));
  if(mismatch||!Array.isArray(result?.products)||balancePriceOptions.some(({key})=>typeof allowed?.[key]!=='boolean')){
   throw new Error('تعذّر تأكيد صلاحيات عرض أسعار المخزون. حدّث الأرصدة وأعد المحاولة.');

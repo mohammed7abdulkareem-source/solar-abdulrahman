@@ -1,3 +1,5 @@
+import {passwordIssue} from '../_shared/password-policy.mjs';
+import {readJsonBody} from '../_shared/request-body.mjs';
 import {normalizeHonorific,validHonorific} from '../_shared/user-name.mjs';
 import {normalizeUserPhone,validUserPhone} from '../_shared/user-phone.mjs';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -6,7 +8,7 @@ import {createClient} from "npm:@supabase/supabase-js@2.57.4";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type"};
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const field=(body:any,key:string)=>Object.hasOwn(body,key);
-const reply=(body:any,status=200)=>Response.json(body,{status,headers:cors});
+const reply=(body:any,status=200)=>Response.json(body,{status,headers:{...cors,'Cache-Control':'no-store'}});
 const roleOf=(u:any)=>u.user_type==='warehouse'||u.user_type==='installer'?u.user_type:u.is_admin?'admin':'user';
 const unavailable=(error:any)=>error?.status===404||error?.code==='user_not_found';
 async function passwordTag(secret:string,password:string,requestId:string){
@@ -26,7 +28,8 @@ Deno.serve(async req=>{
   const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:actor,error:profileError}=await admin.from('profiles').select('is_admin,active,user_type').eq('id',user.id).single();
   if(profileError||!actor?.active||!actor.is_admin||['warehouse','installer'].includes(actor.user_type))return reply({ok:false,error:'للأدمن فقط'},403);
-  const b=await req.json();
+  const b=await readJsonBody(req,65536).catch(()=>null);
+  if(!b)return reply({ok:false,error:'بيانات الطلب غير صحيحة أو تتجاوز الحجم المسموح.'},400);
   const command=async(action:string,id:string|null,payload:any)=>{
    const {data,error}=await admin.rpc('solar_admin_user_wizard',{actor_id:user.id,action,request_id:id,payload});
    if(error)throw error;return data;
@@ -50,8 +53,9 @@ Deno.serve(async req=>{
    // Older edit forms sent autofilled credentials along with profile changes.
    if(!creating&&password&&input.changePassword!==true)throw Error('حدّث التطبيق وأعد فتح بيانات المستخدم. لتعيين كلمة مرور جديدة، اختر «تغيير كلمة المرور».');
    if(!/^[a-z0-9_.-]{2,30}$/.test(username)||!name||name.length>150)throw Error('تحقق من اسم المستخدم والاسم الظاهر');
-   if((creating||input.changePassword===true)&&password.length<6)throw Error('يجب أن يتكون الرقم السري من ستة أحرف على الأقل');
-   if(password.length>128)throw Error('الرقم السري طويل');
+   if(creating||input.changePassword===true){
+    const issue=passwordIssue(password);if(issue)throw Error(issue);
+   }
    if((creating||field(input,'phone'))&&!validUserPhone(input.phone))throw Error('أدخل رقم هاتف صحيحاً للمستخدم');
    if(field(input,'honorific')&&!validHonorific(input.honorific))throw Error('الكنية غير صحيحة أو أطول من 50 حرفاً');
    const payload:any={user_id:targetId,creating,username,display_name:name};
@@ -148,6 +152,11 @@ Deno.serve(async req=>{
   return reply({ok:true,...result});
  }catch(error:any){
   const status=error?.code==='42501'?403:error?.code==='40001'||error?.code==='PT409'||error?.code==='23505'?409:400;
-  return reply({ok:false,error:error?.code==='23505'?'اسم المستخدم محجوز':String(error?.message||'تعذر تنفيذ العملية')},status);
+  // Never forward upstream credentials, SQL diagnostics or account metadata.
+  const reason=String(error?.message||'');
+  const message=error?.code==='23505'?'اسم المستخدم محجوز':
+   error?.code==='weak_password'?'اختر كلمة مرور أقوى.':
+   /^[\u0600-\u06ff]/.test(reason)?reason.slice(0,300):'تعذّر تنفيذ العملية. حدّث دليل الحسابات وتحقق من حالة المستخدم.';
+  return reply({ok:false,error:message},status);
  }
 });

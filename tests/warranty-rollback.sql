@@ -10,7 +10,7 @@ reset role;
 grant usage on schema solar_private to anon;
 insert into profiles(id,display_name,is_admin,permissions,user_type) values
 ('00000000-0000-0000-0000-000000003440','Warranty Admin',true,'{}','admin_staff'),
-('00000000-0000-0000-0000-000000003441','Warranty Seller',false,'{"sale":true,"system":true,"salesDeleteOwn":true}','admin_staff'),
+('00000000-0000-0000-0000-000000003441','Warranty Seller',false,'{"sale":true,"system":true,"salesDeleteOwn":true,"deletionRequests":true,"salesHistory":true}','admin_staff'),
 ('00000000-0000-0000-0000-000000003442','Other Seller',false,'{"sale":true}','admin_staff'),
 ('00000000-0000-0000-0000-000000003443','Warranty Engineer',false,'{}','installer');
 insert into customers(id,name,customer_type,owner_id) values(-344001,'Warranty Customer','wholesale','00000000-0000-0000-0000-000000003441'),(-344002,'System Warranty Customer','system','00000000-0000-0000-0000-000000003441');
@@ -67,8 +67,18 @@ do $$declare c jsonb;begin
 end $$;
 reset role;
 -- Removing a source invoice revokes its printed QR while retaining an audit copy.
-delete from transaction_items where transaction_id=current_setting('test.warranty_invoice')::bigint;
-delete from transactions where id=current_setting('test.warranty_invoice')::bigint;
+set local role authenticated;
+do $$declare ticket jsonb; receipt bigint:=current_setting('test.warranty_invoice')::bigint;
+begin
+ ticket:=public.solar_receipt_delete_requests('context',null,jsonb_build_object('invoiceId',receipt));
+ ticket:=public.solar_receipt_delete_requests('request',gen_random_uuid(),
+  jsonb_build_object('invoiceId',receipt,'expectedToken',ticket->>'token'));
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000003440',true);
+ ticket:=public.solar_receipt_delete_requests('get',(ticket->>'id')::uuid);
+ perform public.solar_receipt_delete_requests('approve',(ticket->>'id')::uuid,
+  jsonb_build_object('expectedToken',ticket->>'reviewToken'));
+end$$;
+reset role;
 set local role anon;
 do $$declare c jsonb;begin c:=public.solar_warranty_verify(current_setting('test.warranty_token')::uuid);if not(c->>'voided')::boolean or(c->>'enabled')::boolean or(c->'items'->0->'status'->>'active')::boolean then raise exception 'deleted guarantee still valid';end if;end $$;
 reset role;

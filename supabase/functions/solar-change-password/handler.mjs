@@ -1,3 +1,6 @@
+import {passwordHint,passwordIssue} from '../_shared/password-policy.mjs';
+import {readJsonBody} from '../_shared/request-body.mjs';
+
 const cors={
  'Access-Control-Allow-Origin':'*',
  'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
@@ -6,10 +9,10 @@ const cors={
 const messages={
  unauthorized:'جلسة الدخول غير صالحة. سجّل الدخول مجدداً.',
  inactive:'هذا الحساب موقوف أو غير متاح.',
- invalid_input:'أدخل الرقم السري القديم والجديد وتأكيده. اختر رقماً جديداً من 6 أحرف أو أرقام على الأقل، وبدون طول زائد.',
+ invalid_input:'أدخل الرقم السري القديم والجديد وتأكيده. '+passwordHint,
  password_mismatch:'الرقم السري الجديد وتأكيده غير متطابقين.',
  same_password:'اختر رقماً سرياً جديداً يختلف عن القديم.',
- weak_password:'الرقم السري الجديد لا يطابق شروط الأمان. اختر رقماً أطول وأكثر تنوعاً.',
+ weak_password:'كلمة المرور الجديدة سهلة التخمين أو لا تطابق شروط الأمان. '+passwordHint,
  invalid_old_password:'الرقم السري القديم غير صحيح.',
  rate_limited:'المحاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.',
  unavailable:'تعذر التحقق من الحساب الآن. تحقق من الاتصال وحاول مجدداً.',
@@ -17,16 +20,6 @@ const messages={
 };
 const reply=(data,status=200)=>Response.json(data,{status,headers:{...cors,'Cache-Control':'no-store'}});
 const fail=(code,status=400)=>reply({ok:false,code,error:messages[code],uncertain:code==='change_uncertain'},status);
-async function readBody(req){
- if(Number(req.headers.get('content-length'))>8192)throw new Error('body_limit');
- const reader=req.body?.getReader();if(!reader)throw new Error('body_missing');
- const chunks=[];let size=0;
- try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();throw new Error('body_limit');}chunks.push(value);}}
- finally{reader.releaseLock();}
- const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
- return JSON.parse(new TextDecoder().decode(bytes));
-}
-
 // No administrative credential is used. Both verification and the update are
 // performed as this same user through Auth, which applies its password policy.
 export function createPasswordChangeHandler({url,anonKey,fetchImpl=fetch,timeoutMs=10000}){
@@ -44,11 +37,13 @@ export function createPasswordChangeHandler({url,anonKey,fetchImpl=fetch,timeout
   const header=req.headers.get('authorization')||'',match=header.match(/^Bearer\s+(\S+)$/i);
   if(!match)return fail('unauthorized',401);
   let body;
-  try{body=await readBody(req);}catch{return fail('invalid_input');}
+  try{body=await readJsonBody(req);}catch{return fail('invalid_input');}
   const {oldPassword,newPassword,confirmPassword}=body||{};
-  if(typeof oldPassword!=='string'||!oldPassword||oldPassword.length>1024||typeof newPassword!=='string'||newPassword.length<6||new TextEncoder().encode(newPassword).length>72||typeof confirmPassword!=='string')return fail('invalid_input');
+  if(typeof oldPassword!=='string'||!oldPassword||oldPassword.length>1024||typeof newPassword!=='string'||typeof confirmPassword!=='string')return fail('invalid_input');
   if(newPassword!==confirmPassword)return fail('password_mismatch');
   if(oldPassword===newPassword)return fail('same_password');
+  const issue=passwordIssue(newPassword);
+  if(issue)return reply({ok:false,code:'weak_password',error:issue,uncertain:false},400);
   let verifiedSession=null,updated=false,uncertain=false;
   try{
    const current=await call('/auth/v1/user',{token:match[1]});

@@ -1,6 +1,7 @@
 import {canOpenPage} from './access-utils.mjs';
 import {cashPermissionOptions} from './cash-permissions.mjs';
 import {fixedSalesRoleLabels,fixedSalesRoles,isPriceViewer,salesRole} from './sales-roles.mjs';
+import {assignedWholesaleList,wholesaleListLabel} from './price-lists.mjs';
 import {stockPricePermissions} from './stock-price-permissions.mjs';
 import {ownUserPermissions} from './user-scope.mjs';
 
@@ -27,7 +28,7 @@ export const permissionGroups=[
   ['sale','بيع جملة'],['system','بيع منظومات'],['salesHistory','المبيعات السابقة الخاصة به'],['deletionRequests','طلبات حذف الوصولات الخاصة به'],
   ['customerCreate','إضافة زبون جملة أو مفرد · لزبائنه فقط'],['customers','إدارة زبائنه · إضافة وتعديل وحذف'],
   ['customerPayment','تسديد جملة'],['systemPayment','تسديد منظومات'],['customerDebts','مدينون العملاء'],['customerStatement','كشف حساب عميل'],['customerReconcile','مطابقة حساب العميل'],
-  ['wholesalePricingManage','إدارة أسعار الجملة والمفرد للمنظومات وضبط إلزام الجملة'],['wholesaleFreePricing','بيع الجملة بأي سعر ضمن نطاق الأسعار المسموح']]},
+  ['wholesalePricingManage','إدارة قوائم الأسعار الثلاث وضبط إلزام الجملة'],['wholesaleFreePricing','بيع الجملة بأي سعر ضمن نطاق الأسعار المسموح']]},
  {title:'المشتريات والموردون',icon:'truck',options:[
   ['purchase','فاتورة شراء'],['suppliers','إضافة الموردين'],['supplierPayment','تسديد مورد'],['supplierStatement','كشف حساب مورد'],['supplierBalances','أرصدة الموردين']]},
  {title:'المخزون والتجهيز',icon:'warehouse',options:[
@@ -42,18 +43,23 @@ export const permissionGroups=[
   ['exchangeRate','مشاهدة سعر الصرف'],['exchangeRateEdit','تعديل سعر الصرف'],['layoutCustomize','تخصيص ترتيب وحجم أقسامه']]}
 ];
 export const warehouseDirections=[['fromPrimary','من المخزن الرئيسي إلى المخازن الأخرى'],['toPrimary','من المخازن الأخرى إلى المخزن الرئيسي'],['other','بين المخازن الأخرى']];
-export const fieldRoleActions={
- ...Object.fromEntries(fixedSalesRoles.map(role=>{
-  const {viewOnly,price,sales}=salesPreset(role);
-  return [role,[
-   ...(viewOnly?['البحث عن المواد بالاسم أو الرمز',price+' في الأرصدة والبحث']:
-      [sales,'إضافة زبائنه ومراجعة فواتيره السابقة','حذف فواتيره قبل تجهيز المخزن']),
-   ...(canChooseInstallers(role,{})?['متابعة تجهيز منظوماته وعمل المهندس','مراجعة التقرير واعتماد المصاريف وإغلاق ملفاته فقط']:[]),
-   'عرض الكميات المتاحة في المخازن المسموحة له'
-  ]];
- })),
+const otherRoleActions={
  installer:['التنصيبات المسندة إليه'],warehouse:['تجهيز الفواتير','أرصدة المخازن المخصصة له','حركة المواد ضمن مخازنه'],admin:['جميع أقسام البرنامج','إدارة المستخدمين والصلاحيات']
 };
+export function fieldRoleActions(role,permissions){
+ const preset=salesPreset(role);
+ if(!preset)return otherRoleActions[role]||[];
+ if(preset.viewOnly)return [
+  'البحث عن المواد بالاسم أو الرمز',
+  (preset.wholesale?'سعر '+accountListLabel(permissions):preset.price)+' في الأرصدة والبحث',
+  'عرض الكميات المتاحة في المخازن المسموحة له'
+ ];
+ return [
+  preset.sales,'إضافة زبائنه ومراجعة فواتيره السابقة','حذف فواتيره قبل تجهيز المخزن',
+  ...(canChooseInstallers(role,{})?['متابعة تجهيز منظوماته وعمل المهندس','مراجعة التقرير واعتماد المصاريف وإغلاق ملفاته فقط']:[]),
+  'عرض الكميات المتاحة في المخازن المسموحة له'
+ ];
+}
 const keys=permissionGroups.flatMap(group=>group.options.map(([key])=>key));
 const cashKeys=cashPermissionOptions.map(([key])=>key);
 
@@ -65,11 +71,12 @@ export function accountPermissions(values={},userType='admin_staff'){
  const next=ownUserPermissions(converting?{profitUsesWholesalePrice:true}:
   fieldRole?{layoutCustomize:values?.layoutCustomize===true}:values||{});
  if(Array.isArray(values?.installerIds))next.installerIds=[...values.installerIds];
+ next.tradeWholesale=values?.tradeWholesale===true;
  const profile={active:true,user_type:userType,permissions:next};
  Object.assign(next,roleFlags(null));
  const prices=stockPricePermissions(profile);
  next.stockCost=prices.cost;
- next.stockWholesalePrice=prices.wholesale;
+ next.stockWholesalePrice=prices.wholesale||prices.trade===true;
  next.stockRetailPrice=prices.retail;
  // Capture the effective legacy grants before any related checkbox changes.
  for(const key of ['tahseel','salesHistory','warranty','exchangeRate']){
@@ -96,8 +103,17 @@ export function stockViewDraft(role,values={}){
  };
 }
 
+export function accountUsesWholesaleList(role,permissions={},stockView=stockViewDraft(role,permissions)){
+ if(role==='admin')return true;
+ if(role==='user')return permissions.sale===true||permissions.stockWholesalePrice===true;
+ return salesPreset(role)?.wholesale===true||stockView?.stockViewConfigured===true&&stockView.stockWholesalePrice===true;
+}
+export function accountListLabel(permissions){
+ return wholesaleListLabel(assignedWholesaleList(permissions));
+}
 export function stockViewLabel(permissions){
- const names=stockPrices.filter(([key])=>permissions[key]===true).map(([,name])=>name);
+ const names=stockPrices.filter(([key])=>permissions[key]===true)
+  .map(([key,name])=>key==='stockWholesalePrice'?'سعر '+accountListLabel(permissions):name);
  return names.join('، ')||'الكميات فقط دون أسعار';
 }
 
@@ -107,7 +123,8 @@ const withoutTransfers=warehouse=>warehouse?{
 
 export function accountAccess(role,permissions,warehouse,stockView=stockViewDraft(role,permissions)){
  const preset=salesPreset(role);
- const flags=roleFlags(role);
+ // Send an explicit false as well, so returning to the original list is unambiguous.
+ const flags={...roleFlags(role),tradeWholesale:permissions.tradeWholesale===true};
  const {installerIds,stockViewConfigured,...custom}=permissions;
  // An older client omits this key. Null deliberately restores all active
  // engineers, while [] blocks assigning one until a name is selected.
@@ -172,9 +189,9 @@ export function effectiveCustomGrants(perms){
  return perms.system===true?{...perms,installations:true}:perms;
 }
 export function selectedPermissionLabels(role,perms,stockView=stockViewDraft(role,perms)){
- if(role!=='user')return [...fieldRoleActions[role],
-  ...(stockView?.stockViewConfigured?[stockViewLabel(stockView)+' في الأرصدة والبحث']:[]),
+ if(role!=='user')return [...fieldRoleActions(role,perms),
+  ...(stockView?.stockViewConfigured?[stockViewLabel({...stockView,tradeWholesale:perms.tradeWholesale})+' في الأرصدة والبحث']:[]),
   ...(['installer','warehouse'].includes(role)&&perms.layoutCustomize?['تخصيص ترتيب وحجم أقسامه']:[])];
  const effective=effectiveCustomGrants(perms);
- return permissionGroups.flatMap(group=>group.options.filter(([key])=>effective[key]===true).map(([,label])=>label));
+ return permissionGroups.flatMap(group=>group.options.filter(([key])=>effective[key]===true).map(([key,label])=>key==='stockWholesalePrice'?'سعر '+accountListLabel(perms):label));
 }

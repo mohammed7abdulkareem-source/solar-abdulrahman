@@ -1,11 +1,14 @@
--- Run against the Solar test/production schema in a rollback-only transaction.
--- Existing user identities are looked up; no passwords or permanent fixtures.
+-- Isolated database with push delivery stubbed. Do not depend on any real account.
 begin;
-select set_config('solar_test.engineer',(select id::text from public.profiles where active and user_type='installer' order by created_at limit 1),true);
-select set_config('solar_test.admin',(select id::text from public.profiles where active and is_admin and user_type<>'installer' limit 1),true);
-select set_config('solar_test.staff',(select id::text from public.profiles where active and not is_admin and user_type='admin_staff' order by created_at limit 1),true);
-select set_config('solar_test.other',(select id::text from public.profiles where active and not is_admin and user_type='admin_staff' and id<>current_setting('solar_test.staff')::uuid order by created_at limit 1),true);
-update public.profiles set permissions=permissions||'{"installations":true}'::jsonb where id=current_setting('solar_test.staff')::uuid;
+select set_config('solar_test.engineer',gen_random_uuid()::text,true);
+select set_config('solar_test.admin',gen_random_uuid()::text,true);
+select set_config('solar_test.staff',gen_random_uuid()::text,true);
+select set_config('solar_test.other',gen_random_uuid()::text,true);
+insert into public.profiles (id,display_name,is_admin,user_type,permissions) values
+ (current_setting('solar_test.engineer')::uuid,'Test engineer',false,'installer','{}'),
+ (current_setting('solar_test.admin')::uuid,'Test admin',true,'admin_staff','{}'),
+ (current_setting('solar_test.staff')::uuid,'Test staff',false,'admin_staff','{"installations":true,"salesHistory":true,"cash":true,"system":true}'),
+ (current_setting('solar_test.other')::uuid,'Test other staff',false,'admin_staff','{"installations":true,"salesHistory":true,"cash":true,"system":true}');
 insert into public.transactions(id,kind,cash,total,cost,created_by,cashbox_user_id,installer_id,installation_status)
 values
 (-910001,'cash_income',true,500,0,current_setting('solar_test.admin')::uuid,current_setting('solar_test.staff')::uuid,null,'none'),
@@ -13,6 +16,7 @@ values
 (-910003,'system',false,300,100,current_setting('solar_test.staff')::uuid,current_setting('solar_test.staff')::uuid,current_setting('solar_test.engineer')::uuid,'pending'),
 (-910004,'system',false,800,400,current_setting('solar_test.other')::uuid,current_setting('solar_test.other')::uuid,null,'pending');
 insert into public.transaction_items(id,transaction_id,product_name,qty,price,cost) values(-910001,-910003,'TEST MODULE',2,150,50),(-910002,-910004,'OTHER MODULE',1,800,400);
+update public.transactions set warehouse_status='ready',warehouse_prepared_at=now() where id in (-910003,-910004);
 set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('solar_test.engineer'),true);
 do $$ declare jobs jsonb; begin

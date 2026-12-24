@@ -1,5 +1,6 @@
 'use client';
 import {Children,useEffect,useRef,useState} from 'react';
+import {wholesaleListLabel} from './price-lists.mjs';
 import AppIcon from './app-icons';
 import {useInvoiceOperation} from './operation-controls';
 import {normalizeSearch} from './party-search-utils.mjs';
@@ -26,8 +27,8 @@ function WholesaleMaterialPrice({item,rule,error,onEdit}){
  if(!rule)return <small className="deskWholesalePrice">{error?'تعذّر تحديث سعر المادة':'جاري تحميل سعر المادة…'}</small>;
  const reference=rule.suggested===rule.price;
  const unit=<strong data-testid={'approved-material-price-'+item.id}>{rule.price==null?'غير متاح':<><bdi>{formatMaterialUnitPrice(rule.price)}</bdi> د.ع</>}</strong>;
- return <small className={'deskWholesalePrice'+(rule.required?' required':'')}>
-  <span>{rule.historical?'سعر المادة الحالي للجملة':'سعر المادة المعتمد للجملة'}</span>
+ return <small className={'deskWholesalePrice'+(rule.required?' required':'')} data-tier={rule.wholesaleTier}>
+  <span>{wholesaleListLabel(rule.wholesaleTier)} · {rule.historical?'السعر الحالي':'السعر المعتمد'}</span>
   {reference?<span data-testid={'wholesale-minimum-'+item.id}>{unit}</span>:unit}
   {rule.price!=null&&<em>{rule.automatic?'حسب الكلفة الحالية':'سعر محدد'}</em>}
   <em>{wholesaleReasons[rule.reason]}</em>

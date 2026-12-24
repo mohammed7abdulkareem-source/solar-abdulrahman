@@ -9,6 +9,7 @@ import {inventoryCall,useInventoryRequest,useWarehouseInventory,WarehouseField} 
 import {filteredStock,quantity,escapeHtml as e,warehouseDate} from './warehouse-utils.mjs';
 import {formatWholeDinar} from './money-format.mjs';
 import {salesRole,isPriceViewer,fixedSalesRoleLabels} from './sales-roles.mjs';
+import {assignedWholesaleList,wholesaleListLabel} from './price-lists.mjs';
 import {stockPricePermissions} from './stock-price-permissions.mjs';
 import {visibleBalancePrices} from './inventory-balance-prices.mjs';
 import {usesPersonalSalePrices} from './inventory-valuation.mjs';
@@ -67,7 +68,7 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,onOp
  const radioName=useId(),split=mode==='warehouses',balances=tab==='balances';
  const permissions=useMemo(()=>stockPricePermissions(profile),[profile]);
  const versionKey=JSON.stringify([profile.id,profile.user_type,role,permissions]);
- const viewerChannel=engineer?'installer':viewer?(role==='wholesaleViewer'?'wholesale':'retail'):null;
+ const viewerChannel=engineer?'installer':viewer?(role==='wholesaleViewer'?assignedWholesaleList(profile.permissions):'retail'):null;
  const inventory=useWarehouseInventory({aggregate:true,byWarehouse:balances&&split,balancePrices:balances,viewerChannel,versionKey});
  const scope=useMemo(()=>stockWarehouseScope(inventory.warehouses,inventory.warehouseId),[inventory.warehouses,inventory.warehouseId]),warehouseName=scope.label;
  const options=stockPriceColumns({prices:permissions}).filter(col=>inventory.pricePermissions?.[col.key]===true);
@@ -90,7 +91,7 @@ export default function InventoryWorkspace({profile,a4=documentA4,onChanged,onOp
  function changed(){inventory.refresh();onChanged?.();}
  return <section className="inventoryWorkspace inventoryDashboard" dir="rtl" data-price-viewer={viewer||undefined}>
   <header className="inventoryHeading"><span className="inventoryHeadingIcon"><AppIcon name="warehouse" size={25}/></span>
-   <div><h2>{engineer?'المواد المتاحة في مخازني':viewer?(role==='wholesaleViewer'?'المواد وأسعار الجملة':'المواد وأسعار المفرد'):'المخزون والمخازن'}</h2><StockScope scope={scope}/></div><button type="button" className="inventoryRefresh" aria-label="تحديث أرصدة المخازن" onClick={inventory.refresh}><AppIcon name="refresh" size={17}/>تحديث</button></header>
+   <div><h2>{engineer?'المواد المتاحة في مخازني':viewer?(role==='wholesaleViewer'?'المواد وأسعار '+wholesaleListLabel(viewerChannel):'المواد وأسعار المفرد'):'المخزون والمخازن'}</h2><StockScope scope={scope}/></div><button type="button" className="inventoryRefresh" aria-label="تحديث أرصدة المخازن" onClick={inventory.refresh}><AppIcon name="refresh" size={17}/>تحديث</button></header>
   {!balancesOnly&&<nav className="inventoryTabs" aria-label="إدارة المخزون">{[['balances','الأرصدة','stock'],...(inventory.canTransfer?[['new','نقل مواد','exchange']]:[]),['transfers','وصولات النقل','receipt'],...(inventory.canManage?[['manage','إدارة المخازن','warehouse']]:[])].map(([key,label,icon])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}><AppIcon name={icon} size={17}/>{label}</button>)}</nav>}
   {tab==='balances'&&<section className="inventoryBalancePanel" aria-label="أرصدة المواد">
    <div className="inventoryCard inventoryBalanceTools">

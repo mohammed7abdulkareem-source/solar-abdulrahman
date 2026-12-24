@@ -1,7 +1,17 @@
 import {saleExpensesOnCustomer} from './currency-utils.mjs';
 import {canOpenPage,isAdministrator,isEngineer,isWarehouse} from './access-utils.mjs';
+import {assignedWholesaleList} from './price-lists.mjs';
+
+// A historical wholesale sale belongs to its original list. Older stored
+// rows have a null list. The server also checks when the row has no metadata.
+export function historicalListRestricted(profile,row){
+ if(!profile||row?.kind!=='sale'||isAdministrator(profile))return false;
+ if(!Object.hasOwn(row,'wholesale_tier')&&!Object.hasOwn(row,'wholesaleTier'))return false;
+ return (row.wholesale_tier??row.wholesaleTier??'wholesale')!==assignedWholesaleList(profile.permissions);
+}
 export function canEditArchivedInvoice(profile,row){
  if(!profile?.active||isEngineer(profile)||isWarehouse(profile)||!['sale','system'].includes(row?.kind))return false;
+ if(historicalListRestricted(profile,row))return false;
  return isAdministrator(profile)||((row.created_by||row.createdBy)===profile.id&&canOpenPage(profile,row.kind));
 }
 export function archiveInvoiceDraft(row){

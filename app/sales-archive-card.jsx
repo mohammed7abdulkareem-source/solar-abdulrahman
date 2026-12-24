@@ -1,4 +1,6 @@
 'use client';
+import {historicalListRestricted} from './invoice-edit-utils.mjs';
+import {wholesaleListLabel} from './price-lists.mjs';
 import {canDeleteSale,canOpenPage} from './access-utils.mjs';
 
 import AppIcon from './app-icons';
@@ -27,7 +29,7 @@ export default function SalesArchiveCard({onReplace,row,profile,warehouseStatus,
   <header className="saleHistoryHeader">
    <div className="saleHistoryIdentity"><div className="saleHistoryReceipt"><AppIcon name={system?'sun':'truck'} size={18}/><span>{system?'بيع منظومة':'بيع جملة'}</span><bdi>#{receiptNumber(row)}</bdi></div>
     <div className="saleHistoryCustomer"><span className="saleHistoryCustomerIcon"><AppIcon name="building" size={21}/></span><h3>{row.party_name||'زبون نقدي'}</h3></div>
-    <div className="saleHistoryMeta"><span><AppIcon name="calendar" size={15}/><time dateTime={row.created_at}><bdi>{date}</bdi></time></span><span><AppIcon name="user" size={15}/>{row.creatorName||row.issuerName||'—'}</span>{row.assignedReceipt&&<span>وصل محوّل إليك</span>}</div>
+    <div className="saleHistoryMeta"><span><AppIcon name="calendar" size={15}/><time dateTime={row.created_at}><bdi>{date}</bdi></time></span><span><AppIcon name="user" size={15}/>{row.creatorName||row.issuerName||'—'}</span>{!system&&Object.hasOwn(row,'wholesale_tier')&&<span><AppIcon name="tag" size={15}/>قائمة {wholesaleListLabel(row.wholesale_tier)}</span>}{row.assignedReceipt&&<span>وصل محوّل إليك</span>}</div>
    </div>
    <div className="saleHistoryTotal" data-wide-amount={formatMoney(row.total).length>12}><div><span className="saleHistoryMoneyIcon"><AppIcon name="coins" size={20}/></span><strong><bdi dir="ltr">{formatMoney(row.total)}</bdi><small>د.ع</small></strong></div><span>{system?'إجمالي قيمة المنظومة':'إجمالي قيمة الجملة'}</span></div>
   </header>
@@ -45,6 +47,7 @@ export default function SalesArchiveCard({onReplace,row,profile,warehouseStatus,
    <button type="button" className="archiveReplace" onClick={()=>onReplace(row.id)}><AppIcon name="battery" size={19}/>استبدال بطارية</button>}
   <div className="saleHistoryCopies"><CopyActions {...{row,doc,openA4,saveA4,shareA4}} customer/><CopyActions {...{row,doc,openA4,saveA4,shareA4}} customer={false}/></div>
   {((profile?.is_admin||(row.created_by===profile?.id&&profile?.permissions?.[row.kind]))||onEdit)&&<div className="saleHistoryUtilities">{onEdit&&<button type="button" className="saleHistoryEdit" disabled={deleting!==null||editBusy} onClick={()=>onEdit(row)}><AppIcon name="edit" size={16}/>تعديل الفاتورة</button>}
+   {historicalListRestricted(profile,row)&&<div className="saleHistoryPriceLimit"><AppIcon name="tag" size={18}/>صدرت هذه الفاتورة من قائمة سابقة. راجع الإدارة لتعديلها.</div>}
    {(profile?.is_admin||(row.created_by===profile?.id&&profile?.permissions?.[row.kind]))&&<WarrantyManage invoiceId={row.id} onChanged={onWarrantyChanged}/>}
   </div>}
   {row.canDelete===true&&canDeleteSale(profile,row.created_by,row.kind,{...row,warehouseStatus})&&<button type="button" className="dangerMini archiveDelete saleHistoryDelete" disabled={deleting!==null} onClick={()=>onDelete(row)}><AppIcon name="trash" size={18}/>{deleting===row.id?'جاري التحقق…':'حذف الوصل'}</button>}

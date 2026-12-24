@@ -267,8 +267,9 @@ test('saving the scope or the catalog preserves the other form’s concurrency b
 test('the confirmation distinguishes the lists and only claims notices on confirmed changes',()=>{
  const wholesale={enabled:true,minPrice:500},retail={systemPrice:{enabled:true,minPrice:600}};
  const message=item=>wholesalePriceSaveNotice('save',{items:[item]},{changedCount:1,notifiedCount:3});
- assert.match(message(wholesale),/أسعار الجملة\./);
+ assert.match(message(wholesale),/أسعار جملة الجملة\./);
+ assert.match(message({tradePrice:wholesale}),/أسعار الجملة\./);
  assert.match(message(retail),/المفرد للمنظومات/);
- assert.match(message({...wholesale,...retail}),/أسعار الجملة والمفرد/);
+ assert.match(message({...wholesale,...retail}),/أسعار جملة الجملة والمفرد/);
  assert.doesNotMatch(wholesalePriceSaveNotice('save',{items:[retail]},{changedCount:0,notifiedCount:0}),/إرسال إشعار/);
 });

@@ -1,7 +1,8 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {canOpenPage} from './access-utils.mjs';
+import {priceListLabels} from './price-lists.mjs';
+import {priceNoticeChannels} from './price-notice-access.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {supabase} from './supabase';
 import {bindSoundUser,createNoticeTracker,soundEnabled,soundKey,setSoundEnabled,unlockNotificationSound} from './notification-sound.mjs';
@@ -33,14 +34,14 @@ export default function NotificationCenter(props){
  return <ScopedNotificationCenter key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
 function PriceNoticeSettings({profile}){
- const manager=canOpenPage(profile,'wholesalePricing');
- const wholesale=manager||canOpenPage(profile,'sale'),system=manager||canOpenPage(profile,'system');
- if(!wholesale&&!system)return null;
+ const channels=priceNoticeChannels(profile);
+ if(!channels.length)return null;
  return <section className="noticeDevice noticePriceChannels" aria-label="إشعارات الأسعار">
   <h3><AppIcon name="tag" size={19}/>إشعارات الأسعار</h3>
   <div>
-   {wholesale&&<span className="wholesale"><AppIcon name="tag" size={16}/>أسعار الجملة</span>}
-   {system&&<span className="system"><AppIcon name="sun" size={16}/>أسعار المفرد للمنظومات</span>}
+   {channels.map(tier=><span key={tier} className={tier}>
+    <AppIcon name={tier==='system'?'sun':'tag'} size={16}/>أسعار {priceListLabels[tier]}
+   </span>)}
   </div>
   <p>يصلك إشعار مستقل عند تحديث كل قائمة. افتح الإشعار لمراجعة المواد والأسعار المعتمدة وقت التحديث.</p>
  </section>;

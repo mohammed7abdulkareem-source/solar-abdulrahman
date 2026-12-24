@@ -50,7 +50,9 @@ begin
   data:=s->'products';item:=pg_temp.item(data,-415401);kinds:=s->'pricePermissions';
   assert item @> '{"qty":3,"reservedQty":2,"bookQty":5}';
   assert not(item ?| array['cost_basis','bookCost','companyQty','systemMaterialPrice','personalPriceBasis','floorSource','salePrice']);
-  assert kinds=jsonb_build_object('cost',actor in (1,8),'wholesale',actor in(1,2,5),'retail',actor in(1,3,5,8));
+  assert coalesce((kinds->>'trade')::boolean,false)=(actor=1);
+  assert (item?'tradePrice')=(actor=1) and (item?'tradePriceSource')=(actor=1);
+  assert kinds-'trade'=jsonb_build_object('cost',actor in (1,8),'wholesale',actor in(1,2,5),'retail',actor in(1,3,5,8));
   assert (item?'cost')=(actor in(1,8));
   assert (item?'wholesalePrice')=(actor in(1,2,5)) and (item?'wholesalePriceSource')=(actor in(1,2,5));
   assert (item?'retailPrice')=(actor in(1,3,5,8)) and (item?'retailPriceSource')=(actor in(1,3,5,8));

@@ -12,16 +12,22 @@
 
 /* Match each notice to its corresponding price editor. */
 .structuredNotice.wholesale,.noticePriceChannels .wholesale {
+ --channel-ink:#076254;
+ --channel-tint:#e3f7ee;
+ --channel-line:#1d8a73;
+}
+.structuredNotice.trade,.noticePriceChannels .trade {
  --channel-ink:#185b94;
  --channel-tint:#e5f2ff;
  --channel-line:#377ac4;
 }
 .structuredNotice.system,.noticePriceChannels .system {
- --channel-ink:#854a06;
- --channel-tint:#fff2d7;
- --channel-line:#cb841a;
+ --channel-ink:#64378b;
+ --channel-tint:#f4edfd;
+ --channel-line:#9166ab;
 }
-.notificationList .structuredNotice.system:not(.read) {background:#fffbf2;border-inline-start-color:var(--channel-line)}
+.notificationList .structuredNotice.wholesale:not(.read) {background:#f3fbf8;border-inline-start-color:var(--channel-line)}
+.notificationList .structuredNotice.system:not(.read) {background:#fbf7ff;border-inline-start-color:var(--channel-line)}
 .notificationList .structuredNotice.pricing :is(.structuredNoticeIcon,.structuredNoticeTable th),
 .noticeDevice.noticePriceChannels div>span {background:var(--channel-tint);color:var(--channel-ink)}
 .noticeBanner .noticeGlyph.sun {background:#fff2d7;color:#854a06}

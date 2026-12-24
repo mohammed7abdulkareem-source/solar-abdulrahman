@@ -1,4 +1,5 @@
 import {wholesaleSuggestedPrice} from './wholesale-invoice-pricing.mjs';
+import {priceListLabels} from './price-lists.mjs';
 
 export const WHOLESALE_PRICE_BATCH_LIMIT=100;
 
@@ -24,9 +25,9 @@ export function wholesalePriceSaveNotice(action,payload,result){
  if(action==='save'){
   if(changed===null)return 'تم حفظ أسعار المواد.';
   const items=Array.isArray(payload?.items)?payload.items:[];
-  const retail=items.some(item=>item.systemPrice);
-  const wholesale=items.some(item=>Object.hasOwn(item,'enabled'));
-  const label=retail&&wholesale?'الجملة والمفرد':retail?'المفرد للمنظومات':wholesale?'الجملة':'المواد';
+  const lists=Object.keys(priceListLabels).filter(key=>items.some(item=>
+   key==='wholesale'?Object.hasOwn(item,'enabled'):item[key+'Price']));
+  const label=lists.map(key=>priceListLabels[key]).join(' و')||'المواد';
   return 'تم تحديث أسعار '+label+'. عدد المواد المعدّلة '+changed+'.'+(notified?' تم إرسال إشعار لكل قائمة تغيّرت، بحسب صلاحيات المستخدمين.':'');
  }
  if(action==='scope')return 'تم حفظ المستخدمين المشمولين بالأسعار الإلزامية'+(changed!==null&&notified?' وإرسال إشعار للمستخدمين.':'.');
@@ -88,8 +89,8 @@ function effectivePrice(price,draft,cost,restricted){
  return {source:'cost',amount:raw!=null&&raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null};
 }
 
-export function wholesaleEffectivePrice(row,draft,personalPrices=false){
- const result=effectivePrice(row,draft,row.cost,personalPrices||row.personalPriceBasis);
+export function wholesaleEffectivePrice(row,draft,personalPrices=false,tier='wholesale'){
+ const result=effectivePrice(tier==='trade'?row.tradePrice:row,tier==='trade'?draft?.tradePrice:draft,row.cost,personalPrices||row.personalPriceBasis);
  return result.source==='cost'?{...result,amount:wholesaleSuggestedPrice(result.amount)}:result;
 }
 
@@ -113,6 +114,7 @@ export function refreshWholesalePricing(previous,latest,editing){
   const live=liveRows.get(row.id);
   if(!live)return row;
   const product=refreshPriceQuote(row,live,live);
+  if(row.tradePrice)product.tradePrice=refreshPriceQuote(row.tradePrice,live.tradePrice,live);
   if(row.systemPrice)product.systemPrice=refreshPriceQuote(row.systemPrice,live.systemPrice,live);
   return {...product,cost:live.cost,personalPriceBasis:live.personalPriceBasis};
  });
@@ -136,6 +138,7 @@ export function reconcileWholesaleSave(previous,latest,action,priceEdits,scopeEd
 const channelDraft=price=>({minPrice:price.minPrice==null?'':String(price.minPrice),enabled:price.enabled===true});
 export function wholesalePriceDraft(row){
  const draft=channelDraft(row);
+ if(row.tradePrice)draft.tradePrice=channelDraft(row.tradePrice);
  if(row.systemPrice)draft.systemPrice=channelDraft(row.systemPrice);
  return draft;
 }
@@ -147,7 +150,7 @@ function channelChanged(price,draft){
 }
 
 export function wholesalePriceChanged(row,draft){
- return channelChanged(row,draft)||channelChanged(row.systemPrice,draft?.systemPrice);
+ return channelChanged(row,draft)||channelChanged(row.tradePrice,draft?.tradePrice)||channelChanged(row.systemPrice,draft?.systemPrice);
 }
 
 export function priceChannelValidation(draft,price){
@@ -160,7 +163,7 @@ export function priceChannelValidation(draft,price){
 }
 
 export function wholesalePriceValidation(draft,row){
- return priceChannelValidation(draft,row)||priceChannelValidation(draft?.systemPrice,row?.systemPrice);
+ return priceChannelValidation(draft,row)||priceChannelValidation(draft?.tradePrice,row?.tradePrice)||priceChannelValidation(draft?.systemPrice,row?.systemPrice);
 }
 
 function channelPayload(price,draft){
@@ -172,9 +175,11 @@ export function wholesalePriceItems(products,drafts){
  for(const row of products){
   const draft=drafts[row.id];
   const wholesale=channelChanged(row,draft),system=channelChanged(row.systemPrice,draft?.systemPrice);
-  if(!wholesale&&!system)continue;
+  const trade=channelChanged(row.tradePrice,draft?.tradePrice);
+  if(!wholesale&&!trade&&!system)continue;
   const item={productId:row.id};
   if(wholesale)Object.assign(item,channelPayload(row,draft));
+  if(trade)item.tradePrice=channelPayload(row.tradePrice,draft.tradePrice);
   if(system)item.systemPrice=channelPayload(row.systemPrice,draft.systemPrice);
   items.push(item);
  }

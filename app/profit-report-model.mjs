@@ -1,3 +1,4 @@
+import {wholesaleLists} from './price-lists.mjs';
 import {validProfitCycle,invoiceMargins,sameProfitAmount} from './profit-insights.mjs';
 import {invoiceCharges} from './company-profit-figures.mjs';
 
@@ -23,7 +24,8 @@ function validReceipt(row,admin){
  if(row.receiptRestricted||row.deleted||!['sale','system'].includes(row.kind)||
     !/^tx:-?\d+$/.test(row.key)||typeof receipt.party!=='string'||
     (receipt.partyId!=null&&!/^-?\d+$/.test(receipt.partyId)))return false;
- if(!admin)return Object.keys(receipt).every(key=>key==='party'||key==='partyId');
+ if(Object.hasOwn(receipt,'wholesaleTier')&&(row.kind!=='sale'||!wholesaleLists.includes(receipt.wholesaleTier)))return false;
+ if(!admin)return Object.keys(receipt).every(key=>key==='party'||key==='partyId'||key==='wholesaleTier');
  return [receipt.sales,receipt.expenses,receipt.installation].every(amount)
   &&(receipt.materials==null||amount(receipt.materials))&&typeof receipt.expensesOnCustomer==='boolean';
 }
@@ -65,6 +67,7 @@ export function profitInvoiceRows(transactions,balance){
   const receipt=row.receiptRestricted?null:row.receipt;
   const source=receipt?{
    kind:row.kind,party:receipt.party,partyId:receipt.partyId,total:receipt.sales,
+   ...(receipt.wholesaleTier?{wholesaleTier:receipt.wholesaleTier}:{}),
    expenses:receipt.expenses,expensesOnCustomer:receipt.expensesOnCustomer,
    installationExpenses:receipt.installation,cost:receipt.materials
   }:!row.receiptRestricted&&invoice?.kind===row.kind?invoice:null;

@@ -14,7 +14,7 @@ export const scalar=query=>Number(sql(query)),cash=owner=>scalar("select solar_p
 const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
 export const tokenFor=uid=>{const raw=encode({alg:'HS256',typ:'JWT'})+'.'+encode({role:'authenticated',sub:uid,exp:Math.floor(Date.now()/1000)+3600});return raw+'.'+createHmac('sha256','solar-local-test-only-signing-secret-347').update(raw).digest('base64url');};
 export async function rpc(who,name,payload,expectedStatus=200){const response=await fetch(api+'/rpc/'+name,{method:'POST',headers:{authorization:'Bearer '+tokenFor(ids[who]||who),'content-type':'application/json'},body:JSON.stringify(payload)});const text=await response.text(),data=text?JSON.parse(text):null;assert.equal(response.status,expectedStatus,name+': '+text);return data;}
-export async function createHarness(name){
+export async function createHarness(name,{adminHandler}={}){
  const {chromium}=await import(process.env.SOLAR_PLAYWRIGHT_MODULE||'playwright-core'),dir=process.env.SOLAR_ARTIFACT_DIR||'/workspace/solar-review/v4/'+name;await mkdir(dir,{recursive:true});
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']}),contexts=[],calls=[],errors=[],checks={};let currentPage,intercept=null;
  async function open(who,path='/?'){
@@ -24,12 +24,19 @@ export async function createHarness(name){
   await ctx.routeWebSocket(/supabase/,socket=>socket.close());
   await ctx.route('https://afxxaafsuscwyjzrnagc.supabase.co/**',async route=>{
    const req=route.request(),url=new URL(req.url());if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});if(url.pathname==='/auth/v1/user')return route.fulfill({json:session.user});
+   if(adminHandler&&url.pathname==='/functions/v1/solar-admin-users'&&uid===ids.admin)return route.fulfill({json:await adminHandler(req.postDataJSON())});
    if(url.pathname==='/functions/v1/solar-admin-users'&&uid===ids.admin)return route.fulfill({json:{ok:true,users:JSON.parse(sql('select jsonb_agg(to_jsonb(p)order by id)from(select id,display_name,username,honorific,phone,permissions,is_admin,user_type,active from profiles)p'))}});
    if(!url.pathname.startsWith('/rest/v1/'))return route.abort();
    const call={who,path:url.pathname,method:req.method(),body:req.postData()?JSON.parse(req.postData()):null};calls.push(call);const headers={...req.headers(),authorization:'Bearer '+token};delete headers.apikey;delete headers.host;headers.origin=base;
+   try{
    const response=await ctx.request.fetch(api+url.pathname.replace('/rest/v1','')+url.search,{method:req.method(),headers,data:req.postDataBuffer()||undefined});call.status=response.status();
    if(intercept&&await intercept({route,call,response}))return;
-   if(response.status()>=400)errors.push({who,path:url.pathname,status:response.status(),body:await response.text()});return route.fulfill({response});
+   if(response.status()>=400)errors.push({who,path:url.pathname,status:response.status(),body:await response.text()});return await route.fulfill({response});
+   }catch(error){
+    // Closing a tab can dispose Playwright's fetch object before a background poll is delivered.
+    if((!ctx.pages().length||req.frame().page().isClosed())&&/disposed|has been closed/i.test(error.message))return;
+    throw error;
+   }
   });
   await ctx.route('**/*',route=>{const url=new URL(route.request().url());if(url.hostname==='127.0.0.1'||['data:','blob:'].includes(url.protocol))return route.continue();if(url.hostname==='afxxaafsuscwyjzrnagc.supabase.co')return route.fallback();return route.abort();});
   const page=await ctx.newPage();currentPage=page;page.on('pageerror',error=>errors.push(String(error)));page.on('dialog',dialog=>dialog.accept());await page.goto(base+path);await page.locator('.smoothFrame').waitFor();return{page,ctx,token};

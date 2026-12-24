@@ -129,7 +129,8 @@ function FinancialSummary({data,onSection,priceChanges,profits}){
   {priceChanges.length>0&&<section className="activityCard">
    <Heading icon="tag" title="تعديلات أسعار المواد" caption="عدد التعديلات التي سجّلها المستخدم خلال الفترة"/>
    <dl className="activityPair">
-    <Metric label="سعر الجملة" value={priceChanges.filter(row=>row.channel==='wholesale').length} metric="pricing.wholesale"/>
+    <Metric label="سعر جملة الجملة" value={priceChanges.filter(row=>row.channel==='wholesale').length} metric="pricing.wholesale"/>
+    <Metric label="سعر الجملة" value={priceChanges.filter(row=>row.channel==='trade').length} metric="pricing.trade"/>
     <Metric label="سعر المفرد للمنظومات" value={priceChanges.filter(row=>row.channel==='system').length} metric="pricing.system"/>
    </dl>
    <button type="button" className="activityLink" onClick={()=>onSection('prices')}>مراجعة الأسعار قبل التعديل وبعده <AppIcon name="chevron" size={15}/></button>

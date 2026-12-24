@@ -2,6 +2,7 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import AppIcon from './app-icons';
 import WorkspaceDialog from './workspace-dialog';
+import {passwordIssue,passwordHint} from '../supabase/functions/_shared/password-policy.mjs';
 import {changeOwnPassword} from './password-change.mjs';
 import {unlockNotificationSound,playNotificationSound} from './notification-sound.mjs';
 import './password-change.css';
@@ -16,8 +17,7 @@ export default function PasswordChange({userId,onClose,onBusyChange}){
   event.preventDefault();if(lock.current||success)return;
   let validation='';
   if(!oldPassword||!newPassword||!confirmPassword)validation='أكمل الرقم السري القديم والجديد وتأكيده.';
-  else if(newPassword.length<6)validation='الرقم السري الجديد يجب أن يتكون من 6 أحرف أو أرقام على الأقل.';
-  else if(new TextEncoder().encode(newPassword).length>72)validation='الرقم السري الجديد طويل جداً. استخدم رقماً أقصر.';
+  else if(passwordIssue(newPassword))validation=passwordIssue(newPassword);
   else if(newPassword!==confirmPassword)validation='الرقم السري الجديد وتأكيده غير متطابقين.';
   else if(newPassword===oldPassword)validation='اختر رقمًا سريًا جديدًا يختلف عن القديم.';
   if(validation){setError(validation);return;}
@@ -40,7 +40,7 @@ export default function PasswordChange({userId,onClose,onBusyChange}){
    <fieldset disabled={busy}>
     {fields.map(field=><div className="passwordChangeField" key={field.key}><label htmlFor={prefix+'-'+field.key}>{field.label}</label><div className="passwordChangeInput"><input id={prefix+'-'+field.key} ref={field.ref} name={field.key==='old'?'current-password':field.key==='new'?'new-password':'confirm-password'} type={visible[field.key]?'text':'password'} dir="ltr" value={field.value} onChange={event=>{field.set(event.target.value);setError('');}} autoComplete={field.autoComplete} aria-label={field.label} aria-describedby={field.key==='new'?prefix+'-hint':undefined} maxLength={1024} required spellCheck={false} autoCapitalize="none"/><button type="button" aria-label={(visible[field.key]?'إخفاء ':'إظهار ')+field.label} aria-pressed={!!visible[field.key]} onClick={()=>setVisible(previous=>({...previous,[field.key]:!previous[field.key]}))}>{visible[field.key]?'إخفاء':'إظهار'}</button></div></div>)}
    </fieldset>
-   <p className="passwordChangeHint" id={prefix+'-hint'}>6 أحرف أو أرقام على الأقل، ويختلف عن الرقم القديم.</p>
+   <p className="passwordChangeHint" id={prefix+'-hint'}>{passwordHint}</p>
    {error&&<p className="passwordChangeError" role="alert">{error}</p>}
    <button className="passwordChangeSave" type="submit" disabled={busy||!oldPassword||!newPassword||!confirmPassword}><AppIcon name={busy?'refresh':'check'} size={19}/>{busy?'جاري الحفظ…':'حفظ الرقم السري'}</button>
    {busy&&<p className="passwordChangeProgress" role="status">جاري التحقق من الرقم القديم وحفظ الرقم الجديد…</p>}

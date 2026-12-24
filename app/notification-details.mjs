@@ -1,19 +1,18 @@
-const pricingEvents=new Set(['wholesale_prices_updated','system_prices_updated']);
+const pricingEvents=new Set(['wholesale_prices_updated','trade_prices_updated','system_prices_updated']);
 const text=value=>typeof value==='string'?value:'';
 const amount=value=>['number','string'].includes(typeof value)&&String(value).trim()!==''&&Number.isFinite(Number(value))&&Number(value)>=0?Number(value):null;
 export const notificationQuantity=value=>Number(value).toLocaleString('en-US',{maximumFractionDigits:20});
 
 // A save can produce one notice per price list. Realtime can deliver these
-// separately or the next refresh can deliver both at once. Keep one banner
+// separately or the next refresh can deliver all three at once. Keep one banner
 // per list while preserving the existing behavior for other notifications.
 export function notificationBanners(current,arrivals){
  const first=arrivals[0];
  if(!first)return current;
  if(!pricingEvents.has(first.event))return [first];
- const other=arrivals.find(row=>pricingEvents.has(row.event)&&row.event!==first.event);
- if(other)return [first,other];
- const previous=current.find(row=>pricingEvents.has(row.event)&&row.event!==first.event);
- return previous?[previous,first]:[first];
+ const incoming=new Map();
+ for(const row of arrivals)if(pricingEvents.has(row.event)&&!incoming.has(row.event))incoming.set(row.event,row);
+ return [...current.filter(row=>pricingEvents.has(row.event)&&!incoming.has(row.event)),...incoming.values()];
 }
 
 function approvedPrice(enabled,value){
@@ -44,7 +43,7 @@ export function structuredNotification(notice){
  const buyerName=purchase&&valid?text(details.buyerName).trim():'';
  const updatedByName=!purchase&&valid?text(details.updatedByName).trim():'';
  const itemSummary=!items?'افتح الإشعار للاطلاع على التفاصيل':purchase?items.length+' فقرة في المواد المستلمة':'عدد المواد المحدّثة '+items.length;
- const title=purchase?'دخول مواد جديدة':system?'تحديث أسعار المفرد للمنظومات':'تحديث أسعار بيع الجملة';
+ const title=purchase?'دخول مواد جديدة':system?'تحديث أسعار المفرد للمنظومات':notice.event==='trade_prices_updated'?'تحديث أسعار الجملة':'تحديث أسعار جملة الجملة';
  const summary=[warehouseName&&'المخزن: '+warehouseName,buyerName&&'سجّل الشراء '+buyerName,itemSummary,
   updatedByName&&'بواسطة '+updatedByName].filter(Boolean).join(' · ');
  return {type:notice.event,purchase,system,title,currency:purchase?null:'IQD',items,warehouseName,buyerName,updatedByName,itemSummary,summary};

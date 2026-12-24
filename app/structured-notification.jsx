@@ -27,8 +27,9 @@ function PriceInfo({item}){
 
 export default function StructuredNotification({notice,data,expanded,onToggle}){
  const id=useId();
- const label=data.purchase?'المواد المستلمة':data.system?'أسعار المفرد للمنظومات':'أسعار البيع المحدّثة';
- const channel=data.purchase?'purchase':data.system?'pricing system':'pricing wholesale';
+ const trade=data.type==='trade_prices_updated';
+ const label=data.purchase?'المواد المستلمة':data.system?'أسعار المفرد للمنظومات':trade?'أسعار الجملة':'أسعار جملة الجملة';
+ const channel=data.purchase?'purchase':data.system?'pricing system':trade?'pricing trade':'pricing wholesale';
  const icon=data.purchase?'package':data.system?'sun':'tag';
  return <article className={'structuredNotice '+channel+(notice.read_at?' read':'')} data-notification-id={notice.id}>
   <button type="button" className="structuredNoticeToggle" aria-expanded={expanded} aria-controls={id}
@@ -54,7 +55,7 @@ export default function StructuredNotification({notice,data,expanded,onToggle}){
      <table className="structuredNoticeTable">
       <caption>{data.purchase?label+' · '+data.items.length+' فقرة':'الأسعار المعتمدة عند التحديث بالدينار العراقي'}</caption>
       <colgroup><col/><col className="structuredNoticeValueColumn"/></colgroup>
-      <thead><tr><th scope="col">وصف المادة</th><th scope="col">{data.purchase?'العدد':data.system?'سعر المفرد':'سعر الجملة'}</th></tr></thead>
+      <thead><tr><th scope="col">وصف المادة</th><th scope="col">{data.purchase?'العدد':data.system?'سعر المفرد':trade?'سعر الجملة':'سعر جملة الجملة'}</th></tr></thead>
       <tbody>{data.items.map((item,index)=><tr key={index} data-notification-item={index}>
        <td>
         <strong className="structuredNoticeMaterial" dir="auto">{item.name}</strong>

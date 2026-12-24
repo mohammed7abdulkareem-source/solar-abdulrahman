@@ -3,6 +3,13 @@ import {salesRole,hasConflictingSalesRoles} from './sales-roles.mjs';
 // Mirror solar_private.stock_price_permissions. The server also projects
 // each price separately. A checkbox can narrow that projection, never widen it.
 export function stockPricePermissions(profile){
+ const base=stockChannels(profile);
+ if(!base.wholesale)return base;
+ if(profile.is_admin===true&&!['warehouse','installer'].includes(profile.user_type))return {...base,trade:true};
+ return profile.permissions?.tradeWholesale===true?{...base,wholesale:false,trade:true}:base;
+}
+
+function stockChannels(profile){
  const none={cost:false,wholesale:false,retail:false};
  if(profile?.active!==true)return none;
  const p=profile.permissions||{};

@@ -1,3 +1,4 @@
+import {passwordIssue} from '../supabase/functions/_shared/password-policy.mjs';
 import {validHonorific} from './user-name-utils.mjs';
 import {normalizeUserPhone,validUserPhone} from './user-phone-utils.mjs';
 
@@ -11,7 +12,8 @@ export function userDetailsRequest(info,target,changePassword=false){
  if(target){body.user_id=target.id;body.token=target.token;}
  if(!target||phone||target.phone)body.phone=phone;
  if(!target||changePassword){
-  if(typeof info.password!=='string'||info.password.length<6)throw new Error('أدخل كلمة مرور من ست خانات على الأقل.');
+  const issue=passwordIssue(info.password);
+  if(issue)throw new Error(issue);
   body.password=info.password;
   if(target)body.changePassword=true;
  }

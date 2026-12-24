@@ -25,7 +25,7 @@ function useProfitRead(scope,{profile,owner='all',from='',to='',type='all',tx,re
    try{
     const query=scope==='users'
      ?supabase.rpc('solar_profit_report_users',{date_from:from||null,date_to:to||null,sale_type:type})
-     :supabase.rpc('solar_profit_workspace',{action:'balance',payload:{ownerId:owner,from,to,type,includeReceipts}});
+     :supabase.rpc('solar_profit_workspace',{action:'balance',payload:{ownerId:owner,from,to,type,includeReceipts,includePriceList:includeReceipts}});
     const {data,error}=await query.abortSignal(controller.signal);
     if(error)throw error;
     const verified=scope==='users'?verifyProfitUsers(data,{from,to,type}):verifyProfitBalance(data,{owner,from,to,type,admin});

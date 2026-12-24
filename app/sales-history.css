@@ -72,3 +72,9 @@
  display:flex;align-items:center;justify-content:center;gap:8px;min-height:45px;width:100%;
  background:#ecf7f4;border:1px solid #b6dbd3;color:#095e57;font-size:15px;font-weight:700;border-radius:12px;
 }
+
+.saleHistoryPriceLimit{
+ display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;
+ color:#284e6a;background:#edf5fc;font-size:14px;line-height:1.7
+}
+.saleHistoryPriceLimit svg{flex:none}

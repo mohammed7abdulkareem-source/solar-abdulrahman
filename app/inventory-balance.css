@@ -28,8 +28,9 @@
 .stockToggles>div {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:7px}
 .stockPriceToggle {justify-content:center;padding:7px 5px;background:#fff;border:1px solid var(--stock-border);border-radius:9px;text-align:center;font-weight:600}
 .stockToggles input,.stockHideZero input {width:18px!important;height:18px!important;min-height:0;accent-color:var(--price-ink,#087265);margin:0;flex:none}
-.inventoryBalancePanel .cost,.inventoryBalanceMetrics [data-metric-type=value] {--price-ink:#205884;--price-bg:#eef5fb;--price-line:#94bad6}
+.inventoryBalancePanel .cost,.inventoryBalanceMetrics [data-metric-type=value] {--price-ink:#33475b;--price-bg:#f0f3f6;--price-line:#9eafbd}
 .inventoryBalancePanel .wholesale,.inventoryBalanceMetrics [data-metric-type=wholesaleValue] {--price-ink:#00645a;--price-bg:#ebf8f3;--price-line:#8ecabd}
+.inventoryBalancePanel .trade,.inventoryBalanceMetrics [data-metric-type=tradeValue] {--price-ink:#174a8d;--price-bg:#edf4ff;--price-line:#8baee7}
 .inventoryBalancePanel .retail,.inventoryBalanceMetrics [data-metric-type=retailValue] {--price-ink:#624095;--price-bg:#f6f2fc;--price-line:#c0aadf}
 .inventoryBalanceTools .stockPriceToggle[data-checked=true]{color:var(--price-ink);background:var(--price-bg);border-color:var(--price-line)}
 .inventoryBalanceMetrics {margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
@@ -84,6 +85,7 @@ details.stockScope ul{margin:5px 0 0;padding-inline-start:18px}
  .inventoryBalanceMetrics>div{grid-column:span 2}
  .inventoryBalanceMetrics>div:nth-child(4):nth-last-child(2),.inventoryBalanceMetrics>div:nth-child(5):last-child{grid-column:span 3}
  .inventoryBalanceMetrics>div:nth-child(4):last-child{grid-column:1/-1}
+ .inventoryBalanceMetrics:has(>div:nth-child(7))>div:nth-child(n+4){grid-column:span 3}
  .inventoryBalanceMetrics>div:nth-child(n+4) dd{font-size:clamp(18px,2.3vw,24px)}
 }
 .inventoryStockList .inventoryRows article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px}
@@ -131,3 +133,10 @@ details.stockScope ul{margin:5px 0 0;padding-inline-start:18px}
 }
 .inventoryDashboard .stockOpenMovement svg {flex:none}
 .inventoryDashboard .inventoryRows .inventoryMaterial .stockOpenMovement:hover {background:#def3ed}
+
+@media(max-width:680px){
+ .inventoryBalancePanel .stockToggles>div:has(>label:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
+}
+@media(min-width:821px) and (max-width:1140px){
+ .inventoryRowPrices:has(>.trade:nth-child(3):not(:last-child)){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
+}

@@ -1,3 +1,4 @@
+import {wholesaleListLabel} from './price-lists.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 import {dateKey,escapeHtml as escape,money} from './supplier-utils.mjs';
 import {sameProfitAmount} from './profit-insights.mjs';
@@ -5,7 +6,7 @@ import {sameProfitAmount} from './profit-insights.mjs';
 const cents=value=>Math.round(value*100);
 const valid=value=>Number.isFinite(value)&&Number.isSafeInteger(cents(value));
 const isSale=row=>row.kind==='sale'||row.kind==='system';
-const category=row=>row.kind==='sale'?'جملة':'منظومة';
+const category=row=>row.kind==='sale'?(row.wholesaleTier?wholesaleListLabel(row.wholesaleTier):'جملة'):'منظومة';
 
 // Work from the two posted margins. Subtracting a current price, a settlement
 // or the installation expense here would alter an already booked profit.

@@ -94,7 +94,7 @@ test('invalid JSON, missing/mismatched/same passwords and oversized UTF8 secrets
 });
 
 test('passwords preserve leading/trailing spaces rather than silently changing the credential',async()=>{
- const f=fixture(),body={oldPassword:'  old secret  ',newPassword:'  new secret  ',confirmPassword:'  new secret  '},r=await f.request(body);
+ const f=fixture(),body={oldPassword:'  old secret  ',newPassword:'  new secret phrase  ',confirmPassword:'  new secret phrase  '},r=await f.request(body);
  assert.equal(r.response.status,200);assert.equal(f.calls.find(c=>c.url.pathname==='/auth/v1/token').body.password,body.oldPassword);
  assert.deepEqual(updates(f)[0].body,{password:body.newPassword,current_password:body.oldPassword});
 });
@@ -130,7 +130,8 @@ test('handler never logs password request bodies or bearer/refresh tokens',async
 });
 
 test('bounded input accepts exactly 72 UTF8 bytes and rejects oversized streamed JSON',async()=>{
- const exact='ع'.repeat(36),f=fixture(),r=await f.request({...validBody,newPassword:exact,confirmPassword:exact});
+ const exact='شمسالشرق'.repeat(4)+'ضياء',f=fixture(),r=await f.request({...validBody,newPassword:exact,confirmPassword:exact});
+ assert.equal(new TextEncoder().encode(exact).length,72);
  assert.equal(r.response.status,200);assert.equal(updates(f)[0].body.password,exact);
  const oversized=fixture(),bad=await oversized.request(validBody,{rawBody:JSON.stringify({...validBody,unrelated:'x'.repeat(9000)})});
  assert.equal(bad.data.ok,false);assert.equal(bad.data.code,'invalid_input');assert.equal(oversized.calls.length,0);

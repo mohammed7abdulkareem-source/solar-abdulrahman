@@ -63,7 +63,7 @@ function projectSearchProduct(row,profile){
  }
  // Older materialPrice/salePrice values were wholesale quotes. They cannot
  // identify a retail price, even for a viewer with only the system permission.
- if(rights.wholesale&&!viewer&&!Object.hasOwn(row,'wholesalePrice')&&!Object.hasOwn(row,'retailPrice')){
+ if(rights.wholesale&&!viewer&&!Object.hasOwn(row,'wholesalePrice')&&!Object.hasOwn(row,'tradePrice')&&!Object.hasOwn(row,'retailPrice')){
   if(isAdministrator(profile)&&Object.hasOwn(row,'salePrice')){
    material.salePrice=material.wholesalePrice=searchBalanceAmount(row.salePrice);
    if(['cost','configured'].includes(row.salePriceSource))material.salePriceSource=material.wholesalePriceSource=row.salePriceSource;

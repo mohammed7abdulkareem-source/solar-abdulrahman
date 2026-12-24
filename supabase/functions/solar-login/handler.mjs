@@ -1,3 +1,5 @@
+import {readJsonBody} from '../_shared/request-body.mjs';
+
 const headers={
   'Access-Control-Allow-Origin':'*',
   'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type',
@@ -54,9 +56,9 @@ export function createLoginHandler({makeAdmin,makeAuth}){
     if(request.method==='OPTIONS')return new Response('ok',{headers});
     if(request.method!=='POST')return failure('invalid_request',405);
     let body;
-    try{body=await request.json();}catch{return failure('invalid_request',400);}
+    try{body=await readJsonBody(request);}catch{return failure('invalid_request',400);}
     const login=normalize(body?.login),password=body?.password;
-    if(!login||typeof password!=='string'||password.length===0)return failure('invalid_request',400);
+    if(!login||login.length>320||typeof password!=='string'||password.length===0||password.length>1024)return failure('invalid_request',400);
     try{
       const admin=makeAdmin(),byUsername=!login.includes('@');
       let email=login,profileId;

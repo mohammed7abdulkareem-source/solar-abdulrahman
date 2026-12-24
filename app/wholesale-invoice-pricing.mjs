@@ -40,7 +40,7 @@ export function wholesaleLinePricing(state,productId,{historical=false}={}){
  const price=Number.isFinite(minimum)&&minimum>=0?minimum:null;
  const suggested=wholesaleSuggestedPrice(price);
  return {
-  price,suggested,marked,automatic,
+  price,suggested,marked,automatic,...(state?.wholesaleTier?{wholesaleTier:state.wholesaleTier}:{}),
   required:wholesalePolicyEnforced(state)&&(marked||automatic)&&!historical,
   historical,
   reason:state?.enabled!==true?'disabled':!marked&&!automatic?'unmarked':!wholesaleAppliesToSubject(state)?'outside_scope':!wholesalePolicyEnforced(state)?'override':historical?'historical':'required',

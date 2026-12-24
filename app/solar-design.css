@@ -24,11 +24,11 @@
  .premiumSolar :where(main,.noticeCenter) :is(input,button,textarea,select){max-width:100%}
  .premiumSolar :where(main,.noticeCenter) :is(input,select,textarea):disabled{opacity:1;color:var(--azm-muted)}
  .premiumSolar :where(.smoothFrame,.noticeCenter) :is(bdi,time,input[inputmode=decimal]){font-variant-numeric:tabular-nums lining-nums}
- body.premiumSolar .smoothFrame .appContent :is(.wpSearch,.wpPriceInput,.receiptLookupSearch,.handoffSearch,.purchaseHubSearch,.deskCatalogSearch,.cfSearch,.dashboardSectionSearch,.warehouseSearchBox,.inventorySearch) input:not([type=checkbox]):not([type=radio]){
+ body.premiumSolar .smoothFrame .appContent :is(.wpSearch,.wpPriceInput,.receiptLookupSearch,.handoffSearch,.purchaseHubSearch,.cfSearch,.dashboardSectionSearch,.warehouseSearchBox,.inventorySearch) input:not([type=checkbox]):not([type=radio]){
   border:none!important;box-shadow:none!important;outline:none!important;background:transparent!important;
   min-width:0;font-size:16px!important;padding-inline:0!important;line-height:1.6;flex:1
  }
- body.premiumSolar .smoothFrame .appContent :is(.wpSearch,.wpPriceInput,.receiptLookupSearch,.handoffSearch,.purchaseHubSearch,.deskCatalogSearch,.cfSearch,.dashboardSectionSearch,.warehouseSearchBox,.inventorySearch):focus-within{
+ body.premiumSolar .smoothFrame .appContent :is(.wpSearch,.wpPriceInput,.receiptLookupSearch,.handoffSearch,.purchaseHubSearch,.cfSearch,.dashboardSectionSearch,.warehouseSearchBox,.inventorySearch):focus-within{
   border-color:var(--azm-brand);outline:2px solid var(--azm-brand);outline-offset:-1px;box-shadow:0 0 0 3px #08796b18
  }
  body.premiumSolar .smoothFrame .appContent :is(.receiptLookupSearch,.wpSearch,.wpPriceInput){
@@ -44,12 +44,15 @@
  body.premiumSolar .smoothFrame .wpTable td[data-price-channel=wholesale]{
   --ink:var(--azm-ok);--line:#b8dfd4;--wash:#f1faf7
  }
+ body.premiumSolar .smoothFrame .wpTable td[data-price-channel=trade]{
+  --ink:var(--azm-info);--line:#c4def0;--wash:#f2f8fe
+ }
  body.premiumSolar .smoothFrame .wpTable td[data-price-channel=system]{
   --ink:var(--azm-retail);--line:var(--azm-retail-edge);--wash:#faf7fe
  }
  .smoothFrame .wpSummary button:nth-child(2){--tone:var(--azm-ok);--tint:var(--azm-ok-bg)}
- .smoothFrame .wpSummary button:nth-child(3){--tone:var(--azm-retail);--tint:var(--azm-retail-bg)}
- .smoothFrame .wpSummary button:first-child{--tone:var(--azm-info);--tint:var(--azm-info-bg)}
+ .smoothFrame .wpSummary button:nth-child(4){--tone:var(--azm-retail);--tint:var(--azm-retail-bg)}
+ .smoothFrame .wpSummary button:first-child{--tone:#16495a;--tint:#e6f1f2}
  .smoothFrame .wpPolicy .wpConfigurationHint{color:var(--azm-muted);font-size:14px}
  .smoothFrame .wpStock .wpCostNote{color:var(--azm-info)}
  .smoothFrame .wpTable .wpProduct .wpQty{color:var(--azm-ok);background:var(--azm-ok-bg)}
@@ -67,8 +70,8 @@
  .smoothFrame .movementBadge.adjust{--state-ink:var(--azm-info);--state-bg:var(--azm-info-bg);--state-edge:var(--azm-info-edge)}
  body.premiumSolar .smoothFrame :is(.cashIn,.cashMovementIn,.activityGain){color:var(--azm-ok)!important}
  body.premiumSolar .smoothFrame :is(.cashOut,.cashMovementOut,.activityLoss){color:var(--azm-out)!important}
- .smoothFrame .inventoryBalancePanel :is(.cost,.wholesale,.retail){font-variant-numeric:tabular-nums}
- .smoothFrame .inventoryBalancePanel .cost{--price-ink:var(--azm-info);--price-bg:var(--azm-info-bg)}
+ .smoothFrame .inventoryBalancePanel :is(.cost,.wholesale,.trade,.retail){font-variant-numeric:tabular-nums}
+ .smoothFrame .inventoryBalancePanel .trade{--price-ink:#174a8d;--price-bg:#edf4ff}
  .smoothFrame .inventoryBalancePanel .wholesale{--price-ink:var(--azm-ok);--price-bg:var(--azm-ok-bg)}
  .smoothFrame .inventoryBalancePanel .retail{--price-ink:var(--azm-retail);--price-bg:var(--azm-retail-bg)}
  .smoothFrame .salesArchive .saleHistoryWarehouse .invoiceWarehouseBadge.ready{background:var(--azm-ok-bg);color:var(--azm-ok)}

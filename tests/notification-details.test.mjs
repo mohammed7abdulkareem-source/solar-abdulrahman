@@ -98,7 +98,7 @@ test('each sales channel carries its own title and the approved old and new pric
   const data=structuredNotification(notice);
   assert.equal(data.system,event==='system_prices_updated');
   assert.equal(data.updatedByName,'مسؤول التسعير');
-  assert.equal(data.title,data.system?'تحديث أسعار المفرد للمنظومات':'تحديث أسعار بيع الجملة');
+  assert.equal(data.title,data.system?'تحديث أسعار المفرد للمنظومات':'تحديث أسعار جملة الجملة');
   assert.deepEqual(notificationPreview(notice),{title:data.title,body:'عدد المواد المحدّثة 4 · بواسطة مسؤول التسعير'});
   assert.deepEqual(data.items[0],{name:'P1',brand:'X',category:'بطارية',minPrice:145000.25,enabled:true,oldMinPrice:130000,oldEnabled:true});
   assert.equal(data.items[1].minPrice,null);

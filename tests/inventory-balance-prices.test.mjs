@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {balancePriceOptions,verifyBalancePrices,visibleBalancePrices} from '../app/inventory-balance-prices.mjs';
 import {inventoryBalanceDocument,inventoryBalanceView,stockPriceColumns} from '../app/inventory-balance-report.mjs';
 
-const all={cost:true,wholesale:true,retail:true};
-const none={cost:false,wholesale:false,retail:false};
-const product={id:1,code:'X',name:'16KW',qty:4,bookQty:5,reservedQty:1,cost:111111,wholesalePrice:222222,wholesalePriceSource:'configured',retailPrice:333333,retailPriceSource:'configured'};
+const all={cost:true,wholesale:true,trade:true,retail:true};
+const none={cost:false,wholesale:false,trade:false,retail:false};
+const product={id:1,code:'X',name:'16KW',qty:4,bookQty:5,reservedQty:1,cost:111111,wholesalePrice:222222,wholesalePriceSource:'configured',tradePrice:277777,tradePriceSource:'configured',retailPrice:333333,retailPriceSource:'configured'};
 const warehouses=[{id:1,name:'الرئيسي'},{id:2,name:'مخزن 2'}];
 const warehouseBalances=[
  {productId:1,warehouseId:1,qty:1.25,reservedQty:1,bookQty:2.25},
@@ -13,10 +13,10 @@ const warehouseBalances=[
 ];
 const snapshot={products:[product],warehouses,warehouseBalances,hideZero:true,query:''};
 const report={warehouseName:'جميع المخازن',hideZero:true,query:''};
-const selection=mask=>({cost:!!(mask&1),wholesale:!!(mask&2),retail:!!(mask&4)});
+const selection=mask=>({cost:!!(mask&1),wholesale:!!(mask&2),trade:!!(mask&4),retail:!!(mask&8)});
 
 test('a checkbox is effective only while both the profile and server permit the corresponding price',()=>{
- for(let profile=0;profile<8;profile++)for(let server=0;server<8;server++)for(let picked=0;picked<8;picked++){
+ for(let profile=0;profile<16;profile++)for(let server=0;server<16;server++)for(let picked=0;picked<16;picked++){
   const prices=visibleBalancePrices(selection(profile),selection(server),selection(picked));
   assert.deepEqual(prices,selection(profile&server&picked));
   assert.deepEqual(stockPriceColumns({prices}).map(c=>c.key),Object.keys(prices).filter(k=>prices[k]));
@@ -45,7 +45,7 @@ test('stock price projections require explicit scope, valid sources and a number
 });
 
 test('combined and per-warehouse statements keep only the checked prices with distinct totals, including reservations once',()=>{
- const units=['111,111','222,222','333,333'],totals=['555,555','1,111,110','1,666,665'];
+ const units=['111,111','222,222','277,777','333,333'],totals=['555,555','1,111,110','1,388,885','1,666,665'];
  const combined=inventoryBalanceView({...snapshot,byWarehouse:false});
  const split=inventoryBalanceView({...snapshot,byWarehouse:true});
  assert.deepEqual(combined.totals,split.totals);
@@ -53,16 +53,17 @@ test('combined and per-warehouse statements keep only the checked prices with di
   assert.equal(split.totals[col.total],product[col.field]*5);
   assert.deepEqual(split.groups.map(group=>group[col.total]),[2.25*product[col.field],2.75*product[col.field]]);
  }
- for(let mask=0;mask<8;mask++)for(const byWarehouse of [true,false]){
+ for(let mask=0;mask<16;mask++)for(const byWarehouse of [true,false]){
   const prices=selection(mask);
   const doc=inventoryBalanceDocument(byWarehouse?split:combined,{...report,byWarehouse,prices});
   const text=doc.body+' '+doc.total;
   balancePriceOptions.forEach(({key,unit,value},i)=>{
    for(const label of [unit,value,units[i],totals[i]])assert.equal(text.includes(label),prices[key],key+' '+label+' '+mask);
   });
-  assert.equal(!!doc.total,[1,2,4].includes(mask));
+  assert.equal(!!doc.total,[1,2,4,8].includes(mask));
   if(!mask)assert.doesNotMatch(text,/د\.ع|تلقائي|يدوي/);
   if(mask===7&&byWarehouse)assert.match(text,/colspan="7"/);
+  if(mask===15&&byWarehouse)assert.match(text,/colspan="8"/);
  }
 });
 
@@ -91,18 +92,18 @@ test('stock price observers listen to the shared sales-price save and exchange e
  let checks=0;
  const stop=watchStockPriceChanges(()=>checks++);
  t.after(()=>{stop();delete globalThis.window;delete globalThis.document;});
- // The pricing editor emits the same event when either channel is saved.
- for(const channel of ['wholesale','retail'])window.dispatchEvent(new CustomEvent('solar-wholesale-pricing',{detail:channel}));
+ // The pricing editor emits the same event when any price list is saved.
+ for(const channel of ['wholesale','trade','retail'])window.dispatchEvent(new CustomEvent('solar-wholesale-pricing',{detail:channel}));
  window.dispatchEvent(new Event(VALUATION_EVENT));
- assert.equal(checks,3);
+ assert.equal(checks,4);
  document.visibilityState='hidden';
  window.dispatchEvent(new Event(VALUATION_EVENT));
- assert.equal(checks,3);
+ assert.equal(checks,4);
  document.visibilityState='visible';
  document.dispatchEvent(new Event('visibilitychange'));
  stop();
  window.dispatchEvent(new Event('solar-wholesale-pricing'));
- assert.equal(checks,4);
+ assert.equal(checks,5);
 });
 
 test('a price viewer requires the matching single unit price without cost-source metadata',()=>{

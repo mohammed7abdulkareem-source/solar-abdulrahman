@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import {saveRequest} from './save-request.mjs';
+import {wholesaleListLabel} from './price-lists.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 import AppIcon from './app-icons';
 
@@ -78,7 +79,7 @@ export default function ProfitBasisUsers({actorId}){
  return <section className="wpBasisPanel" aria-label="أساس ربح المستخدمين">
   <header><AppIcon name="users" size={19}/><span>أساس ربح المستخدمين</span>{state&&<small>{selected} بسعر المادة</small>}</header>
   <div className="wpBasisBody">
-   <p>للوصولات الجديدة، يُحسب ربح المستخدم المحدد من سعر الجملة في بيع الجملة ومن سعر المفرد في بيع المنظومات. يُحسب ربح بقية المستخدمين على الكلفة الفعلية.</p>
+   <p>للوصولات الجديدة، يُحسب ربح المستخدم المحدد من قائمته «جملة الجملة» أو «الجملة» في بيع الجملة، ومن سعر المفرد في بيع المنظومات. يُحسب ربح بقية المستخدمين على الكلفة الفعلية.</p>
    {loading&&<p role="status">جاري تحميل المستخدمين…</p>}
    {error&&<p role="alert" className="wpAlert">{error}</p>}
    {message&&<p role="status" className="wpSuccess">{message}</p>}
@@ -87,11 +88,11 @@ export default function ProfitBasisUsers({actorId}){
     <fieldset disabled={frozen} className="wpConfiguration"><legend className="wpVisuallyHidden">احتساب ربح المستخدم على سعر المادة</legend><div className="wpUnifiedChecklist"><div className="wpScopeUsers">
      {filtered.map(user=>{
       const checked=changes[user.id]??user.enabled;
-      return <label key={user.id} className={'wpScopeUser'+(checked?' checked':'')}><input type="checkbox" checked={checked} aria-label={'أساس الربح بسعر المادة — '+user.name} onChange={e=>toggle(user,e.target.checked)}/><span className="wpScopeUserName">{user.name}{user.active===false&&<small>الحساب موقوف</small>}</span><span className={'wpScopeStatus '+(checked?'required':'free')}>{checked?'سعر المادة':'الكلفة الفعلية'}</span></label>;
+      return <label key={user.id} className={'wpScopeUser'+(checked?' checked':'')}><input type="checkbox" checked={checked} aria-label={'أساس الربح بسعر المادة — '+user.name} onChange={e=>toggle(user,e.target.checked)}/><span className="wpScopeUserName">{user.name}{user.sellsWholesale&&<small>قائمة {wholesaleListLabel(user.wholesaleTier)}</small>}{user.active===false&&<small>الحساب موقوف</small>}</span><span className={'wpScopeStatus '+(checked?'required':'free')}>{checked?'سعر المادة':'الكلفة الفعلية'}</span></label>;
      })}
      {!filtered.length&&<p className="wpScopeEmpty">{query?'لا يوجد مستخدم مطابق للبحث.':'لا توجد حسابات إدارية بصلاحيات محددة.'}</p>}
     </div></div></fieldset>
-    <p>إذا كان سعر نوع البيع فارغاً أو غير مفعّل تُعتمد الكلفة الحالية للمادة تلقائياً. لا يؤثر سعر الجملة في ربح المنظومات.</p>
+    <p>إذا كان سعر نوع البيع فارغاً أو غير مفعّل تُعتمد الكلفة الحالية للمادة تلقائياً. لا تؤثر قائمتا الجملة في ربح المنظومات.</p>
    </>}
    <div className="wpConfigurationSave"><span>{changedCount>0?changedCount+' تعديلات غير محفوظة':''}</span><div>
     {(!state||conflict)&&!loading&&!pending&&<button type="button" onClick={read}>تحميل الإعدادات الحالية</button>}
