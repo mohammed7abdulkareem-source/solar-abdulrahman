@@ -28,7 +28,7 @@ export const permissionGroups=[
   ['sale','بيع جملة'],['system','بيع منظومات'],['salesHistory','المبيعات السابقة الخاصة به'],['deletionRequests','طلبات حذف الوصولات الخاصة به'],
   ['customerCreate','إضافة زبون جملة أو مفرد · لزبائنه فقط'],['customers','إدارة زبائنه · إضافة وتعديل وحذف'],
   ['customerPayment','تسديد جملة'],['systemPayment','تسديد منظومات'],['customerDebts','مدينون العملاء'],['customerStatement','كشف حساب عميل'],['customerReconcile','مطابقة حساب العميل'],
-  ['wholesalePricingManage','إدارة قوائم الأسعار الثلاث وضبط إلزام الجملة'],['wholesaleFreePricing','بيع الجملة بأي سعر ضمن نطاق الأسعار المسموح']]},
+  ['wholesalePricingManage','إدارة قوائم الأسعار الثلاث']]},
  {title:'المشتريات والموردون',icon:'truck',options:[
   ['purchase','فاتورة شراء'],['suppliers','إضافة الموردين'],['supplierPayment','تسديد مورد'],['supplierStatement','كشف حساب مورد'],['supplierBalances','أرصدة الموردين']]},
  {title:'المخزون والتجهيز',icon:'warehouse',options:[
@@ -70,6 +70,7 @@ export function accountPermissions(values={},userType='admin_staff'){
  const fieldRole=['warehouse','installer'].includes(userType);
  const next=ownUserPermissions(converting?{profitUsesWholesalePrice:true}:
   fieldRole?{layoutCustomize:values?.layoutCustomize===true}:values||{});
+ delete next.wholesaleFreePricing;
  if(Array.isArray(values?.installerIds))next.installerIds=[...values.installerIds];
  next.tradeWholesale=values?.tradeWholesale===true;
  const profile={active:true,user_type:userType,permissions:next};
@@ -125,12 +126,13 @@ export function accountAccess(role,permissions,warehouse,stockView=stockViewDraf
  const preset=salesPreset(role);
  // Send an explicit false as well, so returning to the original list is unambiguous.
  const flags={...roleFlags(role),tradeWholesale:permissions.tradeWholesale===true};
- const {installerIds,stockViewConfigured,...custom}=permissions;
+ const {installerIds,stockViewConfigured,wholesaleFreePricing,...custom}=permissions;
  // An older client omits this key. Null deliberately restores all active
  // engineers, while [] blocks assigning one until a name is selected.
  const team=canChooseInstallers(role,permissions)?
   {installerIds:Array.isArray(installerIds)?[...new Set(installerIds)]:null}:{};
- if(role==='user')return {role,permissions:{...custom,...flags,...team},warehouse};
+ if(role==='user')return {role,permissions:{...custom,...flags,...team},
+  warehouse:permissions.stock===true?warehouse:withoutTransfers(warehouse)};
  if(role==='admin')return {role,permissions:flags,warehouse:null};
  const view=stockViewDraft(role,stockView);
  if(role==='installer'||role==='warehouse'){
@@ -157,6 +159,10 @@ export function resetAccountPermissions(values={}){
  // legacy boolean grants while retaining the mandatory own-account isolation.
  for(const key of Object.keys(next))if(typeof next[key]==='boolean')next[key]=false;
  for(const key of keys)next[key]=false;
+ // Reset business grants only. Pricing choices and the selected team
+ // remain independent of unrelated section edits.
+ delete next.wholesaleFreePricing;
+ if(values.tradeWholesale===true)next.tradeWholesale=true;
  if(values.profitUsesWholesalePrice===true)next.profitUsesWholesalePrice=true;
  return ownUserPermissions(next);
 }

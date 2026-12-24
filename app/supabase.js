@@ -92,7 +92,7 @@ const mapTx=(r,items=[])=>({id:r.id,...(r.personalCostHidden?{personalCostHidden
 // Each scope has its own in-flight queue. A purchase response must not
 // satisfy a simultaneous request for complete account balances.
 const snapshotLoader=scope=>createLatestLoader(async userId=>{
- const {data:profile,error:profileError}=await supabase.from('profiles').select('id,active,user_type,is_admin,permissions').eq('id',userId).single();
+ const {data:profile,error:profileError}=await supabase.from('profiles').select('id,active,user_type,is_admin,permissions,access_revision').eq('id',userId).single();
  if(profileError)throw profileError;
  const access=cloudSnapshotAccess(profile,scope),authorizationKey=salesAuthorizationKey(profile);
  const personal=usesPersonalSalePrices(profile);

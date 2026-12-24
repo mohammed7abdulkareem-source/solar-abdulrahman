@@ -13,7 +13,10 @@ export function allowedSaleHistoryKinds(profile){
 // the previous authorization, even when the signed-in account stays the same.
 export function salesAuthorizationKey(profile){
  const permissions=Object.entries(profile?.permissions||{}).sort(([left],[right])=>left.localeCompare(right));
- return JSON.stringify([profile?.id||'',profile?.active===true,profile?.user_type||'',profile?.is_admin===true,permissions]);
+ return JSON.stringify([profile?.id||'',profile?.active===true,profile?.user_type||'',profile?.is_admin===true,permissions,
+  // Version zero leaves existing drafts usable. Warehouse-only changes
+  // must invalidate old snapshots even when the grants are identical.
+  ...(Number(profile?.access_revision)>0?[String(profile.access_revision)]:[])]);
 }
 
 export function salesReadOwner(profile,selectedOwner=null){

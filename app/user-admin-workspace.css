@@ -146,3 +146,130 @@
 @media(max-width:358px){
  .uaListAssignment .uaScopeOptions{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Account directory. Keep the sale channel and stock visibility on separate rows. */
+.userAdminWorkspace{line-height:1.65;--ua-elevation:0 4px 14px #14385408}
+.uaDirectory,.uaUserList>li,.uaDirectoryTools,.uaUserHead,.uaPermissionTools,.uaUserFacts,.uaChanges,
+.uaUserIdentity>div,.uaTitle>div,.uaPermissionGroup,.uaUserList>li>*,.uaSteps li button{min-width:0}
+.uaDirectoryTools,.uaUserList>li{
+ border-radius:17px;border:1px solid var(--ua-line);box-shadow:var(--ua-elevation);
+ background:#fff;padding:clamp(14px,2vw,20px)
+}
+.uaDirectoryTools{margin-block:.85rem}
+.uaDirectoryTools header,.uaUserHead,.uaHistory header,.uaCount{display:flex;align-items:center;gap:.65rem;justify-content:space-between}
+.uaDirectoryTools h2{font-size:1.15rem}
+.uaDirectoryTools .uaFilters{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin:.6rem 0}
+.uaDirectoryTools .uaFilter{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0}
+.uaDirectoryTools .uaSearch{align-self:flex-end}
+.uaDirectoryTools select{min-width:0;text-overflow:ellipsis}
+.userAdminWorkspace .uaSearch{background:#f8fafb;gap:8px;min-height:46px}
+.userAdminWorkspace .uaSearch svg{flex:none;color:#456875}
+.userAdminWorkspace .uaSearch:focus-within{border-color:#168779;box-shadow:0 0 0 3px #0b86751c}
+.premiumSolar .appContent .userAdminWorkspace .uaSearch input[type=search]{
+ border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;outline:0!important;padding-inline:0!important
+}
+.userAdminWorkspace .uaCount button{min-height:34px;border:0;color:var(--ua-green);padding:3px 8px;background:var(--ua-pale)}
+.uaCount{font-weight:600;margin:.6rem 0 0;flex-wrap:wrap}
+.uaUserList{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,25rem),1fr));align-items:flex-start}
+.uaUserList>li,.uaUserList>li:last-child{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border:1px solid var(--ua-line)}
+.uaUserHead{align-items:flex-start}
+.uaUserHead .uaUserIdentity{align-items:flex-start;flex:1 1 0%}
+.uaUserHead .uaUserIdentity>div{flex:1}
+.uaUserHead .uaUserIdentity h3{font-size:1.08rem;text-align:right}
+.uaUserHead .uaUserIdentity small{font-weight:500;line-height:1.55}.uaUserHead .uaUserIdentity bdi{display:inline-block;max-width:100%;overflow-wrap:anywhere;vertical-align:top}
+.uaUserHead .uaStatus{font-weight:700;padding:.24rem .65rem}
+.uaUserFacts{display:grid;gap:8px;margin:0;padding:12px;border-radius:12px;background:#f5f8fa}
+.uaUserFacts>div{display:grid;align-items:baseline;grid-template-columns:6.6rem minmax(0,1fr);gap:8px}
+.uaUserFacts dt{display:flex;align-items:center;gap:6px;color:#496675}
+.uaUserFacts dt svg{flex:none}
+.uaUserFacts dd{margin:0;font-weight:650;display:flex;align-items:center;gap:5px;flex-wrap:wrap;overflow-wrap:anywhere}
+.uaUserFacts .uaListBadge,.uaSystemBadge{display:inline-flex;margin:0;padding:.15rem .48rem;border-radius:7px}
+.uaSystemBadge{background:#f1eafe;color:#5f3b83}
+.uaUserList>li .uaRowActions{display:flex;gap:7px;flex-wrap:wrap;margin:0}
+.uaUserList .uaRowActions button{min-height:44px;flex:auto;padding:.5rem .65rem}
+.userAdminWorkspace .uaUserList>li .uaRowActions:has(.uaDebtLink) .uaRightsLink{flex:1 0 100%}
+.uaUserList>li>.phoneContacts{padding-top:9px;border-top:1px solid #ebf0f3;max-width:100%}
+.uaUserList .phoneActions{flex-wrap:wrap}
+.uaHistory summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:.4rem;cursor:pointer;color:#17596c;min-height:42px;font-weight:650}
+.uaHistory summary::-webkit-details-marker{display:none}
+.uaHistory[open] summary svg{transform:rotate(-90deg)}
+.uaHistory article{padding:.75rem 0;border-top:1px solid var(--ua-line)}
+.uaHistory header{flex-wrap:wrap;overflow-wrap:anywhere}
+.uaHistory time{color:var(--ua-muted);font-size:.85rem}
+.uaChanges h3,.uaReviewTitle,.uaLedgerNote{display:flex;align-items:center;gap:7px;font-size:1rem;margin-top:.9rem}
+.uaChanges dl{display:grid;gap:8px;margin:.6rem 0}
+.uaChange{padding:.75rem .85rem;border:1px solid #dbe6ea;border-radius:11px}
+.uaChange dt{color:#284e5f;font-weight:700}
+.uaChange dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:.35rem 0 0}
+.uaChange dd span{overflow-wrap:anywhere;display:block;color:#465f6a}
+.uaChange dd span:last-child{color:#075d51;font-weight:700;border-inline-start:1px solid #d9e5e7;padding-inline-start:.6rem}
+.uaChange dd small{display:block;font-size:13px;color:#59747e;font-weight:500}
+.uaChange ul{padding-inline-start:1.2rem;grid-column:1/-1;margin:0}
+.uaChange[data-change=added]{background:#edf9f2;border-color:#cce7d9;color:#124d3a}
+.uaChange[data-change=removed]{background:#fff3ec;border-color:#f1d6c5;color:#773c22}
+.uaLedgerNote{color:#09564e;background:#e5f6f0;border-radius:12px;padding:.8rem;font-weight:550}
+.uaLedgerNote svg,.uaPermissionGroup summary svg{flex:none}
+.userAdminWorkspace .uaSteps li{padding:0}
+.userAdminWorkspace .uaSteps li button{
+ width:100%;height:100%;border:0;box-shadow:none;background:transparent;color:inherit;white-space:normal;
+ padding:.5rem .25rem;font-weight:inherit;flex-direction:inherit;line-height:1.5
+}
+.userAdminWorkspace .uaSteps li button:disabled{opacity:.72}
+.userAdminWorkspace .uaSteps li[aria-current=step]{background:#0b685e;color:#fff}
+.userAdminWorkspace .uaSteps li[aria-current=step] span{background:#fff;color:#0a675d}
+.uaPermissionTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:1rem 0}
+.uaPermissionTools .uaSearch{flex:1 1 16rem}
+.uaPermissionTools button[aria-pressed=true]{background:#e1f3ef;color:var(--ua-green);border-color:#88beb2}
+.uaPermissionTools .uaClear{color:var(--ua-green)}
+.uaChannelChecks{margin-top:.6rem}
+.uaChannelChecks .uaScopeOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.uaChannelChecks .uaScopeOptions label{justify-content:center}
+.uaChannelChecks .uaHint{margin:.55rem 0 0}
+.uaPermissionGroup summary b,.uaCheck span{min-width:0;overflow-wrap:anywhere}
+.uaPermissionGroup summary small{white-space:nowrap;font-weight:600}
+.uaPermissionGroup .uaCheck{padding:.62rem .65rem;min-height:48px;border:1px solid transparent;border-radius:.7rem}
+.uaPermissionGroup label.uaCheck:has(input:checked){color:var(--ua-green);background:#edf8f4;border-color:#ccede0}
+.uaPermissionGroup .uaIncluded{font-weight:400;color:#486171;margin-top:.2rem;line-height:1.6}
+.uaRolePermissions{padding:1rem;border:1px solid var(--ua-line);border-radius:13px}
+.uaRolePermissions h3{margin-top:.6rem}
+.uaProfitBasis{padding:.75rem .9rem;margin:.9rem 0;background:#f1f8fa;border-color:#c6dce4}
+.uaProfitBasis p{margin:.2rem 0;color:#385867}
+.uaPermissionBar{flex-wrap:wrap}
+.uaUserFacts,.uaPermissionGroup summary,.uaSteps li,.uaRowActions button,.uaChange,.uaCheck,.uaCheck span,.uaTitle h1{overflow-wrap:anywhere}
+.premiumSolar .appContent .userAdminWorkspace :is(.uaUserFacts,.uaHistory summary,.uaFilter,.uaUserIdentity small,.uaListBadge,.uaSystemBadge,.uaStatus,.uaCount,.uaHint,.uaProfitBasis p,.uaChange,.uaIncluded,.uaUserFacts dd,.uaReview dt,.uaLedgerNote,.uaRepCard p,.uaInfo){
+ font-size:14px!important;line-height:1.7!important
+}
+.premiumSolar .appContent .userAdminWorkspace :is(.uaPermissionGroup summary,.uaPermissionGroup summary b,.uaUserList button,.uaPermissionTools button,.uaActions button,.uaReview dd,.uaAccessCard legend,.uaProfitBasis legend,.uaRoleSelect select,.uaUserFacts dt){
+ font-size:15px!important;line-height:1.6!important
+}
+.premiumSolar .appContent .userAdminWorkspace :is(.uaSearch input,.uaFilters select){font-size:16px!important;min-width:0;min-height:46px;width:100%;max-width:100%}
+.premiumSolar .appContent .userAdminWorkspace .uaUserIdentity h3{font-size:17px!important;font-weight:750!important}
+@media(max-width:740px){
+ .uaDirectoryTools .uaFilters{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ .uaDirectoryTools .uaSearch{grid-column:1/-1}
+ .uaUserList .uaRowActions .uaRightsLink{flex-basis:100%}
+ .uaTitle{padding:14px}
+ .uaSteps li{flex-direction:column}
+ .uaPermissionTools .uaSearch{flex-basis:100%}
+ .uaPermissionTools button{flex:auto}
+ .uaPermissionGroup summary{gap:.35rem;padding:.68rem .58rem}
+ .uaPermissionGroup summary small{font-size:13px}
+ .uaUserList .uaRowActions button{padding:.45rem .5rem}
+ .premiumSolar .appContent .userAdminWorkspace .uaSteps li button{font-size:13px!important}
+}
+@media(max-width:395px){
+ .uaDirectoryTools .uaFilters{grid-template-columns:minmax(0,1fr)}
+ .uaDirectoryTools .uaFilter{grid-template-columns:5.2rem minmax(0,1fr);align-items:center}
+ .uaTitle{flex-wrap:wrap}
+ .uaTitle>button{flex:1 0 100%}
+ .uaUserFacts>div{grid-template-columns:6.1rem minmax(0,1fr);gap:6px}
+ .uaChannelChecks .uaScopeOptions{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:359px){
+ .uaUserHead{gap:6px}
+ .uaUserFacts>div{grid-template-columns:minmax(0,1fr);gap:2px}
+ .uaUserHead .uaAvatar{width:34px;height:34px}
+ .uaUserHead .uaUserIdentity{gap:7px}
+ .uaUserHead .uaStatus{padding:.15rem .5rem}
+ .uaChange{padding:.55rem .65rem}
+}

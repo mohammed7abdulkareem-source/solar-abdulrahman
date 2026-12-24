@@ -9,7 +9,7 @@ import {verifyBalancePrices,visibleBalancePrices} from '../app/inventory-balance
 import {draftInput,readDraft,writeDraft} from '../app/invoice-draft-store.mjs';
 import {wholesalePriceDraft,wholesalePriceItems,wholesalePriceChanged,wholesalePriceValidation,
  wholesaleEffectivePrice,systemEffectivePrice,refreshWholesalePricing,wholesalePriceSaveNotice} from '../app/wholesale-pricing-utils.mjs';
-import {wholesaleLinePricing,wholesalePriceDefault} from '../app/wholesale-invoice-pricing.mjs';
+import {wholesaleLinePricing} from '../app/wholesale-invoice-pricing.mjs';
 import {canEditArchivedInvoice,historicalListRestricted} from '../app/invoice-edit-utils.mjs';
 import {invoicePayload} from '../app/currency-utils.mjs';
 import {priceNoticeChannels} from '../app/price-notice-access.mjs';
@@ -109,9 +109,9 @@ test('automatic trade price follows live cost and never inherits an inactive quo
  assert.deepEqual(wholesaleEffectivePrice(edited,null,false,'trade'),{source:'cost',amount:108});
  assert.equal(wholesaleEffectivePrice(edited,null,true,'trade').amount,null);
  const state={wholesaleTier:'trade',enabled:true,canOverride:false,products:[{id:42,...edited.tradePrice}]};
- assert.equal(wholesalePriceDefault(state,42),'108');
+ assert.equal(wholesaleLinePricing(state,42).suggested,108);
  assert.equal(wholesaleLinePricing(state,42).wholesaleTier,'trade');
- assert.equal(wholesaleLinePricing(state,42,{historical:true}).required,false);
+ assert.equal(wholesaleLinePricing(state,42,{historical:true}).historical,true);
  assert.equal(invoicePayload('sale',state,[]).wholesaleTier,'trade');
  for(const kind of ['system','purchase'])assert.equal(Object.hasOwn(invoicePayload(kind,state,[]),'wholesaleTier'),false);
 });

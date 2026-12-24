@@ -1,18 +1,18 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import AppIcon from './app-icons';
-import PhoneActions from './phone-actions';
+import {warehouseSummary,reviewAccount,describeAccess} from './account-access-review.mjs';
+import {AccessChanges,CustomPermissions,UserDirectory} from './account-access-panels';
 import {supabase} from './supabase';
 import {isAdministrator} from './access-utils.mjs';
 import {assignedWholesaleList,priceListLabels,wholesaleLists} from './price-lists.mjs';
-import {normalizeSearch} from './party-search-utils.mjs';
 import {userDisplayName} from './user-name-utils.mjs';
 import {minimumPasswordLength,passwordHint} from '../supabase/functions/_shared/password-policy.mjs';
 import {userDetailsRequest} from './user-admin-details.mjs';
 import {
- accountAccess,accountListLabel,accountPermissions,accountRole,accountUsesWholesaleList,changeAccountPermission,fieldRoleActions,salesPreset,
- permissionGroups,resetAccountPermissions,roleLabels,selectedPermissionLabels,warehouseDirections,
- canChooseInstallers,effectiveCustomGrants,stockViewDraft,stockViewLabel
+ accountAccess,accountListLabel,accountPermissions,changeAccountPermission,accountRole,accountUsesWholesaleList,fieldRoleActions,salesPreset,
+ resetAccountPermissions,roleLabels,selectedPermissionLabels,warehouseDirections,
+ canChooseInstallers,stockViewDraft,stockViewLabel
 } from './user-admin-permissions.mjs';
 import UserDebtLimits from './user-debt-limits';
 import './user-admin-workspace.css';
@@ -49,14 +49,6 @@ function safeWarehouses(user){
 function identity(user){
  return {username:user?.username||'',display_name:user?.display_name||'',honorific:user?.honorific||'',phone:user?.phone||'',password:''};
 }
-function warehouseSummary(role,access,warehouses){
- if(role==='admin')return 'جميع المخازن بحكم دور المدير';
- if(!access)return 'تعذر التحقق من مخازن الحساب';
- if(access.all)return 'جميع المخازن الحالية والجديدة';
- if(!access.ids.length)return 'لم يُحدّد مخزن';
- return access.ids.map(id=>warehouses.find(w=>String(w.id)===String(id))?.name||'مخزن رقم '+id).join('، ');
-}
-
 function Confirmation({title,children,actionLabel,busy,onCancel,onConfirm}){
  const ref=useRef(null);
  useEffect(()=>{
@@ -85,7 +77,7 @@ function ListAssignment({value,onChange,viewOnly}){
  </fieldset>;
 }
 
-function PermissionStep({role,value,onChange,onReset}){
+function PermissionStep({role,value,onChange,onReset,children}){
  const preset=salesPreset(role);
  if(preset)return <section className={'uaRepCard ua-'+role} aria-label={preset.viewOnly?'صلاحيات المشاهدة':'صلاحيات المبيعات'}>
   <header><span className="uaRoleIcon"><AppIcon name={roleIcons[role]}/></span>
@@ -99,29 +91,7 @@ function PermissionStep({role,value,onChange,onReset}){
   <h3>{roleLabels[role]}</h3><ul>{fieldRoleActions(role,value).map(label=><li key={label}>{label}</li>)}</ul>
   {role!=='admin'&&<label className="uaCheck"><input type="checkbox" data-permission="layoutCustomize" checked={value.layoutCustomize===true} onChange={e=>onChange({...value,layoutCustomize:e.target.checked})}/>تخصيص ترتيب وحجم أقسامه</label>}
  </div>;
- const effective=effectiveCustomGrants(value);
- return <>
-  <fieldset className="uaProfitBasis"><legend>أساس ربح المستخدم</legend>
-   <label className="uaCheck"><input type="checkbox" data-permission="profitUsesWholesalePrice" checked={value.profitUsesWholesalePrice===true} onChange={e=>onChange(changeAccountPermission(value,'profitUsesWholesalePrice',e.target.checked))}/>احتساب الربح حسب سعر المادة المقرّر لكل نوع بيع</label>
-   <p>للوصولات الجديدة، يعتمد ربح الجملة على القائمة المحددة للحساب وربح المنظومات على سعر المفرد. عند غياب السعر المفعّل لنوع البيع أو إلغاء هذا الخيار تُعتمد الكلفة الفعلية.</p>
-  </fieldset>
-  <div className="uaPermissionBar"><span>الصلاحيات المحددة <b>{selectedPermissionLabels(role,value).length}</b></span><button type="button" className="uaQuietDanger" onClick={onReset}>تصفير الصلاحيات</button></div>
-  <div className="uaPermissionGroups">{permissionGroups.map(group=>{
-   const selected=group.options.filter(([key])=>effective[key]===true).length;
-   return <details key={group.title} className="uaPermissionGroup">
-    <summary><AppIcon name={group.icon} size={19}/><b>{group.title}</b><small>{selected} من {group.options.length}</small><AppIcon name="chevron" size={15}/></summary>
-    {group.priceControls&&<p className="uaHint uaPriceNote">تحدّد هذه الخيارات الأسعار الظاهرة في أرصدة المخزون والبحث السريع فقط. تبقى صلاحية فتح المخزون وأساس احتساب الأرباح مستقلّين عنها. {value.profitUsesWholesalePrice===true&&'حُجب سعر الكلفة لاعتماد الربح على السعر المقرّر.'}</p>}
-    <div>{group.options.map(([key,label])=>{
-     const included=key==='installations'&&value.system===true;
-     return <label className="uaCheck" key={key}><input type="checkbox" data-permission={key}
-      disabled={included||(key==='stockCost'&&value.profitUsesWholesalePrice===true)} checked={effective[key]===true}
-      onChange={e=>onChange(changeAccountPermission(value,key,e.target.checked))}/>
-      <span>{key==='stockWholesalePrice'?'سعر '+accountListLabel(value):label}{included&&<small className="uaIncluded">مشمولة تلقائيًا مع بيع المنظومات</small>}</span>
-     </label>;
-    })}</div>
-   </details>;
-  })}</div><p className="uaHint">صلاحيات المبيعات والعملاء والتسديدات والأرباح تخص سجلات المستخدم.</p>
- </>;
+ return <CustomPermissions value={value} onChange={onChange} onReset={onReset}>{children}</CustomPermissions>;
 }
 
 function installerChoices(users,ids){
@@ -186,6 +156,8 @@ function WarehouseStep({role,value,warehouses,onChange,stockView,onStockView,mis
   onChange({...value,ids});
  }
  const showLocations=!installer||stockView.stockViewConfigured;
+ const transferAvailable=role==='warehouse'||permissions.stock===true;
+ const activeLocations=warehouses.filter(w=>w.active&&(value.all||checked(w.id))).length;
  return <div className="uaWarehouses">
   {installer&&<fieldset className="uaAccessCard uaInstallerView">
    <legend><AppIcon name="warehouse" size={18}/>مشاهدة المخزون</legend>
@@ -205,7 +177,7 @@ function WarehouseStep({role,value,warehouses,onChange,stockView,onStockView,mis
       <label key={w.id} className="uaCheck"><input type="checkbox" checked={checked(w.id)} onChange={()=>changeId(w.id)}/>{w.name}{!w.active&&<small>موقوف</small>}</label>
      )}</div>
      {!warehouses.length&&<p className="uaHint">لا توجد مخازن معرّفة.</p>}
-     {!missingLocation&&!value.ids.length&&<p className="uaWarning" role="status">لم يُحدّد أي مخزن لهذا الحساب.</p>}
+     {!missingLocation&&!value.ids.length&&<p className="uaWarning" role="status">لم يُحدّد أي مخزن. لن تتاح عمليات تتطلب اختيار مخزن.</p>}
     </fieldset>}
     {missingLocation&&<p className="uaWarning" role="alert">اختر مخزنًا فعّالًا للمهندس أو ألغِ خيار مشاهدة المخزون للمتابعة.</p>}
    </fieldset>
@@ -213,16 +185,20 @@ function WarehouseStep({role,value,warehouses,onChange,stockView,onStockView,mis
    {stockView?.stockWholesalePrice&&!preset?.wholesale&&<ListAssignment value={permissions} onChange={onPermissions} viewOnly/>}
    {preset?<p className="uaHint">{preset.viewOnly?'يستطيع المستخدم مشاهدة المواد وسعرها المعتمد في المخازن المحددة فقط.':'تُحدَّد أسعار الفواتير وأساس الربح حسب نوع البيع. يقتصر اختيار الأسعار هنا على الأرصدة والبحث.'}</p>:
     !installer&&<fieldset><legend>اتجاهات نقل المواد</legend>
-     <div className="uaWarehouseList">{warehouseDirections.map(([key,label])=><label key={key} className="uaCheck"><input type="checkbox" checked={value.transferDirections[key]===true} onChange={e=>onChange({...value,transferDirections:{...value.transferDirections,[key]:e.target.checked}})}/>{label}</label>)}</div>
+     {role==='user'&&<label className="uaCheck"><input type="checkbox" data-permission="stock" checked={permissions.stock===true}
+      onChange={e=>onPermissions(changeAccountPermission(permissions,'stock',e.target.checked))}/>السماح بعرض المخزون</label>}
+     {!transferAvailable?<p className="uaHint">يتطلب طلب النقل صلاحية المخزون. عند إيقافها تُلغى اتجاهات النقل.</p>:
+      activeLocations<2&&<p className="uaHint">يتطلب النقل مخزنين فعّالين على الأقل ضمن نطاق المستخدم.</p>}
+     <div className="uaWarehouseList">{warehouseDirections.map(([key,label])=><label key={key} className="uaCheck"><input type="checkbox" disabled={!transferAvailable} checked={transferAvailable&&value.transferDirections[key]===true} onChange={e=>onChange({...value,transferDirections:{...value.transferDirections,[key]:e.target.checked}})}/>{label}</label>)}</div>
     </fieldset>}
   </>}
  </div>;
 }
 
-function Wizard({editing,warehouses,users,actorId,onExit,onSaved}){
+function Wizard({editing,startStep,warehouses,users,actorId,onExit,onSaved}){
  const [target,setTarget]=useState(editing),[info,setInfo]=useState(()=>identity(editing)),[role,setRole]=useState(()=>accountRole(editing));
  const [perms,setPerms]=useState(()=>accountPermissions(editing?.permissions,editing?.user_type)),[warehouse,setWarehouse]=useState(()=>safeWarehouses(editing)),[active,setActive]=useState(editing?editing.active:true);
- const [stage,setStage]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirm,setConfirm]=useState(''),[uncertain,setUncertain]=useState(false);
+ const [stage,setStage]=useState(editing&&startStep===1?1:0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[confirm,setConfirm]=useState(''),[uncertain,setUncertain]=useState(false);
  const pending=useRef(null),lock=useRef(false),heading=useRef(null);
  const isSelf=target?.id===actorId;
  const [changePassword,setChangePassword]=useState(false);
@@ -270,18 +246,32 @@ function Wizard({editing,warehouses,users,actorId,onExit,onSaved}){
  const missingLocation=role==='installer'&&usesWarehouse&&!warehouses.some(w=>w.active&&
   (warehouse?.all||warehouse?.ids.some(id=>String(id)===String(w.id))));
  const preset=salesPreset(role);
+ const reviewed=reviewAccount(access,active);
+ const preview=describeAccess(reviewed,warehouses,users);
+ const blockedWarehouse=usesWarehouse&&(!warehouse||missingLocation);
+ const listPicker=accountUsesWholesaleList(role,perms,null)&&<ListAssignment value={perms} onChange={setPerms}
+  viewOnly={role==='wholesaleViewer'||role==='user'&&!perms.sale}/>;
  function finalize(){
+  if(blockedWarehouse){move(2);return;}
+  if(editing&&!changedAccess&&!uncertain){onSaved('لا توجد تغييرات على صلاحيات '+userDisplayName(target)+'.');return;}
   if(!target?.id||!target.token||(!warehouse&&usesWarehouse)){setError('تعذر تأكيد إعدادات المستخدم. حدّث دليل المستخدمين.');return;}
   const warehouseChanged=JSON.stringify(access.warehouse)!==JSON.stringify(safeWarehouses(target));
   const body={action:'finalize',user_id:target.id,token:target.token,role:access.role,permissions:access.permissions,active,warehouse:warehouseChanged&&usesWarehouse?access.warehouse:null};
   void mutate(body,({user})=>{
    if(user?.id!==target.id)throw Object.assign(new Error('لم يصل تأكيد حفظ الإعدادات. أعد المحاولة.'),{uncertain:true});
+   if(isSelf)window.dispatchEvent(new Event('solar-profile-changed'));
    onSaved('تم حفظ إعدادات '+userDisplayName(user)+' وحسابه '+(user.active?'فعّال.':'موقوف.'));
   });
  }
  return <section className="userAdminWizard" data-step={stage+1}>
   <header className="uaTitle"><div><span>{editing?'تعديل مستخدم':'إضافة مستخدم'}</span><h1>{target?userDisplayName(target):'حساب مستخدم جديد'}</h1></div><button type="button" disabled={busy} onClick={leave}>رجوع إلى الدليل</button></header>
-  <ol className="uaSteps" aria-label="خطوات إعداد المستخدم">{stages.map((label,i)=><li key={label} aria-current={stage===i?'step':undefined} data-done={i<stage}><span>{i<stage?<AppIcon name="check" size={15}/>:i+1}</span>{label}</li>)}</ol>
+  <ol className="uaSteps" aria-label="خطوات إعداد المستخدم">{stages.map((label,i)=>
+   <li key={label} aria-current={stage===i?'step':undefined} data-done={i<stage}>
+    <button type="button" aria-label={'انتقال إلى '+label}
+     disabled={busy||uncertain||i>0&&(!target||changedDetails)||i===3&&(blockedWarehouse||!editing&&stage<2)}
+     onClick={()=>move(i)}><span>{i<stage?<AppIcon name="check" size={15}/>:i+1}</span>{label}</button>
+   </li>
+  )}</ol>
   <section className="uaPanel"><h2 ref={heading} tabIndex={-1}>{stages[stage]}</h2>
    {stage===0&&<form onSubmit={details}><fieldset className="uaDetailsGrid" disabled={busy||uncertain}>
     <label>الاسم الظاهر<input aria-label="الاسم الظاهر" value={info.display_name} maxLength={100} autoComplete="off" onChange={e=>field('display_name',e.target.value)} required/></label>
@@ -301,62 +291,44 @@ function Wizard({editing,warehouses,users,actorId,onExit,onSaved}){
       </optgroup>)}
      </select>
     </label></div>
-    {accountUsesWholesaleList(role,perms,null)&&<ListAssignment value={perms} onChange={setPerms}
-     viewOnly={role==='wholesaleViewer'||role==='user'&&!perms.sale}/>}
-    <PermissionStep role={role} value={perms} onChange={setPerms} onReset={()=>setConfirm('reset')}/>
+    {isSelf&&<p className="uaHint">يبقى دور حسابك الإداري فعّالاً.</p>}
+    {role==='user'&&accountRole(target)!=='user'&&<p className="uaWarning">اختر صلاحيات الحساب المخصّص أدناه. لا تنتقل صلاحيات الدور السابق تلقائياً.</p>}
+    {role!=='user'&&listPicker}
+    <PermissionStep role={role} value={perms} onChange={setPerms} onReset={()=>setConfirm('reset')}>{listPicker}</PermissionStep>
     {teamEnabled&&role==='user'&&<p className="uaInfo"><AppIcon name="tools" size={20}/>يشمل بيع المنظومات متابعة التجهيز وعمل المهندس ومراجعة تقريره واعتماد المصاريف لإغلاق ملفات المستخدم فقط.</p>}
     {teamEnabled&&<InstallerScope choices={team} ids={perms.installerIds} onChange={installerIds=>setPerms({...perms,installerIds})}/>}
    </>}
    {stage===2&&<WarehouseStep role={role} value={warehouse} warehouses={warehouses} onChange={setWarehouse}
     stockView={stockView} permissions={perms} onPermissions={setPerms} missingLocation={missingLocation} onStockView={value=>setStockViews({...stockViews,[role]:value})}/>}
-   {stage===3&&<><dl className="uaReview"><div><dt>اسم الدخول</dt><dd dir="auto">{target.username}</dd></div><div><dt>نوع المستخدم</dt><dd>{roleLabels[role]}</dd></div>{role==='user'&&<div><dt>أساس ربح الوصولات الجديدة</dt><dd>{perms.profitUsesWholesalePrice?'السعر المقرّر حسب القائمة ونوع البيع':'الكلفة الفعلية'}</dd></div>}<div><dt>المخازن</dt><dd>{role==='installer'&&!usesWarehouse?'مواد مهام التنصيب فقط':warehouseSummary(role,warehouse,warehouses)}</dd></div>
+   {stage===3&&<>
+    <p className="uaLedgerNote"><AppIcon name="shield" size={19}/>تسري الصلاحيات الجديدة بعد الحفظ. تبقى أرباح الفواتير السابقة وتسوياتها محفوظة.</p>
+    {role==='admin'&&accountRole(target)!=='admin'&&<p className="uaWarning" role="alert">سيحصل هذا الحساب على إدارة البرنامج والمستخدمين وجميع المخازن والقوائم والبيانات المالية.</p>}
+    <AccessChanges preview before={target} after={reviewed} warehouses={warehouses} users={users}/>
+    <h3 className="uaReviewTitle">إعدادات الحساب بعد الحفظ</h3>
+    <dl className="uaReview"><div><dt>اسم الدخول</dt><dd dir="auto">{target.username}</dd></div><div><dt>نوع المستخدم</dt><dd>{roleLabels[role]}</dd></div>{(role==='user'||role==='admin'||preset&&!preset.viewOnly)&&<div><dt>أساس ربح الوصولات الجديدة</dt><dd>{access.permissions.profitUsesWholesalePrice?'السعر المقرّر حسب القائمة ونوع البيع':'الكلفة الفعلية'}</dd></div>}<div><dt>المخازن</dt><dd>{role==='installer'&&!usesWarehouse?'مواد مهام التنصيب فقط':warehouseSummary(role,warehouse,warehouses)}</dd></div>
     {listAssigned&&<div className="uaListReview" data-tier={assignedWholesaleList(perms)}><dt>قائمة الجملة</dt><dd>{accountListLabel(perms)}</dd></div>}
-    {(preset?.retail||role==='admin'||role==='user'&&perms.system)&&<div className="uaRetailReview"><dt>قائمة المفرد</dt><dd>المفرد للمنظومات</dd></div>}
+    {(preset?.retail&&!preset.viewOnly||role==='admin'||role==='user'&&perms.system)&&<div className="uaRetailReview"><dt>قائمة المفرد</dt><dd>المفرد للمنظومات</dd></div>}
     {preset&&<div><dt>صلاحية البيع</dt><dd>{preset.viewOnly?'مشاهدة فقط دون بيع':preset.sales}</dd></div>}
     {teamEnabled&&<div><dt>متابعة منظوماته فقط</dt><dd>متابعة التجهيز والتنصيب، ثم مراجعة تقرير المهندس واعتماد المصاريف وإغلاق الملف.</dd></div>}
     {teamEnabled&&<div className="uaTeamReview"><dt>مهندسو التنصيب</dt><dd>{installerSummary(team,perms.installerIds)}</dd>
      {!team.some(user=>user.active&&(!Array.isArray(perms.installerIds)||perms.installerIds.includes(user.id)))&&<dd className="uaWarning">يتطلب بيع المنظومات مهندسًا فعّالًا.</dd>}
     </div>}
-    {usesWarehouse&&(role!=='user'||perms.stock||perms.system||perms.sale)&&<div><dt>الأسعار في الأرصدة والبحث</dt><dd>{stockViewLabel(access.permissions)}</dd></div>}
+    {usesWarehouse&&<div><dt>الأسعار في الأرصدة والبحث</dt><dd>{preview.prices||'دون أسعار'}</dd></div>}
     {access.warehouse&&!['admin','installer'].includes(role)&&<div><dt>اتجاهات النقل</dt><dd>{warehouseDirections.filter(([key])=>access.warehouse.transferDirections[key]).map(([,label])=>label).join('، ')||'لا يوجد نقل مسموح'}</dd></div>}
     </dl><details className="uaReviewPermissions"><summary>الصلاحيات المحددة ({currentLabels.length})</summary>{currentLabels.length?<ul>{currentLabels.map(label=><li key={label}>{label}</li>)}</ul>:<p>لم تُحدّد صلاحيات للأقسام.</p>}</details>
     <fieldset className="uaAccountStatus" disabled={isSelf||busy||uncertain}><legend>حالة الحساب بعد الحفظ</legend><label><input type="radio" name="ua-active" checked={active} onChange={()=>setActive(true)}/>فعّال</label><label><input type="radio" name="ua-active" checked={!active} onChange={()=>setActive(false)}/>موقوف</label></fieldset>
    </>}
-   {stage>0&&<>{error&&<p className="uaError" role="alert">{error}</p>}<div className="uaActions"><button type="button" disabled={busy||uncertain} onClick={()=>move(stage-1)}>السابق</button><button type="button" className="uaPrimary" disabled={busy||(stage===2&&usesWarehouse&&(!warehouse||missingLocation))} onClick={()=>stage===3?finalize():move(stage+1)}>{busy?'جاري الحفظ…':stage===1?'مراجعة المخازن':stage===2?'مراجعة الحساب':'حفظ إعدادات المستخدم'}</button></div></>}
+   {stage>0&&<>{error&&<p className="uaError" role="alert">{error}</p>}<div className="uaActions"><button type="button" disabled={busy||uncertain} onClick={()=>move(stage-1)}>السابق</button><button type="button" className="uaPrimary" disabled={busy||stage===2&&blockedWarehouse} onClick={()=>stage===3?finalize():move(stage+1)}>{busy?'جاري الحفظ…':stage===1?'مراجعة المخازن':stage===2?'مراجعة الحساب':'حفظ إعدادات المستخدم'}</button></div></>}
   </section>
-  {confirm==='reset'&&<Confirmation title="تصفير صلاحيات الأقسام؟" actionLabel="تأكيد التصفير" onCancel={()=>setConfirm('')} onConfirm={()=>{setPerms(resetAccountPermissions(perms));setConfirm('');}}><p>تُزال صلاحيات الأقسام المحددة لهذا المستخدم عند حفظ المراجعة النهائية. تبقى بيانات حسابه ومخازنه وحالته محفوظة.</p></Confirmation>}
+  {confirm==='reset'&&<Confirmation title="تصفير صلاحيات الأقسام؟" actionLabel="تأكيد التصفير" onCancel={()=>setConfirm('')} onConfirm={()=>{setPerms(resetAccountPermissions(perms));setConfirm('');}}><p>تُزال صلاحيات الأقسام المحددة لهذا المستخدم عند حفظ المراجعة النهائية. تبقى بيانات الحساب والمخازن وقائمة الجملة وأساس الربح محفوظة. لا تتأثر الأرباح السابقة.</p></Confirmation>}
   {confirm==='leave'&&<Confirmation title="الرجوع إلى دليل المستخدمين؟" actionLabel="الرجوع إلى الدليل" onCancel={()=>setConfirm('')} onConfirm={onExit}><p>{target?'تبقى بيانات الحساب المحفوظة. تفقد أي تغييرات لم تحفظها في هذه الخطوات.':'تفقد البيانات التي أدخلتها ولم تحفظها.'}</p></Confirmation>}
  </section>;
-}
-
-function UserDirectory({users,loading,query,onQuery,status,onStatus,onNew,onEdit,onRemove,onDebt,actorId,onRefresh}){
- const q=normalizeSearch(query);
- const shown=users.filter(user=>(status==='all'||(status==='active')===user.active)&&normalizeSearch([userDisplayName(user),user.username,user.phone,roleLabels[accountRole(user)],accountUsesWholesaleList(accountRole(user),user.permissions)&&accountListLabel(user.permissions)].filter(Boolean).join(' ')).includes(q));
- return <>
-  <header className="uaTitle"><div><h1>حسابات الفريق</h1><p>الصلاحيات وقوائم الأسعار والمخازن وسقف الدين</p></div><button type="button" className="uaPrimary" onClick={onNew} disabled={loading}><AppIcon name="add" size={18}/>إضافة مستخدم</button></header>
-  <section className="uaPanel uaDirectory" aria-label="دليل المستخدمين" aria-busy={loading}>
-   <header><h2>دليل المستخدمين</h2><button type="button" disabled={loading} onClick={onRefresh} aria-label="تحديث دليل المستخدمين"><AppIcon name="refresh" size={18}/>تحديث</button></header>
-   <div className="uaFilters"><label className="uaSearch"><AppIcon name="search" size={18}/><input aria-label="بحث المستخدمين" type="search" value={query} onChange={e=>onQuery(e.target.value)} placeholder="الاسم أو الهاتف أو نوع المستخدم"/></label><label className="uaFilter"><span>حالة الحساب</span><select aria-label="حالة الحساب" value={status} onChange={e=>onStatus(e.target.value)}><option value="all">جميع الحالات</option><option value="active">فعّال</option><option value="inactive">موقوف</option></select></label></div>
-   {loading?<p className="uaHint" role="status">جاري تحميل الحسابات…</p>:<><p className="uaCount" role="status">{shown.length} حساب</p><ul className="uaUserList">{shown.map(user=>{
-    const role=accountRole(user),name=userDisplayName(user);
-    return <li data-user-id={user.id} key={user.id}><div className="uaUserIdentity"><span className={'uaAvatar ua-'+role}><AppIcon name={roleIcons[role]} size={21}/></span><div><h3>{name}</h3><small><bdi dir="ltr">{user.username?'@'+user.username:'—'}</bdi> · {roleLabels[role]}</small>
-      {accountUsesWholesaleList(role,user.permissions)&&<span className="uaListBadge" data-tier={assignedWholesaleList(user.permissions)}>قائمة {accountListLabel(user.permissions)}</span>}
-     </div></div>
-     <span className={'uaStatus '+(user.active?'uaActive':'uaInactive')}>{user.active?'فعّال':'موقوف'}</span>
-     {user.phone&&<PhoneActions phone={user.phone} label={name}/>}
-     <div className="uaRowActions">
-      {!['installer','warehouse'].includes(role)&&<button type="button" className="uaDebtLink" onClick={()=>onDebt(user)}><AppIcon name="wallet" size={15}/>سقف الدين</button>}
-      <button type="button" onClick={()=>onEdit(user)}><AppIcon name="edit" size={15}/>تعديل</button>
-     {user.id!==actorId&&<button type="button" className="uaQuietDanger" onClick={()=>onRemove(user)}>حذف</button>}</div>
-    </li>;
-   })}</ul>{!shown.length&&<p className="uaEmpty">{users.length?'لا يوجد حساب يطابق البحث.':'لا توجد حسابات في الدليل.'}</p>}</>}
-  </section>
- </>;
 }
 
 function UserAdminDirectory({profile}){
  const [users,setUsers]=useState([]),[warehouses,setWarehouses]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [debtUser,setDebtUser]=useState(null);
+ const [history,setHistory]=useState({}),[category,setCategory]=useState('all');
  const [query,setQuery]=useState(''),[status,setStatus]=useState('all'),[editor,setEditor]=useState(null),[removing,setRemoving]=useState(null),[removeBusy,setRemoveBusy]=useState(false);
  const sequence=useRef(0),removeAttempt=useRef(null),removeLock=useRef(false);
  async function load(){
@@ -365,8 +337,8 @@ function UserAdminDirectory({profile}){
    const data=await userAction({action:'directory'});
    if(id!==sequence.current)return false;
    if(!Array.isArray(data.users)||!Array.isArray(data.warehouses))throw new Error('تعذر قراءة دليل المستخدمين والمخازن.');
-   setUsers(data.users);setWarehouses(data.warehouses);return true;
-  }catch(err){if(id===sequence.current){setError(err.message);setUsers([]);setWarehouses([]);}return false;}
+   setUsers(data.users);setWarehouses(data.warehouses);setHistory(data.accessHistory||{});return true;
+  }catch(err){if(id===sequence.current){setError(err.message);setUsers([]);setWarehouses([]);setHistory({});}return false;}
   finally{if(id===sequence.current)setLoading(false);}
  }
  useEffect(()=>{void load();return()=>{sequence.current++;};},[profile.id]);
@@ -387,12 +359,12 @@ function UserAdminDirectory({profile}){
   finally{removeLock.current=false;setRemoveBusy(false);}
  }
  return <div className="userAdminWorkspace" dir="rtl">
-  {debtUser?<UserDebtLimits users={users} initialUser={debtUser} onExit={()=>{setDebtUser(null);requestAnimationFrame(()=>document.querySelector('[data-user-id="'+debtUser.id+'"] .uaDebtLink')?.focus());}}/>:editor?<Wizard key={editor.user?.id||'new'} editing={editor.user} users={users} warehouses={warehouses} actorId={profile.id} onExit={()=>void exit()} onSaved={message=>void exit(message)}/>:<>
+  {debtUser?<UserDebtLimits users={users} initialUser={debtUser} onExit={()=>{setDebtUser(null);requestAnimationFrame(()=>document.querySelector('[data-user-id="'+debtUser.id+'"] .uaDebtLink')?.focus());}}/>:editor?<Wizard key={editor.user?.id||'new'} editing={editor.user} startStep={editor.startStep} users={users} warehouses={warehouses} actorId={profile.id} onExit={()=>void exit()} onSaved={message=>void exit(message)}/>:<>
    {notice&&<p className="uaNotice" role="status"><AppIcon name="check" size={18}/>{notice}</p>}
    {error&&!removing&&<p className="uaError" role="alert">{error}</p>}
-   <UserDirectory users={users} loading={loading} query={query} onQuery={setQuery} status={status} onStatus={setStatus} actorId={profile.id} onRefresh={load}
+   <UserDirectory users={users} warehouses={warehouses} history={history} icons={roleIcons} category={category} onCategory={setCategory} loading={loading} query={query} onQuery={setQuery} status={status} onStatus={setStatus} actorId={profile.id} onRefresh={load}
     onDebt={user=>{setError('');setNotice('');setDebtUser(user);window.scrollTo({top:0,behavior:'instant'});}}
-    onNew={()=>{setNotice('');setError('');setEditor({user:null});}} onEdit={user=>{setNotice('');setError('');setEditor({user});}} onRemove={user=>{setError('');setRemoving(user);removeAttempt.current=null;}}/>
+    onNew={()=>{setNotice('');setError('');setEditor({user:null});}} onEdit={(user,startStep)=>{setNotice('');setError('');setEditor({user,startStep});}} onRemove={user=>{setError('');setRemoving(user);removeAttempt.current=null;}}/>
   </>}
   {removing&&<Confirmation title={'حذف حساب '+userDisplayName(removing)+'؟'} actionLabel="تأكيد حذف الحساب" busy={removeBusy} onCancel={()=>{setRemoving(null);removeAttempt.current=null;setError('');void load();}} onConfirm={remove}>
    <p>يُحذف الحساب غير المرتبط بسجلات. إذا كان مرتبطاً بعمليات سابقة، يُؤرشف ويُوقَف دخوله حتى تُحفظ سجلاته.</p>{error&&<p className="uaError" role="alert">{error}</p>}

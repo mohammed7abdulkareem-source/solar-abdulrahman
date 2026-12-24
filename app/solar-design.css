@@ -38,7 +38,7 @@
  body.premiumSolar .smoothFrame .appContent :is(.wpTabs button,.wpSummary button span,.wpEditMeta button){
   font-size:var(--reading-label);line-height:1.6
  }
- body.premiumSolar .smoothFrame .appContent :is(.wpEffective .wpFloorSource,.wpPriceInput .wpUnit,.wpPolicyMeta,.wpBasisBody>p){
+ body.premiumSolar .smoothFrame .appContent :is(.wpEffective .wpFloorSource,.wpPriceInput .wpUnit,.wpBasisBody>p){
   font-size:var(--reading-note)
  }
  body.premiumSolar .smoothFrame .wpTable td[data-price-channel=wholesale]{
@@ -53,7 +53,6 @@
  .smoothFrame .wpSummary button:nth-child(2){--tone:var(--azm-ok);--tint:var(--azm-ok-bg)}
  .smoothFrame .wpSummary button:nth-child(4){--tone:var(--azm-retail);--tint:var(--azm-retail-bg)}
  .smoothFrame .wpSummary button:first-child{--tone:#16495a;--tint:#e6f1f2}
- .smoothFrame .wpPolicy .wpConfigurationHint{color:var(--azm-muted);font-size:14px}
  .smoothFrame .wpStock .wpCostNote{color:var(--azm-info)}
  .smoothFrame .wpTable .wpProduct .wpQty{color:var(--azm-ok);background:var(--azm-ok-bg)}
  body.premiumSolar .smoothFrame :is(.inventoryStatus,.warehouseBadge,.invoiceWarehouseBadge,.movementBadge,.inventoryReserved){

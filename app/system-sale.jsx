@@ -117,7 +117,7 @@ export function SystemSale({contact,revision,products:catalogProducts,customers,
   try{
    const clientDraft=localDraft.prepare();
    const ok=await onSave({
-    clientDraft,saleCustomerId:customer?.id,systemMaterialPriceTokens:materialPrices.tokens,valuationRevision:inventory.valuationRevision,
+    clientDraft,accessRevision:contact?.access_revision,saleCustomerId:customer?.id,systemMaterialPriceTokens:materialPrices.tokens,valuationRevision:inventory.valuationRevision,
     warehouseId:Number(inventory.warehouseId),warehouseName:inventory.warehouseName,
     warranty:warrantyPolicy(warranty,items),items:items.map(i=>({...i,qty:+i.qty||0})),
     total:+salePrice,expenses:+expenses||0,cost,profit,currency:'IQD',party,notes,cash:true,

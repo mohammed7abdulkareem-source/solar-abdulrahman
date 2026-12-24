@@ -28,7 +28,7 @@ import {currentSaleItems,hasHiddenSaleCost,usesPersonalSalePrices,newSaleItemWit
 import {refreshMaterialBrands} from './current-brand.mjs';
 import {assignedWholesaleList,wholesaleListLabel} from './price-lists.mjs';
 import {useWholesaleSalePricing} from './use-wholesale-sale-pricing';
-import {wholesaleEconomicsChanged,wholesaleLinePricing,wholesalePriceDefault,refreshWholesaleDefaults,wholesaleFloorTokens,wholesalePricingIssues,wholesaleAppliesToSubject,wholesalePolicyEnforced} from './wholesale-invoice-pricing.mjs';
+import {wholesaleEconomicsChanged,wholesaleLinePricing,wholesaleFloorTokens,wholesalePricingIssues} from './wholesale-invoice-pricing.mjs';
 import AppIcon from './app-icons';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {canAccessSupplier,canOpenPage} from './access-utils.mjs';
@@ -132,12 +132,11 @@ export default function CurrencyInvoice({contact,revision,onChanged,kind,product
  const inboundReceipt=purchaseEditing?purchaseStatus.get(editing.id):primaryPurchase?{status:directInbound?'draft_direct':'draft_pending',issuerName:userDisplayName(contact)}:null;
  const newReceiptForIncrease=purchaseEditing&&primaryPurchase&&(inboundReceipt==null||inboundReceipt.status==='accepted'||(inboundReceipt.status==='direct'&&inboundReceipt.issuerId!==contact?.id));
  const wholesale=useWholesaleSalePricing({userId:contact?.id,scope:correctionScope,expectedTier:editing?null:assignedWholesaleList(contact?.permissions),saleMaterialPrices:canOpenPage(contact,'sale'),invoiceId:editing?.id,enabled:kind==='sale'});
- const saleDraft=kind==='sale'?refreshWholesaleDefaults(draftItems,wholesale.data):draftItems;
- const wholesaleHistorical=kind==='sale'&&!!editing&&!wholesaleEconomicsChanged(saleDraft,editing.items);
- const wholesaleRules=kind==='sale'&&wholesale.ready?new Map(saleDraft.map(item=>[String(item.id),wholesaleLinePricing(wholesale.data,item.id,{historical:wholesaleHistorical})])):null;
- const valuedItems=kind==='sale'?currentSaleItems(saleDraft,products,editing?.items,usesPersonalSalePrices(contact),!!editing):refreshMaterialBrands(draftItems,products);
+ const wholesaleHistorical=kind==='sale'&&!!editing&&!wholesaleEconomicsChanged(draftItems,editing.items);
+ const wholesaleRules=kind==='sale'&&wholesale.ready?new Map(draftItems.map(item=>[String(item.id),wholesaleLinePricing(wholesale.data,item.id,{historical:wholesaleHistorical})])):null;
+ const valuedItems=kind==='sale'?currentSaleItems(draftItems,products,editing?.items,usesPersonalSalePrices(contact),!!editing):refreshMaterialBrands(draftItems,products);
  const items=kind==='sale'&&!editing?valuedItems.map(item=>newSaleItemWithApprovedPrice(item,wholesaleRules?.get(String(item.id))?.price)):valuedItems;
- const wholesaleIssues=kind==='sale'?wholesalePricingIssues(wholesale.data,items,editing?.items):[];
+ const wholesaleIssues=kind==='sale'?wholesalePricingIssues(wholesale.data,items):[];
  const opened=useRef(false),saveLock=useRef(false),partySeeded=useRef(!initialParty||kind!=='purchase'||parties.some(p=>p.name===initialParty));
  useEffect(()=>{if(partySeeded.current)return;const party=parties.find(p=>p.name===initialParty);if(!party)return;partySeeded.current=true;setMeta(m=>({...m,party:party.name,currency:party.accountCurrency||'IQD',cashCurrency:party.accountCurrency||'IQD'}));},[initialParty,kind,parties]);
  useEffect(()=>{let live=true;if(kind==='purchase')loadExchangeRate().then(data=>{if(live){setSettings(data);setMeta(m=>({...m,exchangeRate:m.exchangeRate|| (data.rate==null?'':String(data.rate))}));}}).catch(()=>{if(live)setError('تعذر تحميل الصرف المعتمد؛ حدّث البيانات قبل حفظ الشراء.');});return()=>{live=false;};},[kind]);
@@ -183,7 +182,7 @@ export default function CurrencyInvoice({contact,revision,onChanged,kind,product
  const change=(key,value)=>setMeta(m=>({...m,[key]:value}));
  const chooseParty=selected=>setMeta(m=>({...m,party:selected?.name||'',...(kind==='sale'?{saleCustomerId:selected?.id??null}:{}),...(kind==='purchase'&&!editing&&!items.length&&selected?{currency:selected.accountCurrency||'IQD',cashCurrency:selected.accountCurrency||'IQD'}:{})}));
  const availableProducts=editing&&kind==='sale'?products.map(p=>({...p,qty:Number(p.qty)+(editing.items||[]).filter(i=>i.id===p.id).reduce((sum,i)=>sum+Number(i.qty),0)})):products;
- const fxMeta={...(kind==='sale'?{valuationRevision:inventory.valuationRevision,wholesaleTier:wholesale.data?.wholesaleTier,wholesalePricingRevision:wholesale.data?.revision,wholesaleFloorTokens:wholesaleFloorTokens(wholesale.data,items,editing?.items)}:{}),marketRate:Number(meta.exchangeRate),accountRevision:supplier?.currencyRevision||0,cashCurrency:meta.cashCurrency,partyId:supplier?.id};
+ const fxMeta={accessRevision:contact?.access_revision,...(kind==='sale'?{valuationRevision:inventory.valuationRevision,wholesaleTier:wholesale.data?.wholesaleTier,wholesalePricingRevision:wholesale.data?.revision,wholesaleFloorTokens:wholesaleFloorTokens(wholesale.data,items,editing?.items)}:{}),marketRate:Number(meta.exchangeRate),accountRevision:supplier?.currencyRevision||0,cashCurrency:meta.cashCurrency,partyId:supplier?.id};
  const draft={inboundReceipt,createdBy:editing?.createdBy||contact?.id,customerPhone:supplier?.phone||'',creatorName:editing?(editing.creatorName||'—'):(userDisplayName(contact)),creatorPhone:editing?editing.creatorPhone:contact?.phone,warehouseId:Number(inventory.warehouseId),warehouseName:editing?.warehouseName||inventory.warehouseName,warranty:warrantyPolicy(meta.warranty,items),id:editing?.id,receiptNo:editing?.receiptNo,kind,draft:true,party:meta.party,cash:meta.mode==='cash',date:editing?.date||new Date().toISOString(),...amounts,sourceCurrency:kind==='purchase'?meta.currency:'IQD',exchangeRate:rate,...fxMeta,accountCurrency,accountAmount:convertAmount(amounts.total,'IQD',accountCurrency,meta.exchangeRate||1),cashAmount:convertAmount(amounts.total,'IQD',meta.cashCurrency,meta.exchangeRate||1),notes:meta.notes};
  const conversionPending=kind==='purchase'&&meta.currency==='USD'&&!!validation;
  const display=kind==='purchase'?purchaseDisplayTotal(draft):{currency:'IQD',value:amounts.total};
@@ -199,7 +198,7 @@ export default function CurrencyInvoice({contact,revision,onChanged,kind,product
   if(!inventory.ready||!inventory.warehouseId){setError(inventory.error||'اختر المخزن وانتظر تحميل رصيده');return;}
   if(kind==='sale'&&!wholesale.ready){setError(wholesale.error||'انتظر تأكيد أسعار بيع الجملة أو حدّث الأسعار قبل الحفظ.');return;}
   const pricingIssue=kind==='sale'?wholesaleIssues[0]:null;
-  if(pricingIssue){setError(pricingIssue.message||'سعر «'+pricingIssue.name+'» أقل من السعر المقرر: '+money(pricingIssue.minimum)+' د.ع. يجوز البيع بهذا السعر أو أعلى.');return;}
+  if(pricingIssue){setError(pricingIssue.message);return;}
   const invalid=(kind==='sale'?warrantyError(meta.warranty,items):'')||validation||invoiceError(items,availableProducts,kind);
   if(invalid){setError(invalid);return;}
   if(kind==='purchase'&&!supplier){setError('اختر المورد المسجّل لتحديد عملة حسابه');return;}
@@ -241,22 +240,19 @@ export default function CurrencyInvoice({contact,revision,onChanged,kind,product
     <WarehouseField inventory={inventory} disabled={saving||!!editing} label="مخزن تجهيز الفاتورة"/>
    </div>}
   {editing&&kind==='sale'&&<div className="salePaymentChange" role="status"><b>طريقة الدفع: {meta.mode==='cash'?'نقدي':'آجل'}</b>{editing.cash!==(meta.mode==='cash')?<><p>فرق قاصة صاحب الفاتورة عند الحفظ: <bdi>{money((meta.mode==='cash'?amounts.total:0)-(editing.cash?Number(editing.total):0))} د.ع</bdi></p><p>{meta.mode==='cash'?'النقدي يعني قبض كامل قيمة الفاتورة.':'الآجل ينقل قيمة الفاتورة إلى حساب الزبون ويعكس قبضها من القاصة.'} التسديدات المسجّلة بصورة مستقلة تبقى في الحساب؛ راجعها لتجنّب تكرار القبض.</p></>:<p>يمكنك تغيير طريقة الدفع، ويُحدَّث حساب الزبون وقاصة صاحب الفاتورة مع الحفظ.</p>}</div>}
-  {kind==='sale'&&<section className={'wholesaleInvoicePolicy'+(wholesale.error?' error':wholesaleHistorical?' historical':'')} data-tier={wholesale.data?.wholesaleTier} aria-label="سياسة أسعار بيع الجملة">
+  {kind==='sale'&&<section className={'wholesaleInvoicePolicy'+(wholesale.error?' error':wholesaleHistorical?' historical':'')} data-tier={wholesale.data?.wholesaleTier} aria-label="قائمة أسعار بيع الجملة">
    <div aria-live="polite">
     <strong><AppIcon name="tag" size={18}/>{wholesale.error?'تعذّر تأكيد قائمة الأسعار':!wholesale.data?'جارٍ تحميل قائمة الأسعار…':
      <>{editing?'قائمة الفاتورة':'قائمة البيع'} · {wholesaleListLabel(wholesale.data.wholesaleTier)}</>}</strong>
     <p>{wholesale.error||(!wholesale.data?'انتظر تأكيد الأسعار قبل الحفظ.':
-     wholesaleHistorical?'تبقى الأسعار المحفوظة عند تعديل البيانات فقط. يُراجع الحد الأدنى عند تغيير مواد الفاتورة أو كمياتها أو أسعارها.':
-     wholesalePolicyEnforced(wholesale.data)?'الحد الأدنى ملزم لكل مادة حسب هذه القائمة. عند غياب السعر اليدوي تُعتمد الكلفة الحالية.':
-     !wholesale.data.enabled?'الإلزام متوقف. يظهر السعر المقرّر لكل مادة ويمكنك تعديل سعر البيع.':
-     !wholesaleAppliesToSubject(wholesale.data)?'هذه الفاتورة خارج نطاق الإلزام. يمكنك تعديل سعر البيع.':
-     'صلاحية البيع الحر مفعّلة. تعديل سعر البيع لا يغيّر القائمة المعتمدة.')}</p>
+     editing?'تعرض المواد السعر الحالي لقائمة الفاتورة. يبقى سعر البيع المحفوظ حتى تعدّله.':
+     'أدخل سعر البيع أو استخدم السعر المقرّر بجانب المادة. يمكنك تعديل السعر لكل مادة.')}</p>
     {editing&&wholesale.data?.pricingSubjectName&&<small>صاحب الفاتورة · {wholesale.data.pricingSubjectName}</small>}
     {wholesale.loading&&wholesale.data&&<small role="status">جارٍ تحديث الأسعار…</small>}
    </div>
    <button type="button" disabled={wholesale.loading} onClick={()=>void wholesale.reload()}>تحديث الأسعار</button>
   </section>}
-  <div className="deskBody"><InvoiceCatalog availableOnly={kind!=='purchase'} products={availableProducts} items={items} query={search} onQuery={setSearch} onAdd={p=>{if(!items.some(i=>i.id===p.id))setItems(current=>current.some(i=>i.id===p.id)?current:[{...p,qty:'',price:kind==='sale'&&wholesale.ready?wholesalePriceDefault(wholesale.data,p.id):'',useWholesaleFloor:kind==='sale'},...current]);}}/><InvoiceItems key={purchaseEditing?editing.id:'draft'} currency={kind==='purchase'?meta.currency:'IQD'} items={items} products={availableProducts} kind={kind} conversionPending={conversionPending} wholesalePricing={wholesaleRules} materialPriceError={wholesale.error} average={kind==='purchase'&&!editing?average:undefined} onEdit={(id,key,value,useFloor=false)=>setItems(items.map(i=>i.id===id?{...i,[key]:value,...(key==='price'?{useWholesaleFloor:useFloor}:{})}:i))} onRemove={id=>setItems(items.filter(i=>i.id!==id))} landed={landed}/></div>
+  <div className="deskBody"><InvoiceCatalog availableOnly={kind!=='purchase'} products={availableProducts} items={items} query={search} onQuery={setSearch} onAdd={p=>{if(!items.some(i=>i.id===p.id))setItems(current=>current.some(i=>i.id===p.id)?current:[{...p,qty:'',price:''},...current]);}}/><InvoiceItems key={purchaseEditing?editing.id:'draft'} currency={kind==='purchase'?meta.currency:'IQD'} items={items} products={availableProducts} kind={kind} conversionPending={conversionPending} wholesalePricing={wholesaleRules} materialPriceError={wholesale.error} average={kind==='purchase'&&!editing?average:undefined} onEdit={(id,key,value)=>setItems(items.map(i=>i.id===id?{...i,[key]:value}:i))} onRemove={id=>setItems(items.filter(i=>i.id!==id))} landed={landed}/></div>
   <div className="deskFooterFields"><InvoiceField label="المصاريف الإضافية · د.ع"><MoneyInput aria-label="المصاريف الإضافية" value={meta.expenses} onChange={value=>change('expenses',value)}/>{kind==='purchase'?<small>توزّع على المواد قبل احتساب متوسط كلفة المخزون.</small>:<div className={'saleExpenseChoice '+(meta.expensesOnCustomer?'customer':'internal')}><label><input type="checkbox" aria-label="المصاريف على حساب الزبون" aria-describedby={expenseHintId} checked={meta.expensesOnCustomer===true} disabled={saving} onChange={e=>change('expensesOnCustomer',e.target.checked)}/><span>المصاريف على حساب الزبون</span></label><p id={expenseHintId}>{meta.expensesOnCustomer?'تُضاف المصاريف إلى إجمالي الزبون، دون زيادة أو نقصان في ربح الفاتورة.':'لا تُضاف إلى حساب الزبون؛ تُخصم من ربح الفاتورة.'}</p></div>}</InvoiceField><InvoiceField label="ملاحظات الفاتورة"><textarea aria-label="ملاحظات الفاتورة" value={meta.notes} maxLength={4000} onChange={e=>change('notes',e.target.value)}/></InvoiceField></div>
   {creditId!=null&&<CustomerDebtNotice debt={debt} disabled={saving}/>}
   {kind==='sale'&&<WarrantyEditor value={meta.warranty} items={items} onChange={w=>change('warranty',w)}/>}

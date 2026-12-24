@@ -11,7 +11,6 @@ insert into public.products(id,code,name,qty,cost,cost_basis) values
 insert into solar_private.wholesale_product_prices(product_id,minimum_price,enabled)
  values(-412601,210,false),(-412602,550,true);
 update solar_private.exchange_settings set rate=1000,revision=revision+1 where id;
-update solar_private.wholesale_pricing_control set enabled=true,scope_mode='all',scope_configured=true where id;
 
 create function pg_temp.row_price(product bigint) returns jsonb language sql as $$
  select v from jsonb_array_elements(public.solar_wholesale_pricing('state')->'products')v where (v->>'id')::bigint=product
@@ -47,8 +46,8 @@ begin
  p:=pg_temp.sale_payload(-412601,120,jsonb_build_object('-412601',current_setting('test.floor_before_fx')));
  begin perform public.solar_invoice_save(id,p);raise exception 'Stale FX floor accepted';exception when sqlstate 'PT409' then null;end;
  p:=pg_temp.sale_payload(-412601,111,jsonb_build_object('-412601',a->>'floorToken'));
- begin perform public.solar_invoice_save(id,p);raise exception 'Below fractional floor accepted';exception when sqlstate 'PT422' then
-  if sqlerrm ~ '[0-9]' then raise exception 'Private cost in validation message %',sqlerrm;end if;end;
+ r:=public.solar_invoice_save(gen_random_uuid(),p);
+ assert (r->>'total')::numeric=111,'Negotiated price below a fractional reference was overwritten';
  p:=pg_temp.sale_payload(-412601,111.01,jsonb_build_object('-412601',a->>'floorToken'));
  r:=public.solar_invoice_save(id,p);
  perform set_config('test.floor_id',r->>'id',true);

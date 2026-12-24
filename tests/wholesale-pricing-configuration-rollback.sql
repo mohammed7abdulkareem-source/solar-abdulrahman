@@ -47,99 +47,30 @@ declare snapshot jsonb:=pg_temp.config_snapshot();begin
 end$$;
 select pg_temp.config_actor(1);
 set local role authenticated;
-do $$declare before_value jsonb;after_value jsonb;r jsonb;body jsonb;nonce uuid:=gen_random_uuid();financial_hash text:=pg_temp.config_finances();begin
- before_value:=pg_temp.config_snapshot();
- assert not(before_value->'control'->>'scope_configured')::boolean,'Use a clean isolated V4.1 fixture';
- body:=pg_temp.config_payload(true,'selected','["00000000-0000-0000-0000-000000412001","00000000-0000-0000-0000-000000412002","00000000-0000-0000-0000-000000412003"]');
- r:=public.solar_wholesale_pricing('configure',nonce,body);after_value:=pg_temp.config_snapshot();
- assert(r->>'enabled')::boolean and(r->>'scopeConfigured')::boolean and r->>'scopeMode'='selected';
- assert(r->>'effectiveEnforced')::boolean and not(r->>'canOverride')::boolean,'Selected admin bypassed explicit configuration';
- assert(r->>'revision')::bigint=(before_value->'control'->>'revision')::bigint+1,'Combined save must increment once';
- assert(after_value->>'audit')::bigint=(before_value->>'audit')::bigint+1,'Combined save must audit once';
- assert(after_value->>'requests')::bigint=(before_value->>'requests')::bigint+1;
- assert(after_value->>'notices')::bigint=(before_value->>'notices')::bigint+pg_temp.config_recipients(),'Combined save emitted duplicate/missing notices';
- assert(r->>'changedCount')::integer=1 and(r->>'notifiedCount')::integer=pg_temp.config_recipients();
- assert public.solar_wholesale_pricing('configure',nonce,body)=r,'Same request should return identical current state';
- assert after_value=pg_temp.config_snapshot(),'Retry duplicated writes';
- perform pg_temp.config_reject('configure',nonce,body||'{"enabled":false}', 'PT409');
- perform pg_temp.config_reject('scope',nonce,body-'enabled','PT409');
- perform set_config('test.config.firstNonce',nonce::text,true);perform set_config('test.config.firstPayload',body::text,true);
- assert financial_hash=pg_temp.config_finances(),'Configuration changed financial data or general permissions';
- perform set_config('test.config.financialHash',financial_hash,true);
- -- An identical desired configuration under a new request is a true no-op.
- before_value:=pg_temp.config_snapshot();r:=public.solar_wholesale_pricing('configure',gen_random_uuid(),pg_temp.config_payload(true,'selected',body->'userIds'));
- after_value:=pg_temp.config_snapshot();assert r->>'changedCount'='0'and r->>'notifiedCount'='0';
- assert before_value-'requests'=after_value-'requests','No-op changed anything besides its idempotency acknowledgement';
+do $$
+declare before_value jsonb:=pg_temp.config_snapshot();financial_hash text:=pg_temp.config_finances();
+ body jsonb;actor_no integer;op text;nonce uuid:=gen_random_uuid();
+begin
+ body:=pg_temp.config_payload(true,'selected','["00000000-0000-0000-0000-000000412002"]');
+ for actor_no in 1..6 loop
+  perform pg_temp.config_actor(actor_no);
+  foreach op in array array['scope','toggle','configure'] loop
+   perform pg_temp.config_reject(op,nonce,body,'22023');
+   perform pg_temp.config_reject(op,gen_random_uuid(),body||'{"enabled":false,"mode":"all","userIds":[]}','22023');
+  end loop;
+  if actor_no<=4 then
+   assert public.solar_wholesale_pricing('state') @> '{"enabled":false,"canOverride":false,"referenceOnly":true}';
+   assert not (public.solar_wholesale_pricing('state') ?| array['selectedUserIds','eligibleUsers','scopeConfigured','scopeMode','effectiveEnforced','legacyCanOverride']);
+  end if;
+ end loop;
+ assert financial_hash=pg_temp.config_finances();
+ assert before_value=pg_temp.config_snapshot();
 end$$;
 reset role;
--- Verify one final-state notice per recipient, no intermediate toggle messages.
 do $$begin
- assert not exists(select 1 from solar_notifications where user_id between '00000000-0000-0000-0000-000000412001'and'00000000-0000-0000-0000-000000412006'and title<>'تحديث إعدادات أسعار بيع الجملة');
- assert(select count(*)=1 from solar_notifications where user_id='00000000-0000-0000-0000-000000412003'and body like '%حسابك مشمول%');
- assert(select count(*)=1 from solar_notifications where user_id='00000000-0000-0000-0000-000000412004'and body like '%غير مشمول%');
- assert not exists(select 1 from solar_notifications where user_id in('00000000-0000-0000-0000-000000412005','00000000-0000-0000-0000-000000412006'));
+ begin update solar_private.wholesale_pricing_control set enabled=true where id;
+  raise exception 'Retired switch can be turned back on';
+ exception when check_violation then null;end;
+ assert not exists(select from public.profiles where permissions ? 'wholesaleFreePricing' and id='00000000-0000-0000-0000-000000412003');
 end$$;
-update solar_private.wholesale_pricing_users set selected_at='2001-01-01',selected_by='00000000-0000-0000-0000-000000412004'where user_id='00000000-0000-0000-0000-000000412002';
-select pg_temp.config_actor(4);
-set local role authenticated;
-do $$declare r jsonb;s jsonb;body jsonb;nonce uuid:=gen_random_uuid();before_value jsonb;begin
- -- Remove only obsolete IDs; kept member metadata must survive, new ID inserts.
- r:=public.solar_wholesale_pricing('configure',nonce,pg_temp.config_payload(false,'selected','["00000000-0000-0000-0000-000000412002","00000000-0000-0000-0000-000000412004"]'));
- assert not(r->>'enabled')::boolean and r->'selectedUserIds'='["00000000-0000-0000-0000-000000412002","00000000-0000-0000-0000-000000412004"]';
- before_value:=pg_temp.config_snapshot();
- assert exists(select 1 from jsonb_array_elements(before_value->'members')m where m->>'user_id'='00000000-0000-0000-0000-000000412002'and(m->>'selected_at')::timestamptz='2001-01-01'and m->>'selected_by'='00000000-0000-0000-0000-000000412004'),'Kept membership metadata was replaced';
- assert jsonb_array_length(before_value->'members')=2;
- -- Legacy scope changes still work with safeupdate and keep the off state.
- body:=jsonb_build_object('mode','selected','userIds','["00000000-0000-0000-0000-000000412002"]'::jsonb,'expectedRevision',r->'revision');nonce:=gen_random_uuid();
- r:=public.solar_wholesale_pricing('scope',nonce,body);assert not(r->>'enabled')::boolean;
- perform set_config('test.config.scopeNonce',nonce::text,true);perform set_config('test.config.scopePayload',body::text,true);
- -- Legacy toggle still changes only enabled and remains retryable.
- body:=jsonb_build_object('enabled',true,'expectedRevision',r->'revision');nonce:=gen_random_uuid();
- r:=public.solar_wholesale_pricing('toggle',nonce,body);assert(r->>'enabled')::boolean and r->'selectedUserIds'='["00000000-0000-0000-0000-000000412002"]';
- perform set_config('test.config.toggleNonce',nonce::text,true);perform set_config('test.config.togglePayload',body::text,true);
- -- Saving an empty selected draft while disabled is valid; enabling it is not.
- r:=public.solar_wholesale_pricing('configure',gen_random_uuid(),pg_temp.config_payload(false,'selected'));
- assert not(r->>'enabled')::boolean and r->'selectedUserIds'='[]';
- perform pg_temp.config_reject('configure',gen_random_uuid(),pg_temp.config_payload(true,'selected'),'22023');
- perform pg_temp.config_reject('toggle',gen_random_uuid(),jsonb_build_object('enabled',true,'expectedRevision',r->'revision'),'22023');
- perform pg_temp.config_reject('scope',gen_random_uuid(),pg_temp.config_payload(false,'selected')-'enabled','22023');
- -- Recover all older uncertain actions against CURRENT protected state.
- before_value:=pg_temp.config_snapshot();
- s:=public.solar_wholesale_pricing('scope',current_setting('test.config.scopeNonce')::uuid,current_setting('test.config.scopePayload')::jsonb);
- assert not(s->>'enabled')::boolean and s->'selectedUserIds'='[]'and s->'revision'=r->'revision';
- s:=public.solar_wholesale_pricing('toggle',current_setting('test.config.toggleNonce')::uuid,current_setting('test.config.togglePayload')::jsonb);
- assert not(s->>'enabled')::boolean and s->'revision'=r->'revision';
- perform pg_temp.config_actor(1);
- s:=public.solar_wholesale_pricing('configure',current_setting('test.config.firstNonce')::uuid,current_setting('test.config.firstPayload')::jsonb);
- assert not(s->>'enabled')::boolean and s->'selectedUserIds'='[]'and s->'revision'=r->'revision';
- assert before_value=pg_temp.config_snapshot(),'Recovery of old writes changed final state';
- -- All mode applies to users created after this save too.
- r:=public.solar_wholesale_pricing('configure',gen_random_uuid(),pg_temp.config_payload(true,'all'));assert r->>'scopeMode'='all'and(r->>'enabled')::boolean;
- perform pg_temp.config_reject('configure',gen_random_uuid(),pg_temp.config_payload(false,'all')||jsonb_build_object('expectedRevision',(r->>'revision')::bigint-1),'PT409');
- perform pg_temp.config_reject('configure',gen_random_uuid(),pg_temp.config_payload(true,'all')||'{"enabled":"true"}','22023');
- perform pg_temp.config_reject('configure',gen_random_uuid(),pg_temp.config_payload(true,'all')-'enabled','22023');
- perform pg_temp.config_reject('configure',gen_random_uuid(),pg_temp.config_payload(true,'selected','["00000000-0000-0000-0000-000000412005"]'),'PT409');
- perform pg_temp.config_reject('configure',gen_random_uuid(),pg_temp.config_payload(true,'selected','["00000000-0000-0000-0000-000000412006"]'),'PT409');
- perform pg_temp.config_reject('configure',gen_random_uuid(),pg_temp.config_payload(true,'selected','["00000000-0000-0000-0000-000000412002","00000000-0000-0000-0000-000000412002"]'),'22023');
- assert current_setting('test.config.financialHash')=pg_temp.config_finances(),'Settings rewrote financial rows or permissions';
-end$$;
-reset role;
-insert into public.profiles(id,display_name,user_type,active,permissions)values('00000000-0000-0000-0000-000000412007','بائع أضيف لاحقًا','admin_staff',true,'{"sale":true,"wholesaleFreePricing":true}');
-select pg_temp.config_actor(7);
-set local role authenticated;
-do $$declare r jsonb;begin
- r:=public.solar_wholesale_pricing('state');assert(r->>'effectiveEnforced')::boolean and not(r->>'canOverride')::boolean,'All omitted a future free-permission seller';
- assert not(r?'eligibleUsers')and not(r?'selectedUserIds'),'Ordinary user received scope roster';
- perform pg_temp.config_reject('configure',gen_random_uuid(),pg_temp.config_payload(false,'all'),'42501');
- perform pg_temp.config_actor(5);perform pg_temp.config_reject('configure',gen_random_uuid(),'{"enabled":false,"mode":"all","userIds":[],"expectedRevision":0}','42501');
- perform pg_temp.config_actor(6);perform pg_temp.config_reject('configure',gen_random_uuid(),'{"enabled":false,"mode":"all","userIds":[],"expectedRevision":0}','42501');
-end$$;
-reset role;
--- Safeupdate is still active after every success/failure/replay.
-do $$begin
- begin delete from safeupdate_probe;raise exception 'Safeupdate disabled by configuration';
- exception when others then if sqlerrm not like '%DELETE requires a WHERE clause%'then raise;end if;end;
-end$$;
-set constraints all immediate;
 rollback;
-\echo PASS atomic wholesale configuration with real safeupdate, retained membership metadata, legacy recovery and no financial mutation

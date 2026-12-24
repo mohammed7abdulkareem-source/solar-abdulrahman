@@ -159,16 +159,17 @@ declare id bigint:=current_setting('test.expense.credit_company')::bigint;lines 
  r:=public.solar_profit_detail('tx:'||id);assert(r->'breakdown'->>'invoiceExpensesOnCustomer')::boolean=false and(r->'breakdown'->>'companyInvoiceExpenses')::numeric=200 and(r->'breakdown'->>'customerInvoiceExpenses')::numeric=0 and(r->'breakdown'->>'netProfit')::numeric=1600;
 end$$;
 reset role;
--- Company costs are not an item discount; adding reimbursed expenses cannot hide a low price.
-update solar_private.wholesale_pricing_control set enabled=true,scope_configured=true,scope_mode='all' where id;
+-- Pricing below a reference is allowed. The expense payer still determines the amounts.
 insert into solar_private.wholesale_product_prices(product_id,minimum_price,enabled)values(-414001,1000,true)on conflict(product_id)do update set minimum_price=1000,enabled=true;
 set local role authenticated;
 do $$
 #variable_conflict use_variable
-declare r jsonb;h text;begin
+declare r jsonb;begin
  r:=public.solar_invoice_save(gen_random_uuid(),pg_temp.expense_payload(false));assert(r->>'total')::numeric=2000 and(r->>'profit')::numeric=600;
- h:=pg_temp.expense_hash();begin perform public.solar_invoice_save(gen_random_uuid(),pg_temp.expense_payload(true,null,'credit',500,900));raise exception 'Customer expense concealed underpriced items';exception when sqlstate'PT422'then null;end;assert pg_temp.expense_hash()=h;
- begin perform public.solar_invoice_save(gen_random_uuid(),pg_temp.expense_payload(false,null,'credit',500,900));raise exception 'Company expense bypassed floor';exception when sqlstate'PT422'then null;end;assert pg_temp.expense_hash()=h;
+ r:=public.solar_invoice_save(gen_random_uuid(),pg_temp.expense_payload(true,null,'credit',500,900));
+ assert r @> '{"total":2300,"profit":600}',r::text;
+ r:=public.solar_invoice_save(gen_random_uuid(),pg_temp.expense_payload(false,null,'credit',500,900));
+ assert r @> '{"total":1800,"profit":100}',r::text;
 end$$;
 -- Deleting a fresh company-paid sale reverses the actual total/profit once.
 do $$
@@ -191,5 +192,5 @@ declare t public.transactions;r jsonb;begin
  assert(select value=800 from solar_private.profit_checkpoints where source_key='tx:'||current_setting('test.expense.credit_customer'));
 end$$;
 set constraints all immediate;
-select 'PASS: expense payer totals/profit, cash/credit, replay, edits, historical fallback, checkpoints, raw guards, warehouse paths, minimum prices, deletion and document metadata';
+select 'PASS: expense payer totals/profit, cash/credit, replay, edits, historical fallback, checkpoints, raw guards, warehouse paths, reference prices, deletion and document metadata';
 rollback;

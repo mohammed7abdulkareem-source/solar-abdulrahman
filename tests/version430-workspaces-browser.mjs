@@ -42,8 +42,8 @@ try{
   await cell.getByRole('checkbox').check();
  }
  await h.layout(price.page,'prices',first);
- await clicked(price.page,'إلزام الجملة');
- await price.page.locator('.wpUnifiedChecklist').waitFor();
+ assert.equal(await price.page.getByRole('button',{name:'إلزام الجملة'}).count(),0);
+ assert.equal(await price.page.locator('.wpTabs button').count(),2);
  await clicked(price.page,'أساس الربح');
  await price.page.locator('.wpBasisPanel .wpScopeUsers').waitFor();
  await clicked(price.page,'الأسعار');

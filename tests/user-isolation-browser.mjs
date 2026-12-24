@@ -47,13 +47,13 @@ try{
  const b=await open('b',1366);await archive(b.page,3,'PRIVATE_A');await b.page.screenshot({path:dir+'/staff-b-archive-desktop.png',fullPage:true});
  const admin=await open('admin',1366);await archive(admin.page,5);assert.ok((await admin.page.locator('body').innerText()).includes('PRIVATE_A'));assert.ok((await admin.page.locator('body').innerText()).includes('PRIVATE_B'));
  await section(admin.page,'users');const sellerRow=admin.page.locator('[data-user-id="'+ids.a+'"]');
- await sellerRow.getByRole('button',{name:'تعديل',exact:true}).click();
+ await sellerRow.getByRole('button',{name:/^تعديل( البيانات)?$/}).click();
  await admin.page.getByRole('button',{name:'حفظ البيانات والمتابعة',exact:true}).click();
  const permissions=admin.page.locator('.userAdminWizard[data-step="2"]');
  await permissions.getByText('صلاحيات المبيعات والعملاء والتسديدات والأرباح تخص سجلات المستخدم.',{exact:true}).waitFor();
  const ownClose=permissions.locator('[data-permission="installations"]');
  await ownClose.locator('xpath=ancestor::details').locator('summary').click();
- await permissions.getByRole('checkbox',{name:'غلق منظوماته فقط',exact:true}).waitFor();
+ await permissions.getByRole('checkbox',{name:/منظوماته.*فقط/}).waitFor();
  assert.equal(await permissions.locator('[data-permission="installationsAll"], [data-permission="salesDeleteAll"]').count(),0);
  await archive(admin.page,5);delayProfile=ids.a;
  await admin.page.evaluate(({key,auth})=>{localStorage.setItem(key,JSON.stringify(auth));const channel=new BroadcastChannel(key);channel.postMessage({event:'SIGNED_IN',session:auth});setTimeout(()=>channel.close(),200);},{key,auth:session(ids.a)});

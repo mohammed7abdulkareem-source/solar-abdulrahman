@@ -22,7 +22,6 @@ insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values
 insert into solar_private.wholesale_product_prices(product_id,minimum_price,enabled) values(-413001,650,true),(-413002,5500,false);
 insert into solar_private.system_product_prices(product_id,minimum_price,enabled) values(-413001,875,true),(-413002,6100,false);
 update solar_private.exchange_settings set rate=1500,revision=revision+1 where id;
-update solar_private.wholesale_pricing_control set enabled=false,scope_mode='all',scope_configured=true where id;
 update solar_private.operation_controls set system_free_pricing=true where id;
 create function pg_temp.wh_row(state jsonb,pid bigint) returns jsonb language sql as $$
  select v from jsonb_array_elements(state->'products')v where (v->>'id')::bigint=pid
@@ -37,7 +36,7 @@ begin
  perform set_config('request.jwt.claim.sub',pg_temp.price_user(1)::text,true);
  plain:=public.solar_wholesale_pricing('state');
  sale:=public.solar_wholesale_pricing('state',null,'{"saleMaterialPrices":true}');
- assert sale->'effectiveEnforced'='false'::jsonb and sale-'products'=plain-'products';
+ assert sale @> '{"referenceOnly":true,"enabled":false}' and sale-'products'=plain-'products';
  aut:=pg_temp.wh_row(sale,-413002);
  manual:=pg_temp.wh_row(sale,-413001);
  assert manual@>'{"effectiveMinPrice":650,"floorSource":"configured","cost":650}';
@@ -66,7 +65,6 @@ begin
 end$test$;
 reset role;
 update solar_private.exchange_settings set rate=1400,revision=revision+1 where id;
-update solar_private.wholesale_pricing_control set enabled=true,revision=revision+1 where id;
 update solar_private.operation_controls set system_free_pricing=false where id;
 set local role authenticated;
 do $test$
@@ -74,7 +72,7 @@ declare sale jsonb; aut jsonb;
 begin
  perform set_config('request.jwt.claim.sub',pg_temp.price_user(1)::text,true);
  sale:=public.solar_wholesale_pricing('state',null,'{"saleMaterialPrices":true}');
- assert sale->'effectiveEnforced'='true'::jsonb;
+ assert sale @> '{"referenceOnly":true,"enabled":false}' and not sale ? 'effectiveEnforced';
  aut:=pg_temp.wh_row(sale,-413002);
  assert aut@>'{"effectiveMinPrice":490.004567,"cost":null}' and aut->>'floorToken'<>current_setting('test.sales_material_price_token');
  assert (pg_temp.wh_row(sale,-413001)->>'effectiveMinPrice')::numeric=650;

@@ -23,7 +23,7 @@ insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values
 insert into solar_private.quote_expense_defaults(id) values(true) on conflict(id) do nothing;
 update solar_private.exchange_settings set rate=1400,revision=revision+1 where id;
 update solar_private.operation_controls set system_free_pricing=false,system_markup_percent=25 where id;
-update solar_private.wholesale_pricing_control set enabled=true,scope_mode='all',scope_configured=true where id;
+-- The system minimum, when enabled, remains independent of wholesale references.
 
 create function pg_temp.login(person integer) returns void language sql as $$
  select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000041510'||person,true)

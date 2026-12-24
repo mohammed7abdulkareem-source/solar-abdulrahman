@@ -74,12 +74,13 @@ export default function ProfitBasisUsers({actorId}){
   }finally{writing.current=false;if(current.current)setSaving(false);}
  }
  const users=state?.users||[],filtered=users.filter(user=>normalizeSearch(user.name).includes(normalizeSearch(query)));
- const changedCount=Object.keys(changes).length,selected=users.filter(user=>user.enabled).length;
+ const changedCount=Object.keys(changes).length,selected=users.filter(user=>changes[user.id]??user.enabled).length;
  const frozen=loading||saving||!!pending||conflict;
  return <section className="wpBasisPanel" aria-label="أساس ربح المستخدمين">
-  <header><AppIcon name="users" size={19}/><span>أساس ربح المستخدمين</span>{state&&<small>{selected} بسعر المادة</small>}</header>
+  <header><AppIcon name="users" size={19}/><span>أساس ربح المستخدمين</span>{state&&<small>{selected} بالسعر المقرّر</small>}</header>
   <div className="wpBasisBody">
-   <p>للوصولات الجديدة، يُحسب ربح المستخدم المحدد من قائمته «جملة الجملة» أو «الجملة» في بيع الجملة، ومن سعر المفرد في بيع المنظومات. يُحسب ربح بقية المستخدمين على الكلفة الفعلية.</p>
+   <p>للوصولات الجديدة، يُحسب ربح المستخدم المحدد من قائمته «جملة الجملة» أو «الجملة» في بيع الجملة، ومن سعر المفرد في بيع المنظومات. الحسابات المخصّصة غير المحدّدة تعتمد الكلفة الفعلية. تحتفظ الفواتير والتسويات السابقة بأرقامها.</p>
+   <p>تفعيل السعر المقرّر يحجب الكلفة في الأرصدة والبحث. لإظهارها بعد إيقافه، اختر «سعر الكلفة» من صلاحيات المستخدم.</p>
    {loading&&<p role="status">جاري تحميل المستخدمين…</p>}
    {error&&<p role="alert" className="wpAlert">{error}</p>}
    {message&&<p role="status" className="wpSuccess">{message}</p>}
@@ -88,7 +89,7 @@ export default function ProfitBasisUsers({actorId}){
     <fieldset disabled={frozen} className="wpConfiguration"><legend className="wpVisuallyHidden">احتساب ربح المستخدم على سعر المادة</legend><div className="wpUnifiedChecklist"><div className="wpScopeUsers">
      {filtered.map(user=>{
       const checked=changes[user.id]??user.enabled;
-      return <label key={user.id} className={'wpScopeUser'+(checked?' checked':'')}><input type="checkbox" checked={checked} aria-label={'أساس الربح بسعر المادة — '+user.name} onChange={e=>toggle(user,e.target.checked)}/><span className="wpScopeUserName">{user.name}{user.sellsWholesale&&<small>قائمة {wholesaleListLabel(user.wholesaleTier)}</small>}{user.active===false&&<small>الحساب موقوف</small>}</span><span className={'wpScopeStatus '+(checked?'required':'free')}>{checked?'سعر المادة':'الكلفة الفعلية'}</span></label>;
+      return <label key={user.id} className={'wpScopeUser'+(checked?' checked':'')}><input type="checkbox" checked={checked} aria-label={'أساس الربح بسعر المادة — '+user.name} onChange={e=>toggle(user,e.target.checked)}/><span className="wpScopeUserName">{user.name}{user.sellsWholesale&&<small>قائمة {wholesaleListLabel(user.wholesaleTier)}</small>}{user.active===false&&<small>الحساب موقوف</small>}</span><span className={'wpScopeStatus '+(checked?'required':'free')}>{checked?'السعر المقرّر':'الكلفة الفعلية'}</span></label>;
      })}
      {!filtered.length&&<p className="wpScopeEmpty">{query?'لا يوجد مستخدم مطابق للبحث.':'لا توجد حسابات إدارية بصلاحيات محددة.'}</p>}
     </div></div></fieldset>

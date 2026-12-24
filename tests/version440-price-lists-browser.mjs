@@ -3,31 +3,13 @@
 // prices and permissions all use the migrated database.
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {createHarness,db,ids,sql,rpc} from './version4-browser-support.mjs';
+import {createHarness,db,sql,rpc} from './version4-browser-support.mjs';
 
-assert.match(db,/^solar_v44\w*_browser$/);
+import {adminHandler,created,quote} from './version4-wizard-fixture.mjs';
+
+assert.match(db,/^solar_v4[45]\w*_browser$/);
 const productId=42602;
 const find=data=>data.products.find(row=>row.id===productId);
-const quote=value=>"'"+String(value).replaceAll("'","''")+"'";
-const adminCall=(action,key,payload)=>JSON.parse(sql(
- "select public.solar_admin_user_wizard('"+ids.admin+"',"+quote(action)+","+
- (key?quote(key):'null')+","+quote(JSON.stringify(payload))+"::jsonb)"));
-const created=new Set();
-async function adminHandler(body){
- const {action,request_id:key,password,...input}=body;
- if(action==='directory')return {ok:true,...adminCall(action,null,{})};
- if(action==='save_details'){
-  assert.ok(!input.user_id&&password.length>=12);
-  assert.match(key,/^[\da-f-]{36}$/);
-  created.add(key);
-  sql("insert into public.profiles(id,display_name,active,is_admin,user_type,permissions) values ("+
-   quote(key)+",'حساب تجريبي',false,false,'admin_staff','{}')");
-  return {ok:true,...adminCall(action,key,{...input,user_id:key,creating:true})};
- }
- assert.equal(action,'finalize');
- assert.ok(created.has(input.user_id));
- return {ok:true,...adminCall(action,key,input)};
-}
 const h=await createHarness('trade-lists',{adminHandler});
 const click=(p,name)=>p.getByRole('button',{name,exact:true}).click();
 const {checks}=h;
@@ -119,7 +101,7 @@ try{
  assert.equal(await inbox.locator('.structuredNotice.wholesale').count(),0);
  await h.layout(stock,'inbox',inbox.locator('.structuredNotice.trade').first());
  checks.scopedStockAndNotices=true;
- await click(account,'تعديل');
+ await click(account,db.startsWith('solar_v45')?'تعديل البيانات':'تعديل');
  await click(p,'حفظ البيانات والمتابعة');
  assert.ok(await list('trade').isChecked());
  await list('wholesale').check();

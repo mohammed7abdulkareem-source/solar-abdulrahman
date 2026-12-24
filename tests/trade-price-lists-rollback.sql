@@ -30,7 +30,6 @@ insert into public.products(id,code,name,qty,cost,cost_basis) values
  (-440002,'WP440B','WP440B لوح',10,200,'{"currencyComponents":{"usd":0.1,"iqd":100}}'),
  (-440003,'WP440C','WP440C جهاز',5,300,'{}');
 update solar_private.exchange_settings set rate=1100,revision=revision+1 where id;
-update solar_private.wholesale_pricing_control set enabled=true,scope_mode='all',scope_configured=true where id;
 insert into solar_private.warehouses(id,name,code) overriding system value values(-440010,'مخزن إضافي','W440');
 update solar_private.warehouse_stocks set qty=30 where product_id=-440001 and warehouse_id=1;
 update solar_private.warehouse_stocks set qty=0 where product_id=-440003 and warehouse_id=1;
@@ -194,9 +193,8 @@ begin
  begin perform public.solar_invoice_save(token,body||jsonb_build_object('wholesaleFloorTokens',jsonb_build_object('-440001',q->>'floorToken')));
   raise exception 'The original list token was used for the trade list';
  exception when sqlstate 'PT409' then null;end;
- begin perform public.solar_invoice_save(token,pg_temp.sale(2,154));
-  raise exception 'Below the trade floor';
- exception when sqlstate 'PT422' then null;end;
+ saved:=public.solar_invoice_save(gen_random_uuid(),pg_temp.sale(2,154));
+ assert saved @> '{"wholesaleTier":"trade","profit":-1}',saved::text;
  begin perform public.solar_invoice_save(token,pg_temp.sale(2,250,-440001,-440010));
   raise exception 'Used a different warehouse';
  exception when insufficient_privilege then null;end;
@@ -208,8 +206,8 @@ begin
  perform set_config('test.trade_id',saved->>'id',true);
 
  perform pg_temp.login(8);
- begin perform public.solar_invoice_save(gen_random_uuid(),pg_temp.sale(8,209,-440002));raise exception 'Below the current cost';
- exception when sqlstate 'PT422' then null;end;
+ saved:=public.solar_invoice_save(gen_random_uuid(),pg_temp.sale(8,209,-440002));
+ assert saved @> '{"wholesaleTier":"trade","profit":-1}',saved::text;
  saved:=public.solar_invoice_save(gen_random_uuid(),pg_temp.sale(8,300,-440002));
  assert saved @> '{"wholesaleTier":"trade","profit":90}';
  inv_id:=(saved->>'id')::bigint;

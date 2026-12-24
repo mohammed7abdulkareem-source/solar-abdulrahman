@@ -72,9 +72,12 @@ begin
  r:=public.solar_wholesale_pricing('save',gen_random_uuid(),
   '{"items":[{"productId":-415202,"systemPrice":{"expectedRevision":2,"minPrice":288888,"enabled":false}}]}');
  assert r->>'changedCount'='1' and (r->>'notifiedCount')::integer>=4;
- -- Scope-only changes can have their own notice, never a price list.
+ -- Retired operations must neither change a list nor send a notification.
+ begin
  perform public.solar_wholesale_pricing('configure',gen_random_uuid(),jsonb_build_object(
   'expectedRevision',r->'revision','enabled',true,'mode','selected','userIds',jsonb_build_array(pg_temp.person(3))));
+ raise exception 'Obsolete pricing operation accepted';
+ exception when invalid_parameter_value then null;end;
 end $save$;
 reset role;
 

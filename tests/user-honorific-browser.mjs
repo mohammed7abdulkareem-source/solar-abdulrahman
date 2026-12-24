@@ -87,7 +87,7 @@ try{
  await row.getByRole('heading',{name:'المهندس وليد',exact:true}).waitFor();
  const created=JSON.parse(sql("select jsonb_build_object('id',id,'honorific',honorific,'name',display_name,'admin',is_admin) from profiles where username='"+username+"'"));
  assert.deepEqual([created.honorific,created.name,created.admin],['المهندس','وليد',false]);
- await row.getByRole('button',{name:'تعديل',exact:true}).click();
+ await row.getByRole('button',{name:/^تعديل( البيانات)?$/}).click();
  assert.equal(await page.getByLabel('كنية المستخدم',{exact:true}).inputValue(),'المهندس');
  await page.getByLabel('كنية المستخدم',{exact:true}).fill('الإداري');
  await finishWizard(page);
@@ -113,7 +113,7 @@ try{
  await cert.screenshot({path:dir+'/certificate-no-maintenance.png',fullPage:true});
  await page.goto(base+'/?section=users');
  const owner=await userRow(page,'title_staff');
- await owner.getByRole('button',{name:'تعديل',exact:true}).click();
+ await owner.getByRole('button',{name:/^تعديل( البيانات)?$/}).click();
  await page.getByLabel('كنية المستخدم',{exact:true}).fill(editedTitle);
  await finishWizard(page);
  await (await userRow(page,'title_staff')).getByRole('heading',{name:editedTitle+' سفيان',exact:true}).waitFor();

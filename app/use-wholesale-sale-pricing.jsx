@@ -20,7 +20,18 @@ export function useWholesaleSalePricing({userId,scope,expectedTier=null,saleMate
    if(!wholesalePricingReady(data))throw new Error('تعذر تأكيد بيانات أسعار بيع الجملة.');
    if(request!==sequence.current)return null;
    setSnapshot({userId,scope,subjectInvoice,data});return data;
-  }catch(failure){if(request===sequence.current){setError(abort.signal.aborted?'تعذر تحديث أسعار بيع الجملة الآن. أعد المحاولة.':failure.message||'تعذر تحميل أسعار بيع الجملة.');}return null;}
+  }catch(failure){
+   if(request===sequence.current){
+    if(['PT409','42501'].includes(failure.code)){
+     // A focus refresh can race an assignment change. Discard the prior
+     // list while the shell verifies the new profile and recreates the form.
+     setSnapshot(null);
+     window.dispatchEvent(new Event('solar-profile-changed'));
+    }
+    setError(abort.signal.aborted?'تعذر تحديث أسعار بيع الجملة الآن. أعد المحاولة.':failure.message||'تعذر تحميل أسعار بيع الجملة.');
+   }
+   return null;
+  }
   finally{clearTimeout(timeout);if(request===sequence.current)setLoading(false);}
  },[enabled,userId,scope,saleMaterialPrices,subjectInvoice,expectedTier]);
  useEffect(()=>{

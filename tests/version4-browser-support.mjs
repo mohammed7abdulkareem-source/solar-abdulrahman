@@ -8,7 +8,11 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 export const db=process.env.SOLAR_FIXTURE_DB||'solar_v4_browser',base=process.env.SOLAR_APP_URL||'http://127.0.0.1:3140',api=process.env.SOLAR_FIXTURE_API||'http://127.0.0.1:3141';
 assert.match(db,/^solar_[a-z0-9_]+_browser$/);for(const url of[base,api])assert.equal(new URL(url).hostname,'127.0.0.1');
 export const ids={admin:'00000000-0000-0000-0000-000000400101',owner:'00000000-0000-0000-0000-000000400102',foreign:'00000000-0000-0000-0000-000000400103',warehouse:'00000000-0000-0000-0000-000000400104',installer:'00000000-0000-0000-0000-000000400105',manager:'00000000-0000-0000-0000-000000400106'};
-export const sql=query=>execFileSync('python',['/workspace/solar-review/v359/db.py',db],{input:query,encoding:'utf8'}).trim();
+// Keep the harness local without depending on an untracked Python helper.
+const container=process.env.SOLAR_FIXTURE_CONTAINER||'solar-historic-pg';
+assert.match(container,/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/);
+export const sql=query=>execFileSync('docker',['--host=unix:///var/run/docker.sock','exec','-i','--user','postgres',
+ container,'psql','-v','ON_ERROR_STOP=1','-X','-Atq','-d',db],{input:query,encoding:'utf8'}).trim();
 export const fingerprint=()=>sql("select md5(jsonb_build_array((select jsonb_agg(to_jsonb(t)order by id)from transactions t),(select jsonb_agg(to_jsonb(t)order by id)from transaction_items t),(select jsonb_agg(to_jsonb(t)order by id)from products t),(select jsonb_agg(to_jsonb(t)order by warehouse_id,product_id)from solar_private.warehouse_stocks t),(select jsonb_agg(to_jsonb(t)order by id)from solar_private.wallet_fx_entries t),(select jsonb_agg(to_jsonb(t)order by id)from solar_private.supplier_fx_entries t),(select jsonb_agg(to_jsonb(t)order by id)from solar_cash_entries t),(select jsonb_agg(to_jsonb(t)order by to_jsonb(t)::text)from cash_ledger t),(select jsonb_agg(to_jsonb(t)order by invoice_id)from solar_private.deleted_sales t))::text)");
 export const scalar=query=>Number(sql(query)),cash=owner=>scalar("select solar_private.cash_balance('"+owner+"')"),amount=text=>Number(text.replace(/[^\d.-]/g,''));
 const encode=value=>Buffer.from(JSON.stringify(value)).toString('base64url');

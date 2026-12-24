@@ -63,10 +63,9 @@ body.premiumSolar .appContent .userAdminWorkspace .debtAdmin label {font-size:15
 body.premiumSolar .appContent .userAdminWorkspace .debtAdminForm input.moneyInput {font-size:20px!important;font-weight:750!important;min-height:52px}
 body.premiumSolar .appContent .userAdminWorkspace .debtUserChoice select {font-size:16px!important;color:#14384b!important;font-weight:700!important}
 .userAdminWorkspace ul.uaUserList>li .phoneContacts {flex:0 1 auto;min-width:min(100%,182px)}
-.userAdminWorkspace .uaUserList .phoneActions {display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
+.userAdminWorkspace .uaUserList .phoneActions {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .userAdminWorkspace .uaUserList .phoneActionNumber {font-size:15px;color:#274855}
 @media(max-width:720px){
- .userAdminWorkspace ul.uaUserList>li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
  .userAdminWorkspace ul.uaUserList>li :is(.phoneContacts,.uaRowActions) {grid-column:1/-1;justify-self:stretch;margin:0}
  .userAdminWorkspace ul.uaUserList>li .uaRowActions button {flex:1 1 auto;justify-content:center}
  .userAdminWorkspace .uaUserIdentity>div {min-width:0}

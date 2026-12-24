@@ -67,5 +67,51 @@ begin
   (select s.id from solar_private.profit_settlements s where s.owner_id='00000000-0000-0000-0000-000000412511')),'unexpected cash/supplier posting for pricing spread';
  assert(select value=14000000 from solar_private.profit_checkpoints where owner_id='00000000-0000-0000-0000-000000412511' and source_key='tx:'||invoice.id);
 end $integrity$;
+-- Role changes affect the next invoice. The approved checkpoint and the
+-- company / seller split remain readable to management, even for field staff.
+do $changes$
+declare
+ manager constant uuid:='00000000-0000-0000-0000-000000412510';
+ seller constant uuid:='00000000-0000-0000-0000-000000412511';
+ changed_role text;before_company jsonb;before_seller jsonb;person jsonb;report jsonb;after_company jsonb;
+ after_seller jsonb;activity jsonb;original_ledger jsonb;original_checkpoint jsonb;grants jsonb;
+begin
+ perform set_config('request.jwt.claim.sub',manager::text,true);
+ before_company:=public.solar_profit_workspace('balance',null,'{"ownerId":"all"}');
+ before_seller:=public.solar_profit_workspace('balance',null,jsonb_build_object('ownerId',seller));
+ select jsonb_agg(to_jsonb(t) order by t.id) into original_ledger from public.transactions t;
+ select jsonb_agg(to_jsonb(c) order by c.source_key) into original_checkpoint from solar_private.profit_checkpoints c where owner_id=seller;
+ foreach changed_role in array array['user','warehouse','installer','admin','user'] loop
+  grants:='{"profitUsesWholesalePrice":false,"tradeWholesale":true,"sale":true,"profit":true,"wholesaleRep":false,"retailRep":false,"salesOffice":false,"wholesaleViewer":false,"retailViewer":false,"layoutCustomize":false}';
+  person:=public.solar_admin_user_wizard(manager,'finalize',gen_random_uuid(),
+   jsonb_build_object('user_id',seller,'token',solar_private.staff_wizard_user(seller)->>'token',
+    'active',true,'role',changed_role,'warehouse',null,'permissions',grants))->'user';
+  assert person->>'user_type'=case when changed_role='user' then 'admin_staff' else changed_role end;
+  after_company:=public.solar_profit_workspace('balance',null,'{"ownerId":"all"}');
+  after_seller:=public.solar_profit_workspace('balance',null,jsonb_build_object('ownerId',seller));
+  assert after_company->'period'=before_company->'period' and after_company->'remaining'=before_company->'remaining'
+    and after_company->'userSettlements'=before_company->'userSettlements','Company totals changed for '||changed_role;
+  assert after_seller->'period'=before_seller->'period' and after_seller->'remaining'=before_seller->'remaining'
+    and after_seller->'comparison'=before_seller->'comparison' and after_seller->'rows'=before_seller->'rows',
+    'Seller totals changed for '||changed_role;
+  select x into strict report from jsonb_array_elements(public.solar_profit_report_users()->'users') x where x->>'id'=seller::text;
+  assert report#>>'{comparison,companyEarned}' is not null and (report#>>'{comparison,companyEarned}')::numeric=20000000;
+  assert (report#>>'{comparison,personalEarned}')::numeric=14000000 and (report->>'remaining')::numeric=0;
+  assert report @> '{"approvedCount":1,"approvedAmount":14000000}';
+  if changed_role<>'admin' then
+   activity:=public.solar_user_activity(jsonb_build_object('ownerId',seller));
+   assert activity#>'{accounting,period}'=before_seller->'period' and activity#>'{accounting,comparison}'=before_seller->'comparison';
+  end if;
+  if changed_role in ('warehouse','installer') then
+   perform set_config('request.jwt.claim.sub',seller::text,true);
+   begin perform public.solar_profit_workspace('balance',null,jsonb_build_object('ownerId',seller));
+    raise exception 'Field staff must not inherit the former profit permission';
+   exception when insufficient_privilege then null;end;
+   perform set_config('request.jwt.claim.sub',manager::text,true);
+  end if;
+  assert original_ledger=(select jsonb_agg(to_jsonb(t) order by t.id) from public.transactions t);
+  assert original_checkpoint=(select jsonb_agg(to_jsonb(c) order by c.source_key) from solar_private.profit_checkpoints c where owner_id=seller);
+ end loop;
+end $changes$;
 rollback;
 \echo PASS company and personal figures, supervisor view, recognized settlement and single payout.

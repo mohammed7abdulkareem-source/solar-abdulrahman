@@ -3,14 +3,14 @@ import {memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import {canManageWholesalePricing,isAdministrator} from './access-utils.mjs';
 import {usesPersonalSalePrices} from './inventory-valuation.mjs';
-import {priceListLabels,wholesaleListLabel} from './price-lists.mjs';
+import {priceListLabels} from './price-lists.mjs';
 import {normalizeSearch} from './party-search-utils.mjs';
 import {formatMoney as money} from './money-format.mjs';
 import {formatMaterialUnitPrice} from './system-pricing-utils.mjs';
 import {VALUATION_EVENT} from './valuation-events.mjs';
 import {saveRequest} from './save-request.mjs';
 import {unlockNotificationSound,playNotificationSound} from './notification-sound.mjs';
-import {WHOLESALE_PRICE_BATCH_LIMIT,availableWholesalePriceProducts,refreshWholesalePricing,reconcileWholesaleSave,wholesaleEffectivePrice,systemEffectivePrice,priceChannelValidation,wholesalePriceSaveNotice,wholesalePriceDraft,wholesalePriceChanged,wholesalePriceValidation,wholesalePriceItems,wholesaleConfigurationDraft,wholesaleConfigurationChanged,wholesaleConfigurationValidation,wholesaleConfigurationPayload,wholesaleConfigurationUser,readWholesalePriceAttempt,rememberWholesalePriceAttempt,clearWholesalePriceAttempt} from './wholesale-pricing-utils.mjs';
+import {WHOLESALE_PRICE_BATCH_LIMIT,availableWholesalePriceProducts,refreshWholesalePricing,wholesaleEffectivePrice,systemEffectivePrice,priceChannelValidation,wholesalePriceSaveNotice,wholesalePriceDraft,wholesalePriceChanged,wholesalePriceValidation,wholesalePriceItems,readWholesalePriceAttempt,rememberWholesalePriceAttempt,clearWholesalePriceAttempt} from './wholesale-pricing-utils.mjs';
 import AppIcon from './app-icons';
 import MoneyInput from './money-input';
 import dynamic from 'next/dynamic';
@@ -19,8 +19,6 @@ import './wholesale-pricing.css';
 
 const dateLabel=value=>{const date=value?new Date(value):null;return date&&!Number.isNaN(date.getTime())?date.toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad'}):'لم يُسجل تغيير بعد';};
 const PAGE_SIZE=24;
-const hasScopeState=state=>['all','selected'].includes(state?.scopeMode)&&typeof state?.scopeConfigured==='boolean'&&Array.isArray(state?.eligibleUsers)&&Array.isArray(state?.selectedUserIds);
-const scopeStatus=user=>user.effectiveEnforced===true?'سعر إلزامي':user.reason==='override'?'بيع حر بصلاحية':user.reason==='outside_scope'?'بيع حر · خارج النطاق':user.reason==='disabled'?'الإلزام متوقف':'بانتظار التحديث';
 const isManual=price=>price?.enabled===true&&Number(price.minPrice)>0;
 const channelValue=(row,key)=>key==='wholesale'?row:row?.[key+'Price'];
 const channels=Object.keys(priceListLabels);
@@ -92,18 +90,13 @@ export default function WholesalePricing({profile}){
  const visibleChannels=useMemo(()=>list==='all'?channels:[list],[list]);
  const top=useRef(null),catalog=useRef(null);
  const [data,setData]=useState(null),[drafts,setDrafts]=useState({}),[query,setQuery]=useState(''),[filter,setFilter]=useState('available'),[limit,setLimit]=useState(PAGE_SIZE),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[pending,setPending]=useState(null),[conflict,setConflict]=useState(false),[reloadWarning,setReloadWarning]=useState(false);
- const [configurationDraft,setConfigurationDraft]=useState(null),[usersQuery,setUsersQuery]=useState('');
  const sequence=useRef(0),controller=useRef(null),lock=useRef(false),mounted=useRef(true),liveUser=useRef(userId);liveUser.current=userId;
  const personalPrices=usesPersonalSalePrices(profile);
  const products=useMemo(()=>availableWholesalePriceProducts(data?.products),[data?.products]),dirtyRows=products.filter(row=>wholesalePriceChanged(row,drafts[row.id])),dirtyCount=dirtyRows.length;
  const rowErrors=Object.fromEntries(dirtyRows.map(row=>[row.id,wholesalePriceValidation(drafts[row.id],row)]).filter(([,message])=>message));
  const frozen=loading||busy||!!pending||conflict||!data;
- const scopeReady=hasScopeState(data),configuration=configurationDraft||wholesaleConfigurationDraft(data),configurationDirty=wholesaleConfigurationChanged(data,configurationDraft),configurationNeedsSave=scopeReady&&(!data.scopeConfigured||configurationDirty),configurationError=wholesaleConfigurationValidation(configuration,data?.eligibleUsers),scopeUsers=(data?.eligibleUsers||[]).filter(user=>!usersQuery||normalizeSearch(user.name).includes(normalizeSearch(usersQuery)));
- const selectedCount=configuration.mode==='all'?(data?.eligibleUsers?.length||0):configuration.userIds.length;
- const allUsersInput=useRef(null);
- useEffect(()=>{if(allUsersInput.current)allUsersInput.current.indeterminate=configuration.mode==='selected'&&selectedCount>0;},[configuration.mode,selectedCount,loading,scopeReady,panel]);
  const edits=useRef(false),suspendRefresh=useRef(true);
- edits.current=dirtyCount>0||configurationDirty;
+ edits.current=dirtyCount>0;
  suspendRefresh.current=!data||loading||busy||!!pending||conflict;
  const [refreshError,setRefreshError]=useState(false);
  const load=useCallback(async(background=false)=>{
@@ -117,13 +110,13 @@ export default function WholesalePricing({profile}){
    if(!result.data?.canManage||result.data.currency!=='IQD'||!Array.isArray(result.data.products))throw new Error('تعذر تحميل أسعار المواد ضمن صلاحيات حسابك.');
    setRefreshError(false);
    if(background)setData(previous=>refreshWholesalePricing(previous,result.data,edits.current));
-   else{setData(result.data);setDrafts({});setConfigurationDraft(null);setConflict(false);setReloadWarning(false);setLimit(PAGE_SIZE);}
+   else{setData(result.data);setDrafts({});setConflict(false);setReloadWarning(false);setLimit(PAGE_SIZE);}
   }catch(failure){if(request===sequence.current&&liveUser.current===userId){
    if(background)setRefreshError(true);
    else{setData(null);setError(nextController.signal.aborted?'تأخر تحميل أسعار المواد. تحقق من الاتصال وحاول مجدداً.':failure.message||'تعذر تحميل أسعار المواد.');}
   }}finally{clearTimeout(timer);if(controller.current===nextController)controller.current=null;if(!background&&request===sequence.current&&liveUser.current===userId)setLoading(false);}
  },[allowed,userId]);
- useEffect(()=>{mounted.current=true;setData(null);setDrafts({});setConfigurationDraft(null);setUsersQuery('');setNotice('');setPending(readWholesalePriceAttempt(userId));setConflict(false);setReloadWarning(false);void load();return()=>{mounted.current=false;++sequence.current;controller.current?.abort();};},[load,userId]);
+ useEffect(()=>{mounted.current=true;setData(null);setDrafts({});setNotice('');setPending(readWholesalePriceAttempt(userId));setConflict(false);setReloadWarning(false);void load();return()=>{mounted.current=false;++sequence.current;controller.current?.abort();};},[load,userId]);
  useEffect(()=>{
   if(!allowed)return;
   const refresh=()=>{if(document.visibilityState==='visible')void load(true);};
@@ -167,10 +160,7 @@ export default function WholesalePricing({profile}){
   setDrafts(previous=>{const next={...previous};delete next[id];return next;});
   setError('');setNotice('');
  },[frozen]);
- function changeConfiguration(patch){if(frozen)return;setConfigurationDraft(previous=>({...(previous||wholesaleConfigurationDraft(data)),...patch}));setError('');setNotice('');}
- function changeConfigurationUser(id,checked){if(frozen)return;setConfigurationDraft(previous=>wholesaleConfigurationUser(previous||wholesaleConfigurationDraft(data),id,checked,data.eligibleUsers));setError('');setNotice('');}
- function saveConfiguration(){if(frozen||!configurationNeedsSave)return;if(configurationError){setError(configurationError);return;}void write('configure',wholesaleConfigurationPayload(configuration,data.revision));}
- function reload(){if(busy||pending)return;if(Object.keys(drafts).length||configurationDirty){setReloadWarning(true);return;}void load();}
+ function reload(){if(busy||pending)return;if(Object.keys(drafts).length){setReloadWarning(true);return;}void load();}
  async function write(action,payload){
   if(lock.current||!allowed||(!pending&&(!data||loading||conflict)))return;
   const attempt=pending||{id:crypto.randomUUID(),action,payload};
@@ -181,13 +171,11 @@ export default function WholesalePricing({profile}){
    const result=await saveRequest(signal=>supabase.rpc('solar_wholesale_pricing',{action:attempt.action,request_id:attempt.id,payload:attempt.payload}).abortSignal(signal));
    if(result.error)throw result.error;
    if(!result.data?.canManage||result.data.currency!=='IQD'||!Array.isArray(result.data.products))throw new Error('لم يصل تأكيد كامل لحفظ أسعار المواد.');
-   if(['scope','configure'].includes(attempt.action)&&!hasScopeState(result.data))throw new Error('لم يصل تأكيد كامل لحفظ إعدادات الإلزام.');
    clearWholesalePriceAttempt(userId,attempt.id);
    if(!mounted.current||liveUser.current!==userId)return;
    setPending(null);setConflict(false);setReloadWarning(false);
-   setData(reconcileWholesaleSave(data,result.data,attempt.action,dirtyCount>0,configurationDirty));
-   if(attempt.action==='save')setDrafts(previous=>{const next={...previous};for(const item of attempt.payload.items)delete next[item.productId];return next;});
-   if(['scope','configure','toggle'].includes(attempt.action))setConfigurationDraft(null);
+   setData(result.data);
+   setDrafts(previous=>{const next={...previous};for(const item of attempt.payload.items)delete next[item.productId];return next;});
    setNotice(wholesalePriceSaveNotice(attempt.action,attempt.payload,result.data));
    window.dispatchEvent(new CustomEvent('solar-wholesale-pricing'));void playNotificationSound();
   }catch(failure){
@@ -207,7 +195,6 @@ export default function WholesalePricing({profile}){
   <nav className="wpTabs" aria-label="أقسام أسعار المواد" ref={top}>
    {[
     ['prices','الأسعار','tag',dirtyCount>0],
-    ['policy','إلزام الجملة','shield',configurationDirty],
     ...(isAdministrator(profile)?[['basis','أساس الربح','users']]:[])
    ].map(([key,title,icon,dirty])=><button type="button" key={key} aria-label={title} aria-pressed={panel===key}
     onClick={()=>{setPanel(key);if(key==='basis')setBasisOpened(true);}}>
@@ -218,27 +205,7 @@ export default function WholesalePricing({profile}){
   {pending&&<div className="wpPending" role="status"><span>يوجد طلب حفظ لم يتأكد بعد. تبقى بيانات الطلب ثابتة حتى تأكيد النتيجة.</span><button type="button" disabled={busy||loading} onClick={()=>write(pending.action,pending.payload)}>{busy?'جاري التأكيد…':'تأكيد حفظ أسعار المواد السابق'}</button></div>}
   {isAdministrator(profile)&&basisOpened&&<div className="wpBasisView" hidden={panel!=='basis'}><ProfitBasisUsers key={userId} actorId={userId}/></div>}
   {panel==='basis'?null:loading?<div className="wpLoading" role="status"><AppIcon name="refresh" size={19}/>جاري تحميل المواد والأسعار…</div>:!data?<div className="wpEmpty"><p>لم تُحمّل قائمة الأسعار.</p><button type="button" onClick={()=>void load()}><AppIcon name="refresh" size={17}/>إعادة التحميل</button></div>:<>
-   {reloadWarning&&<div className="wpReloadWarning"><span>تحديث القائمة يلغي التعديلات غير المحفوظة على الأسعار وإعدادات الإلزام.</span><div><button type="button" onClick={()=>void load()}>تحديث وإلغاء التعديلات</button><button type="button" onClick={()=>setReloadWarning(false)}>الاحتفاظ بالتعديلات</button></div></div>}
-   {panel==='policy'?<section className={'wpPolicy wpUnifiedPolicy'+(data.enabled?' on':'')} aria-label="إعدادات إلزام أسعار المواد">
-    <header className="wpPolicyHead"><h2>الحد الأدنى لقائمتَي الجملة</h2><span className="wpSavedStatus"><i className="wpPolicyDot"/>الإلزام {data.enabled?'مفعّل':'متوقف'}</span></header>
-    {scopeReady?<fieldset className="wpConfiguration" disabled={frozen}>
-     <legend className="wpVisuallyHidden">تشغيل الإلزام واختيار المستخدمين</legend>
-     <label className="wpMasterSwitch"><span><b>تشغيل الإلزام</b><small>بحسب قائمة الجملة المخصّصة لكل مستخدم</small></span><input type="checkbox" role="switch" aria-label="تشغيل الإلزام" checked={configuration.enabled} onChange={event=>changeConfiguration({enabled:event.target.checked})}/><span className="wpSwitchTrack" aria-hidden="true"/></label>
-     <div className="wpScopeListHead"><small>حدّد من يلتزم بالحد الأدنى. تظهر الحالة المحفوظة بجانب كل اسم.</small>{data.eligibleUsers.length>6&&<input aria-label="البحث في مستخدمي تسعير المواد" value={usersQuery} onChange={event=>setUsersQuery(event.target.value)} placeholder="ابحث باسم المستخدم…"/>}</div>
-     <div className="wpUnifiedChecklist">
-      <label className="wpSelectAll"><input ref={allUsersInput} type="checkbox" aria-label="تحديد جميع المستخدمين" checked={configuration.mode==='all'} onChange={event=>changeConfiguration({mode:event.target.checked?'all':'selected',userIds:[]})}/><span>تحديد جميع المستخدمين<small>يشمل المستخدمين الجدد أيضاً</small></span><strong><bdi dir="ltr">{money(selectedCount)} / {money(data.eligibleUsers.length)}</bdi></strong></label>
-      <div className="wpScopeUsers">{scopeUsers.map(user=>{const checked=configuration.mode==='all'||configuration.userIds.includes(user.id);return <label key={user.id} className={'wpScopeUser'+(checked?' checked':'')}>
-       <input type="checkbox" aria-label={'تطبيق الأسعار على — '+user.name} checked={checked} onChange={event=>changeConfigurationUser(user.id,event.target.checked)}/><span className="wpScopeUserName">{user.name}<small>{wholesaleListLabel(user.wholesaleTier)}{user.isAdmin?' · إدارة البرنامج':''}</small></span><span className={'wpScopeStatus '+(user.effectiveEnforced?'required':'free')}>{scopeStatus(user)}</span>
-      </label>;})}</div>
-      {!scopeUsers.length&&<p className="wpScopeEmpty">{usersQuery?'لا يوجد مستخدم مطابق للبحث.':'لا يوجد مستخدم متاح لبيع الجملة حالياً.'}</p>}
-     </div>
-     <p className="wpConfigurationHint">يمكنك إيقاف الإلزام مع الاحتفاظ بالاختيارات. يبقى أساس الربح مستقلاً.</p>
-     {configurationError&&<p className="wpScopeError" role="status">{configurationError}</p>}
-     <div className="wpConfigurationSave"><span>{configurationDirty?'تعديلات غير محفوظة':!data.scopeConfigured?'احفظ لاعتماد اختيارك؛ الاستثناءات السابقة ما زالت سارية.':'الإعدادات محفوظة'}</span><div>{configurationDirty&&<button type="button" onClick={()=>setConfigurationDraft(null)}>إلغاء التعديل</button>}<button type="button" className="primary" disabled={!configurationNeedsSave||!!configurationError} onClick={saveConfiguration}>{busy&&pending?.action==='configure'?'جاري الحفظ…':'حفظ إعدادات الإلزام'}</button></div></div>
-    </fieldset>:<p className="wpScopeEmpty">حدّث القائمة لتحميل إعدادات الإلزام.</p>}
-    <details className="wpPolicyDetails"><summary>كيف يُطبّق التسعير؟</summary><p>اختيارك في هذه القائمة هو المعتمد عند الحفظ، حتى للأدمن وأصحاب صلاحية البيع الحر. عند التشغيل يلتزم المستخدمون المحددون في بيع الجملة بالسعر اليدوي للمادة من قائمة كل مستخدم وبالكلفة الحالية لبقية المواد. يتحدّث السعر التلقائي عند تغيّر الكلفة أو سعر الصرف.</p></details><div className="wpPolicyMeta"><span>آخر تعديل: <b>{dateLabel(data.updatedAt)}</b></span>{data.updatedByName&&<span>بواسطة: <b>{data.updatedByName}</b></span>}</div>
-   <button type="button" className="wpRefreshPolicy" onClick={reload} disabled={busy||!!pending}><AppIcon name="refresh" size={17}/>تحديث الإعدادات</button>
-   </section>:<>
+   {reloadWarning&&<div className="wpReloadWarning"><span>تحديث القائمة يلغي التعديلات غير المحفوظة على الأسعار.</span><div><button type="button" onClick={()=>void load()}>تحديث وإلغاء التعديلات</button><button type="button" onClick={()=>setReloadWarning(false)}>الاحتفاظ بالتعديلات</button></div></div>}
    <div className="wpSummary" role="group" aria-label="عرض قائمة أسعار">
     {['all',...channels].map(key=>
      <button key={key} type="button" aria-pressed={list===key} onClick={()=>setList(key)}>
@@ -271,7 +238,7 @@ export default function WholesalePricing({profile}){
       <span className="wpFilterCount">العدد {money(matches.length)}</span>
      </div>
      <details className="wpGuide"><summary><AppIcon name="info" size={16}/>كيف يُعتمد السعر؟</summary>
-      <p>لكل مستخدم قائمة واحدة للبيع بالجملة، إما «جملة الجملة» أو «الجملة». المنظومات تعتمد سعر المفرد فقط. لتطبيق سعر ثابت، أدخله وحدّد «يدوي» ثم احفظ.</p>
+      <p>لكل مستخدم قائمة واحدة للبيع بالجملة، إما «جملة الجملة» أو «الجملة». المنظومات تعتمد سعر المفرد فقط. أدخل السعر المقرّر وحدّد «يدوي» ثم احفظ. يمكن تعديل سعر البيع داخل فاتورة الجملة.</p>
       <p>عند إلغاء التحديد يُحفظ الرقم للرجوع إليه وتُستخدم الكلفة الحالية تلقائياً. يسري التعديل على العمليات الجديدة ويصل إشعار لكل قائمة تغيّرت حسب الصلاحيات.</p>
      </details>
      {!!dirtyCount&&<div className="wpReviewLine"><span>{Object.keys(rowErrors).length?'راجع الأسعار غير الصالحة':'مواد معدّلة ('+dirtyCount+')'}</span>
@@ -290,7 +257,6 @@ export default function WholesalePricing({profile}){
     </div>}
     {dirtyCount>=WHOLESALE_PRICE_BATCH_LIMIT&&<p className="wpPrivateNote">احفظ هذه التعديلات قبل تعديل مواد أخرى.</p>}
    </form>
-   </>}
   </>}
  </section>;
 }
