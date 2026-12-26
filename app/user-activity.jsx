@@ -111,8 +111,8 @@ function FinancialSummary({data,onSection,priceChanges,profits}){
    <AmountPair values={cash} scope="cash"/>
    {data.cashLedgers?.length>0&&<button type="button" className="activityLink" onClick={()=>onSection('cash')}>الرصيد بعد كل حركة <AppIcon name="chevron" size={15}/></button>}
   </section>
-  <section className="activityCard activityCollections"><Heading icon="banknote" title="تحصيلات الزبائن" caption="التسديدات التي استلمها المستخدم خلال الفترة"/>
-   <AmountPair values={collections} scope="collections"/><dl><Metric label="عدد التسديدات" value={collections?.count} metric="collections.count"/></dl>
+  <section className="activityCard activityCollections"><Heading icon="banknote" title="صافي تحصيلات الزبائن" caption="المقبوضات والتكملات بعد طرح المبالغ المعادة من القاصة خلال الفترة"/>
+   <AmountPair values={collections} scope="collections"/><dl><Metric label="عدد حركات التسديد" value={collections?.count} metric="collections.count"/></dl>
    {data.cashLedgers?.length>0&&<button type="button" className="activityLink" onClick={()=>onSection('cash','collections')}>قيود التحصيل في القاصة <AppIcon name="chevron" size={15}/></button>}
   </section>
   <section className="activityCard activityExpenses"><Heading icon="document" title="المصاريف" caption="المصاريف النقدية ومصاريف الربح والفواتير خلال الفترة"/>
@@ -143,7 +143,7 @@ function FinancialSummary({data,onSection,priceChanges,profits}){
   </section>
  </div>;
 }
-const kindNames={expense:'مصروف من القاصة',profit_expense:'مصروف من الأرباح',system_payment:'تسديد منظومة',sale:'بيع جملة',system:'بيع منظومة',purchase:'شراء مواد',customer_payment:'تسديد زبون',collection:'تحصيل زبون',handover_in:'استلام قاصة',handover_out:'تسليم قاصة',cash_in:'استلام قاصة',cash_out:'تسليم قاصة',handover_pending:'تسليم بانتظار الاستلام',prepared:'تجهيز وصل',edited:'تعديل التجهيز',reopened:'إعادة فتح التجهيز',transfersPrepared:'تجهيز مناقلة',scheduled:'موعد تنصيب',started:'بدء التنصيب',completed:'رفع تقرير الإنجاز',closed:'إغلاق ملف التنصيب'};
+const kindNames={customer_refund:'ردّ فرق تسديد جملة',system_refund:'ردّ فرق تسديد منظومة',customer_supplement:'تكملة تسديد جملة',system_supplement:'تكملة تسديد منظومة',expense:'مصروف من القاصة',profit_expense:'مصروف من الأرباح',system_payment:'تسديد منظومة',sale:'بيع جملة',system:'بيع منظومة',purchase:'شراء مواد',customer_payment:'تسديد زبون',collection:'تحصيل زبون',handover_in:'استلام قاصة',handover_out:'تسليم قاصة',cash_in:'استلام قاصة',cash_out:'تسليم قاصة',handover_pending:'تسليم بانتظار الاستلام',prepared:'تجهيز وصل',edited:'تعديل التجهيز',reopened:'إعادة فتح التجهيز',transfersPrepared:'تجهيز مناقلة',scheduled:'موعد تنصيب',started:'بدء التنصيب',completed:'رفع تقرير الإنجاز',closed:'إغلاق ملف التنصيب'};
 function ActivityRows({rows}){
  if(!Array.isArray(rows))return <p className="activityFeedback">تعذّر عرض سجل الحركات.</p>;
  if(!rows.length)return <p className="activityFeedback">لا توجد حركات ضمن الفترة المختارة.</p>;

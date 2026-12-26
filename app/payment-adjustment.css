@@ -1,0 +1,74 @@
+/* The same editor is used from customer ledgers, cash statements and receipts. */
+.paEdit,.paEdit .paPanel,.paEdit fieldset,.paEdit .paReview,.paEdit .paSource,.paEdit .paEffect,.paEdit .paAccounts,
+.paEdit .paActions,.paEdit .paChanges article,.paNotice{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.paEdit{--paInk:#123747;--paLine:#cfdee5;--paSoft:#526b78;--paDeep:#006956;--paWarm:#a33924;--paTint:#ebf8f4;width:100%;max-width:760px;margin:0 auto;text-align:start;scroll-margin-top:100px;outline:none}
+.paEdit .paPanel{width:100%;padding:clamp(12px,3vw,24px);border:1px solid var(--paLine);border-radius:20px;background:#fff;color:var(--paInk);box-shadow:0 6px 24px #15365308}
+.paEdit .paPanel :where(div,h2,h3,h4,p,span,b,button,input,textarea,details,label,fieldset,summary){min-width:0;margin:0;line-height:1.58;overflow-wrap:anywhere}
+.paEdit .paPanel header,.paEdit .paSource>div,.paEdit .paEffect>div,.paEdit .paChanges article>div,.paEdit .paShortcuts,.paEdit .paSwitch,.paArchiveNet>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+.paEdit .paPanel header{margin:0;border:none;padding:0;background:none;gap:9px}
+.paEdit .paPanel h2{font-size:1.32rem;font-weight:700;color:var(--paInk)}
+.paEdit .paPanel h3{font-size:1.12rem;font-weight:700;color:inherit}
+.paEdit .paPanel h4{font-size:1rem;font-weight:700;color:var(--paInk)}
+.paEdit .paPanel header small,.paEdit .paChanges article>span,.paEdit .paBalances span,.paEdit .paBalances small{font-size:.88rem;color:var(--paSoft)}
+.paEdit .paPanel button,.paymentArchiveCard button.paEditButton,.cashMovementPanel button.paEditButton,.paNotice button.paBack{width:auto;min-height:44px;border-radius:12px;padding:8px 13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:.96rem;line-height:1.55;box-shadow:none;cursor:pointer;background:#fff;color:#0b5e59;border:1px solid #bad2d4}
+.paEdit .paPanel button:disabled{cursor:default;opacity:.55}
+.paEdit .paPanel :is(button,summary,textarea,input):focus-visible,.paNotice .paBack:focus-visible{outline:3px solid #47b5ad;outline-offset:2px}
+.paEdit .paPanel .paSource{background:linear-gradient(125deg,#0b4f54,#10394c);border-radius:15px;padding:14px 16px;color:#fff;gap:6px}
+.paEdit .paSource>span,.paEdit .paSource div:first-child span{font-size:.89rem;color:#d7ebec}
+.paEdit .paSource .paMoney,.paEdit .paEffect strong+.paMoney{font-weight:700;font-size:clamp(1.12rem,4.7vw,1.33rem);color:inherit}
+.paEdit .paMoney,.paArchiveNet bdi,.paNotice bdi{font-variant-numeric:tabular-nums;font-family:inherit;overflow-wrap:anywhere}
+.paEdit .paMoney small{color:inherit;font-size:.83rem;font-weight:400}
+.paEdit .paPanel fieldset{padding:0;margin:0;border:0;min-inline-size:0;scroll-margin-top:100px}
+.paEdit .paPanel .paSwitch{gap:5px;background:#edf3f5;padding:4px;border-radius:14px}
+.paEdit .paSwitch button{flex:1 1 100px;padding-inline:7px;background:transparent;color:#335262;border-color:transparent}
+.paEdit .paSwitch button[aria-pressed=true],.paEdit .paActions button.paSave{background:#006958;color:#fff;border-color:#006958}
+.paEdit .paPanel label{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-size:1rem;font-weight:700;color:var(--paInk)}
+.paEdit .paPanel :is(input,textarea){width:100%;max-width:100%;min-height:48px;padding:10px 13px;background:#fbfcfe;border:1px solid var(--paLine);border-radius:12px;font:inherit;font-weight:400;font-size:1rem;color:var(--paInk);box-shadow:none}
+.paEdit .paPanel input.moneyInput{font-size:1.32rem;font-weight:700;text-align:center;letter-spacing:.015em;line-height:1.55;border-color:#96bcb8;background:#f6fcfa;color:#004d43}
+.paEdit .paPanel textarea{resize:vertical;min-height:84px}
+.paEdit .paPanel .paShortcuts{justify-content:flex-start;gap:7px}
+.paEdit .paShortcuts button{min-height:41px;font-size:.9rem;background:#f5faf9;color:#0a665b;padding:6px 10px}
+.paEdit .paEffect{border:1px solid #b6dcd1;border-radius:14px;padding:13px 15px;background:var(--paTint);color:#005d4e;gap:6px}
+.paEdit .paPanel .paDebit{border-color:#f1c4af;background:#fff5ed;color:#90371b}
+.paEdit .paEffect div:last-child{border-top:1px solid #13374321;padding-top:8px;margin-top:4px}
+.paEdit .paEffect>span,.paEdit .paChanges,.paEdit .paInfo,.paEdit .paWarning{font-size:.92rem;line-height:1.7}
+.paEdit .paAccounts{gap:9px}
+.paEdit .paBalances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#fff;border-radius:14px;border:1px solid #deeaee;padding:11px 12px}
+.paEdit .paBalances>div{display:grid;align-content:start;padding:6px 8px;gap:2px;background:#f3f6f9;border-radius:9px}
+.paEdit .paBalances>div:last-child{background:#ecf6f5;color:#045955}
+.paEdit .paBalances h4{grid-column:1/-1}
+.paEdit :is(.paChanges,.paNotes){border-block-start:1px solid #dde8eb}
+.paEdit :is(.paChanges,.paNotes) summary{color:var(--paDeep);cursor:pointer;font-size:.96rem;font-weight:700;padding:9px 0}
+.paEdit .paChanges article{gap:4px;padding:11px;background:#f5f8fa;border-radius:10px;margin:6px 0}
+.paEdit .paPanel .paInfo,.paEdit .paPanel .paWarning,.paNotice{padding:11px 14px;border-radius:12px;color:#244b62;background:#eef6fc;overflow-wrap:anywhere}
+.paEdit .paPanel .paWarning{color:#8b2a20;background:#fef2ee}
+.paEdit .paWarning .paBack{display:flex;margin-top:10px}
+.paEdit .paActions button.paSave{width:100%;font-size:1.05rem;min-height:50px}
+.paEdit .paActions button.paReturn{background:#993720;border-color:#993720}
+.paNotice,.paArchiveNet{background:#eff9f5;color:#0b574e;border:1px solid #bce3d5;border-radius:13px;padding:12px 14px;line-height:1.75}
+.paNotice{margin-block:5px 12px}
+.paNotice p{margin:0}
+.paArchiveNet{display:grid;gap:5px;margin-block:10px;font-size:.95rem;overflow-wrap:anywhere}
+.paArchiveNet.paOut,.paymentArchiveCard .paymentArchiveTotal.paOut{color:#973723;background:#fff5ee;border-color:#efd6c7}
+.paymentArchiveCard button.paEditButton,.cashMovementPanel button.paEditButton{width:100%;margin:7px 0;background:#eaf7f4;color:#045b51;border-color:#b7ded6}
+.paEdit .paBalances.paLong{grid-template-columns:minmax(0,1fr)}
+.paEdit .paBalances.paLong>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.paEdit .paBalances>div .paMoney{font-size:1rem}
+.paEdit .paBalances>div small,.paEdit .paBalances>div span{font-size:.82rem}
+@media(max-width:480px){
+ .paEdit .paAccounts,.paEdit .paBalances{gap:6px}
+ .paEdit .paBalances{padding:8px}
+ .paEdit .paBalances>div{padding:6px}
+ .paEdit .paPanel .paSource,.paEdit .paPanel .paEffect{gap:4px}
+ .paEdit .paPanel .paBack{font-size:.9rem;padding:7px 10px}
+ .paEdit .paPanel .paSource,.paEdit .paPanel .paEffect{padding:12px}
+}
+@media(max-width:347px){
+ .paEdit .paBalances{grid-template-columns:minmax(0,1fr);gap:5px}
+ .paEdit .paBalances>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 7px}
+ .paEdit .paBalances>div small{flex-basis:100%;text-align:end}
+}
+.paHistory[hidden]{display:none}
+.paHistory:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.paymentHistoryArchive:focus,.receiptHistoryWorkspace:focus{outline:none}
+.paymentHistoryArchive,.receiptHistoryWorkspace{scroll-margin-top:95px}

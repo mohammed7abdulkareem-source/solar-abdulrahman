@@ -176,9 +176,9 @@ export default function SystemPayment({profile,onChanged,a4,ledgerType='system',
  function closeHistory(){setHistoryOpen(false);setHistoryId(null);resetMovement();refresh();window.scrollTo({top:0,behavior:'instant'});}
  const canHistory=canReadPaymentKind(profile,wholesale?'customer_payment':'system_payment');
  if(historyOpen&&canHistory)return wholesale?
-  <CustomerPaymentHistory profile={profile} initialId={historyId} onChanged={onChanged} onBack={closeHistory}/>:
+  <CustomerPaymentHistory a4={a4} profile={profile} initialId={historyId} onChanged={onChanged} onBack={closeHistory}/>:
   <><div className="collectionHistoryTitle"><h2>سجل تسديدات المنظومات</h2><button type="button" onClick={closeHistory}>تسديد جديد</button></div>
-   <PaymentHistory profile={profile} onChanged={onChanged} a4={a4} filterKind="system_payment"/></>;
+   <PaymentHistory initialId={historyId} profile={profile} onChanged={onChanged} a4={a4} filterKind="system_payment"/></>;
  return <section className="customerCollection" dir="rtl">
   {(canHistory||!last)&&<header className="collectionHeader">
    {canHistory&&<button className="collectionHistory" type="button" disabled={frozen} onClick={()=>openHistory()}>
@@ -187,7 +187,7 @@ export default function SystemPayment({profile,onChanged,a4,ledgerType='system',
    {!last&&<button type="button" disabled={loading||frozen} onClick={refresh} aria-label="تحديث الرصيد"><AppIcon name="refresh" size={19}/></button>}
   </header>}
   {directoryError&&!last&&<p role="alert" className="collectionError">{directoryError}<button type="button" onClick={loadDirectory}>إعادة تحميل الزبائن</button></p>}
-  {last?<SavedPayment row={last} ledgerType={ledgerType} a4={a4} onEdit={wholesale&&canHistory?()=>openHistory(last.id):null}
+  {last?<SavedPayment row={last} ledgerType={ledgerType} a4={a4} onEdit={canHistory?()=>openHistory(last.id):null}
    onNext={()=>{resetMovement();refresh();window.scrollTo({top:0,behavior:'instant'});}}/>:
    <form onSubmit={save} className="collectionForm">
     <fieldset disabled={frozen} className="collectionPanel collectionAccount">

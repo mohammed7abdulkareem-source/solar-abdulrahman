@@ -15,7 +15,7 @@ export function cashLedgerRows(rows=[]){
 }
 export const resetTitle=r=>'تصفير قاصة '+(r.ownerName||r.reconciliation?.ownerName||'')+(r.reconciliation?.currency==='IQD'?' · الدينار':r.reconciliation?.currency==='USD'?' · الدولار':' · الدينار والدولار');
 export const transferStatus=value=>({pending:'بانتظار الاستلام',accepted:'تم الاستلام',rejected:'مرفوض',cancelled:'ملغى'}[value]||'—');
-export const paymentMode=value=>({cash:'نقدي',credit:'آجل',partial:'جزئي',opening_balance:'رصيد افتتاحي',account_reconciliation:'تسوية حساب'}[value]||'—');
+export const paymentMode=value=>({payment:'تسديد نقدي',payment_refund:'ردّ فرق التسديد',payment_supplement:'تكملة التسديد',cash:'نقدي',credit:'آجل',partial:'جزئي',opening_balance:'رصيد افتتاحي',account_reconciliation:'تسوية حساب'}[value]||'—');
 export function cashTransferDocumentLines(kind,transfer){
  if(!transfer)return cashTransferFacts(kind,null).map(({label,value})=>label+' '+value);
  const originalRoute=['transfer_refund','transfer_transit','handover_expense'].includes(kind);

@@ -19,7 +19,7 @@ export function MovementParties({row}){
  if(row.receiptRestricted)return null;
  const facts=cashTransferFacts(row.kind,row.transfer);
  if(facts.length)return <span className="cfRowParties">{facts.map(({label,value})=><span key={label}><span>{label}</span>{' '}<strong>{value}</strong></span>)}</span>;
- if(row.party)return <span className="cfRowParty"><span>{['purchase','supplier_payment','supplier_payment_refund'].includes(row.kind)?'المورد': ['sale','system','customer_payment','system_payment'].includes(row.kind)?'الزبون':'الجهة'}</span>{' '}<strong>{row.party}</strong></span>;
+ if(row.party)return <span className="cfRowParty"><span>{['purchase','supplier_payment','supplier_payment_refund'].includes(row.kind)?'المورد': ['sale','system','customer_payment','system_payment','customer_refund','system_refund','customer_supplement','system_supplement'].includes(row.kind)?'الزبون':'الجهة'}</span>{' '}<strong>{row.party}</strong></span>;
  if(row.note)return <span className="cfRowNote">{row.note}</span>;
  return null;
 }

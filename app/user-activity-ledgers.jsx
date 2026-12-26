@@ -215,7 +215,7 @@ export function ActivityCash({data,initialFilter}){
  const ledger=data.cashLedgers?.find(item=>item.currency===currency);
  const pending=(data.pendingTransfers||[]).filter(row=>row.currency===currency);
  const filters=[['in','داخل',r=>r.amount>0],['out','خارج',r=>r.amount<0],['transfers','التحويلات',r=>r.kind?.includes('transfer')],
-  ['collections','قبض من الزبائن',r=>['customer_payment','system_payment'].includes(r.kind)],
+  ['collections','تسديدات العملاء والردود',r=>['customer_payment','system_payment','customer_refund','system_refund','customer_supplement','system_supplement'].includes(r.kind)],
   ['expenses','المصاريف',r=>['expense','cash_expense','handover_expense'].includes(r.kind)],
   ['capital','رأس المال والأرباح',r=>['capital_deposit','capital_withdraw','profit_distribution','distribution','external_profit'].includes(r.kind)]];
  return <div className="activityBreakdown">

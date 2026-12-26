@@ -25,7 +25,7 @@ export function ledgerTotals(rows){
  const increases=sum(rows.map(r=>Math.max(0,r.effect)));
  const decreases=sum(rows.map(r=>Math.max(0,-r.effect)));
  return {sales:sum(sales.map(r=>r.amount)),cashSales:sum(sales.filter(r=>r.cash&&r.effect===0).map(r=>r.amount)),
-  payments:sum(settled.map(r=>r.amount)),salesCount:sales.length,paidCount:settled.length,
+  payments:sum(settled.map(r=>r.mode==='payment_refund'?-r.amount:r.amount)),salesCount:sales.length,paidCount:settled.length,
   increases,decreases,net:sum([increases,-decreases]),restricted:rows.some(r=>r.receiptRestricted)};
 }
 export function ledgerFilter(period,category,query){

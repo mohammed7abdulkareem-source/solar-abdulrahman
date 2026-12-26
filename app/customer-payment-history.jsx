@@ -1,36 +1,88 @@
 'use client';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {supabase} from './supabase';
-import {saveRequest} from './save-request.mjs';
 import {canOpenPage} from './access-utils.mjs';
-import {requestReceiptDeletion} from './receipt-deletion.mjs';
-import MoneyInput from './money-input';
 import {refreshAfterSave} from './data-refresh.mjs';
 import AppIcon from './app-icons';
 import {money,receiptNumber} from './supplier-utils.mjs';
+import {ledgerQuery} from './customer-ledger-utils.mjs';
+import {canAdjustPayment,paymentDate} from './payment-adjustment.mjs';
+import StatementPaymentEditor from './statement-payment-editor';
+import PaymentAdjustmentNotice from './payment-adjustment-notice';
 
-export default function CustomerPaymentHistory({profile,initialId,initialAction='update',backLabel='تسديد جديد',onBack,onChanged}){
+export default function CustomerPaymentHistory({profile,initialId,initialAction='update',backLabel='تسديد جديد',onBack,onChanged,a4}){
  const canRequest=canOpenPage(profile,'deletionRequests');
- const [rows,setRows]=useState([]),[query,setQuery]=useState(''),[offset,setOffset]=useState(0),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[selected,setSelected]=useState(null),[action,setAction]=useState('update'),[amount,setAmount]=useState(''),[notes,setNotes]=useState(''),[refresh,setRefresh]=useState(0);
- const attempt=useRef(null),editor=useRef(null),opening=useRef(false);
- useEffect(()=>{let live=true;setLoading(true);const timer=setTimeout(async()=>{try{const r=await supabase.rpc('solar_customer_payment_manage',{action:'list',payload:{query,offset}});if(r.error)throw r.error;if(live)setRows(r.data.rows||[]);}catch(e){if(live)setError(e.message||'تعذر تحميل سجل التسديدات.');}finally{if(live)setLoading(false);}},query?180:0);return()=>{live=false;clearTimeout(timer);};},[query,offset,refresh]);
- const open=useCallback(async(id,operation='update')=>{if(opening.current||attempt.current||(operation==='delete'&&!canRequest))return;opening.current=true;setBusy(true);setError('');setMessage('');try{const r=await supabase.rpc('solar_customer_payment_manage',{action:'get',payload:{id}});if(r.error)throw r.error;setSelected(r.data);setAction(operation);setAmount(String(Math.abs(r.data.total)));setNotes(r.data.notes||'');}catch(e){if(e.code==='42501'){setSelected(null);setRows([]);setRefresh(n=>n+1);}setError(e.message||'تعذر فتح التسديد.');}finally{opening.current=false;setBusy(false);}},[canRequest]);
- useEffect(()=>{if(initialId)open(initialId,initialAction);},[initialId,initialAction,open]);
- useEffect(()=>{if(selected)editor.current?.scrollIntoView({block:'start',behavior:'smooth'});},[selected]);
- const newTotal=action==='delete'?0:(selected?.cash?1:-1)*Number(amount),remaining=Number(selected?.balance||0)+Number(selected?.total||0)-newTotal,cashAfter=Number(selected?.cashBalance||0)+(selected?.cash?newTotal-Number(selected.total):0);
- async function submit(e){e.preventDefault();if(busy||!selected||(action==='delete'&&!canRequest))return;const payload={id:selected.id,expectedToken:selected.token,...(action==='update'?{amount:Number(amount),notes}:{})},signature=JSON.stringify({action,payload});
-  if(action==='update'&&(!Number.isFinite(Number(amount))||Number(amount)<=0)){setError('أدخل مبلغاً صحيحاً أكبر من صفر.');return;}
-  if(attempt.current&&attempt.current.signature!==signature){setError('أعد تأكيد العملية السابقة بنفس البيانات.');return;}
-  if(!attempt.current)attempt.current={id:crypto.randomUUID(),signature};setBusy(true);setError('');
-  try{if(action==='delete'){const pending=await requestReceiptDeletion(selected.id,attempt.current.id,profile);attempt.current=null;if(pending){setSelected(null);setMessage('تم إرسال طلب حذف التسديد للإدارة؛ الحساب والقاصة لم يتغيرا.');}return;}const r=await saveRequest(signal=>supabase.rpc('solar_customer_payment_manage',{action,request_id:attempt.current.id,payload}).abortSignal(signal));if(r.error)throw r.error;attempt.current=null;setSelected(null);setMessage(action==='delete'?'تم حذف التسديد وتصحيح حساب الزبون والقاصة.':'تم تعديل التسديد وتصحيح حساب الزبون والقاصة.');setRefresh(n=>n+1);refreshAfterSave(onChanged,()=>setError('تمت العملية؛ حدّث بيانات البرنامج لإظهارها في بقية الأقسام.'));}
-  catch(e){if(e.code)attempt.current=null;if(e.code==='42501'){setSelected(null);setRows([]);setRefresh(n=>n+1);}setError(e.code?e.message:'لم يتأكد الرد؛ أعد تأكيد العملية بنفس البيانات ولن تتكرر.');}finally{setBusy(false);}
+ const [rows,setRows]=useState([]),[query,setQuery]=useState(''),[offset,setOffset]=useState(0);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(''),[result,setResult]=useState(null);
+ const [selected,setSelected]=useState(null),[action,setAction]=useState(initialAction),[refresh,setRefresh]=useState(0);
+ const origin=useRef(null),panel=useRef(null),initial=useRef(initialId);
+ useEffect(()=>{
+  let live=true;
+  setLoading(true);setError('');
+  const controller=new AbortController();
+  const timer=setTimeout(async()=>{
+   try{
+    const r=await supabase.rpc('solar_customer_payment_manage',{action:'list',payload:{query:ledgerQuery(query),offset}}).abortSignal(controller.signal);
+    if(r.error)throw r.error;
+    if(!live)return;
+    const list=(r.data.rows||[]).map(row=>({...row,kind:'customer_payment'}));
+    setRows(list);
+    if(initial.current!=null){
+     const row=list.find(row=>String(row.id)===String(initial.current));
+     if(row)setSelected(row);
+     else if(initialAction==='update')setSelected({id:initial.current,kind:'customer_payment'});
+     initial.current=null;
+    }
+   }catch(e){if(live){setRows([]);setError(e.message||'تعذّر تحميل سجل التسديدات.');}}
+   finally{if(live)setLoading(false);}
+  },query?180:0);
+  return()=>{live=false;clearTimeout(timer);controller.abort();};
+ },[query,offset,refresh,initialAction]);
+ function open(row,operation,node){
+  setAction(operation);setSelected(row);setResult(null);origin.current=node;
  }
- return <section className="accountWorkspace receiptHistoryWorkspace"><header className="workspaceHead"><div><h1>تسديدات الجملة</h1><p>ابحث عن الوصل، ثم اختر الوصل المطلوب.</p></div><button type="button" className="uiButton primary" disabled={busy||!!attempt.current} onClick={onBack}><AppIcon name="add" size={17}/>{backLabel}</button></header>
- {error&&<p className="accountAlert error" role="alert">{error}</p>}{message&&<p className="workflowSuccess" role="status">{message}</p>}
- {selected&&(action!=='delete'||canRequest)&&<form className="receiptEditPanel" ref={editor} onSubmit={submit}><header><div><h2>{action==='delete'?'حذف التسديد':'تعديل التسديد'} #{receiptNumber(selected)}</h2><p>{selected.party} · قاصة {selected.cashOwnerName}</p></div><button type="button" disabled={busy||!!attempt.current} className="uiButton secondary" onClick={()=>setSelected(null)}>إلغاء</button></header><fieldset disabled={busy||!!attempt.current}>{action==='update'?<><label>{selected.cash?'مبلغ التسديد':'المبلغ المضاف على الحساب'} · د.ع<MoneyInput aria-label="مبلغ تعديل تسديد الجملة" value={amount} onChange={setAmount} required/></label><label>ملاحظات الوصل<textarea aria-label="ملاحظات تعديل تسديد الجملة" value={notes} onChange={e=>setNotes(e.target.value)} maxLength={2000}/></label></>:<p className="receiptDeleteNotice">طلب حذف هذا الوصل بقيمة <b>{money(Math.abs(selected.total))} د.ع</b> من حساب {selected.party}. يبقى الحساب والقاصة كما هما لحين موافقة الإدارة.</p>}
- <div className="receiptChangePreview"><div><span>رصيد الزبون بعد {action==='delete'?'الحذف':'التعديل'}</span><b data-testid="receipt-new-balance">{money(remaining)} د.ع</b></div><div><span>قاصة {selected.cashOwnerName} بعد العملية</span><b data-testid="receipt-new-cash">{money(cashAfter)} د.ع</b></div></div><p className="formHint">{selected.cash?'يُعدّل النقد في قاصة صاحب الوصل الأصلي.':'هذه إضافة غير نقدية؛ يتغيّر حساب العميل فقط.'}</p></fieldset><button type="submit" className={'uiButton wide '+(action==='delete'?'receiptDeleteConfirm':'primary')} disabled={busy||!Number.isFinite(newTotal)||(action==='update'&&selected.cash&&cashAfter<0)}>{busy?'جاري التنفيذ…':attempt.current?'إعادة تأكيد العملية':action==='delete'?'إرسال طلب حذف التسديد':'حفظ تعديل التسديد'}</button>{action==='update'&&selected.cash&&cashAfter<0&&<p className="accountAlert error">رصيد قاصة صاحب الوصل لا يكفي لعكس المبلغ.</p>}</form>}
- <div className="receiptHistorySearch"><label>بحث بالاسم أو رقم الوصل<input aria-label="بحث سجل تسديدات الجملة" value={query} disabled={busy||!!attempt.current} onChange={e=>{setQuery(e.target.value);setOffset(0);}} placeholder="اسم الزبون أو رقم الوصل…"/></label><button type="button" className="uiButton secondary" disabled={loading||busy||!!attempt.current} onClick={()=>{setError('');setRefresh(n=>n+1);}}>تحديث السجل</button></div>
- {loading?<p role="status">جاري تحميل التسديدات…</p>:<div className="receiptHistoryList">{rows.slice(0,50).map(row=><article className="receiptHistoryCard" key={row.id}><header><div><h2>{row.party}</h2><span>وصل #{receiptNumber(row)} · {new Date(row.date).toLocaleDateString('en-GB')}</span></div><b>{money(Math.abs(row.total))} <small>د.ع</small></b></header><p>{row.cash?'تسديد نقدي':'إضافة على الحساب'} · قاصة {row.cashOwnerName}</p>{row.notes&&<p className="receiptHistoryNote">{row.notes}</p>}<div className="receiptHistoryActions">{row.canManage?<><button type="button" className="uiButton primary" disabled={busy||!!attempt.current} onClick={()=>open(row.id,'update')}>تعديل التسديد</button>{canRequest&&<button type="button" className="uiButton receiptDelete" disabled={busy||!!attempt.current} onClick={()=>open(row.id,'delete')}>حذف التسديد</button>}</>:<small>التعديل متاح لصاحب القاصة أو الأدمن.</small>}</div></article>)}{!rows.length&&<p className="uiEmpty">لا توجد تسديدات مطابقة للبحث.</p>}</div>}
- {(offset>0||rows.length>50)&&<div className="uiPagination"><button disabled={!offset||loading||busy||!!attempt.current} onClick={()=>setOffset(n=>Math.max(0,n-50))}>السابق</button><span>{offset+1}–{offset+Math.min(rows.length,50)}</span><button disabled={rows.length<=50||loading||busy||!!attempt.current} onClick={()=>setOffset(n=>n+50)}>التالي</button></div>}
+ function close(saved){
+  setSelected(null);
+  if(saved){
+   setResult(saved);setRefresh(n=>n+1);
+   refreshAfterSave(onChanged,()=>setError('تم الحفظ. حدّث بيانات البرنامج لإظهار التغيير في بقية الأقسام.'));
+  }
+  requestAnimationFrame(()=>{
+   const target=!saved&&origin.current?.isConnected?origin.current:panel.current;
+   target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});
+  });
+ }
+ return <section ref={panel} tabIndex={-1} className="accountWorkspace receiptHistoryWorkspace">
+  {selected&&<StatementPaymentEditor profile={profile} movement={selected} action={action} backLabel="رجوع إلى السجل"
+    amountLabel="مبلغ تعديل تسديد الجملة" onBack={()=>close()} onChanged={close}/>}
+  <div hidden={!!selected} className="paHistory">
+   <header className="workspaceHead"><div><h1>تسديدات الجملة</h1><p>ابحث باسم العميل أو برقم وصل التسديد الأصلي.</p></div>
+    <button type="button" className="uiButton primary" onClick={onBack}><AppIcon name="add" size={17}/>{backLabel}</button></header>
+   {error&&<p className="accountAlert error" role="alert">{error}</p>}
+   <PaymentAdjustmentNotice result={result} a4={a4}/>
+   <div className="receiptHistorySearch"><label>بحث بالاسم أو رقم الوصل<input aria-label="بحث سجل تسديدات الجملة" value={query}
+    onChange={e=>{setQuery(e.target.value);setOffset(0);}} placeholder="اسم الزبون أو رقم الوصل…"/></label>
+    <button type="button" className="uiButton secondary" disabled={loading} onClick={()=>setRefresh(n=>n+1)}>تحديث السجل</button></div>
+   {loading?<p role="status">جارٍ تحميل التسديدات…</p>:<div className="receiptHistoryList">
+    {rows.slice(0,50).map(row=>{
+     const editable=row.cash?canAdjustPayment(profile,row):row.canManage;
+     return <article className="receiptHistoryCard" key={row.id}>
+      <header><div><h2>{row.party}</h2><span>وصل <bdi>#{receiptNumber(row)}</bdi> · <bdi>{paymentDate(row.date)}</bdi></span></div>
+       <b><bdi>{money(Math.abs(row.total))}</bdi> <small>د.ع</small></b></header>
+      <p>{row.cash?'تسديد نقدي':'إضافة على الحساب'} · قاصة {row.cashOwnerName}</p>
+      {row.hasAdjustments&&<div className="paArchiveNet"><div>صافي التسديد الحالي <b><bdi>{money(row.netTotal)}</bdi> د.ع</b></div></div>}
+      {row.notes&&<p className="receiptHistoryNote">{row.notes}</p>}
+      <div className="receiptHistoryActions">{editable?<><button type="button" className="uiButton primary" onClick={e=>open(row,'update',e.currentTarget)}>تعديل التسديد</button>
+       {canRequest&&!row.hasAdjustments&&<button type="button" className="uiButton receiptDelete" onClick={e=>open(row,'delete',e.currentTarget)}>حذف التسديد</button>}</>:
+       <small>التعديل غير متاح لهذا الوصل.</small>}</div>
+     </article>;
+    })}
+    {!rows.length&&!error&&<p className="uiEmpty">لا توجد تسديدات مطابقة للبحث.</p>}
+   </div>}
+   {(offset>0||rows.length>50)&&<div className="uiPagination">
+    <button disabled={!offset||loading} onClick={()=>setOffset(n=>Math.max(0,n-50))}>السابق</button>
+    <span>{offset+1}–{offset+Math.min(rows.length,50)}</span>
+    <button disabled={rows.length<=50||loading} onClick={()=>setOffset(n=>n+50)}>التالي</button></div>}
+  </div>
  </section>;
 }

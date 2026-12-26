@@ -33,7 +33,7 @@ export function LedgerHero({account,period,options,totals,ready,invalid}){
   </div>
   {!invalid&&<div className="ledgerMetrics">
    <div><span><i/>{totals.restricted?'المبيعات الظاهرة':dated?'مبيعات الفترة':'إجمالي المبيعات'}</span><b><IQD amount={totals.sales}/></b></div>
-   <div><span><i/>{totals.restricted?'التسديدات الظاهرة':dated?'تسديدات الفترة':'إجمالي التسديدات'}</span><b><IQD amount={totals.payments}/></b></div>
+   <div><span><i/>{totals.restricted?'صافي التسديدات الظاهرة':dated?'صافي تسديدات الفترة':'صافي التسديدات'}</span><b><IQD amount={totals.payments}/></b></div>
   </div>}
   {!invalid&&dated&&<div className="ledgerDated">
    <span>رصيد نهاية الفترة <bdi>{periodCaption(options)}</bdi></span>
@@ -102,7 +102,7 @@ export function LedgerControls({options,period,update,expanded,toggle,reset,inva
    <button type="button" onClick={reset}>مسح التصفية</button>
   </div>}
   {!invalid&&(category!=='all'||query.trim())&&period.rows.length>0&&<div className="ledgerMatch">
-   <span>مجموع {category==='payments'?'التسديدات':category==='invoices'?'المبيعات':'أثر الحركات'} المعروضة</span>
+   <span>{category==='payments'?'صافي التسديدات':category==='invoices'?'مجموع المبيعات':'مجموع أثر الحركات'} المعروضة</span>
    <b><IQD amount={category==='payments'?period.visibleTotals.payments:category==='invoices'?period.visibleTotals.sales:period.visibleTotals.net}/></b>
   </div>}
  </div>;

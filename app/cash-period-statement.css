@@ -1,9 +1,128 @@
-.cashPeriodStatement{margin-block:22px}.cashPeriodStatement .panelTitle p{color:#607582;font-size:13px;line-height:1.8;margin:8px 0}.cashStatementFilters{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;gap:12px;align-items:end}.cashStatementFilters label{display:grid;gap:8px;color:#526c7b;font-size:13px;min-width:0}.cashStatementFilters input,.cashStatementFilters select{min-width:0;width:100%;height:48px;padding:8px;border:1px solid #ccdbe2;border-radius:12px;background:#f9fbfd;color:#17364b}.cashStatementSnapshot{color:#526c7b;font-size:13px;line-height:1.8}.cashStatementScroll{overflow:auto;margin-top:18px;border:1px solid #c4d4df;border-radius:12px;max-height:620px}.cashStatementScreen .cashStatementTable{min-width:720px;margin:0!important}.cashStatementScreen .cashStatementTable th{position:sticky;top:38px;z-index:1}.cashStatementScreen .cashStatementTable .cashStatementGroup{top:0}.cashStatementScreen .cashStatementTable td{font-size:12px!important}.cashStatementScreen .cashStatementTable th{font-size:12px!important}.cashStatementScreen .cashStatementTable th:first-child{width:115px}.cashStatementScreen .cashStatementScroll:focus-visible{outline:3px solid #0c9787;outline-offset:3px}@media(max-width:760px){.cashStatementFilters{grid-template-columns:1fr 1fr}.cashStatementFilters .uiButton{height:48px}.cashStatementFilters label:nth-child(3){grid-column:1 / -1}.cashStatementFilters .uiButton{grid-column:1 / -1}.cashPeriodStatement{padding:18px!important}.cashStatementScroll{max-height:520px}}
-
-.cashStatementSwipe{display:none}@media(max-width:760px){.cashStatementSwipe{display:block;color:#607582;font-size:12px;margin-bottom:0}}
-
 .systemExpenseEditor,.cancelInstallationExpenses{margin:18px 0;padding:18px;border:1px solid #bddbd1;border-radius:14px;background:#f2faf6}.systemExpenseEditor h3{margin-top:0}.systemExpenseEditor p,.cancelInstallationExpenses p{font-size:13px;color:#4b6c64;line-height:1.8}.systemExpenseEditor .workflowSecondary{margin-top:10px}
 
-/* Report context remains visible above its independent currency summaries. */
-.cashStatementContext{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:10px;margin-block:18px 14px;padding:14px;border:1px solid #c7d9e2;border-radius:12px;background:#f3f8fb}.cashStatementContext>div{display:grid;gap:7px;min-width:0}.cashStatementContext span{font-size:11px;color:#526979}.cashStatementContext strong{font-size:13px;color:#153d50;line-height:1.8;overflow-wrap:anywhere}.cashStatementFinalBalance{background:#eaf7f1;border-radius:8px;padding:8px!important}.cashPeriodStatement .cfReportSummary h3{font-size:15px;color:#123b4e}.cashPeriodStatement .cfReportSummary dd{font-variant-numeric:tabular-nums}.cashStatementScroll{overscroll-behavior:contain;scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}.cashStatementScreen .cashStatementTable{min-width:820px}.cashStatementScreen .cashStatementTable td{font-size:13px!important}.cashStatementScreen .cashStatementTable th{font-size:12px!important}.cashStatementScreen .cashStatementTable td:last-child{font-weight:700;background:#f0f7fa}.cashStatementScreen .cashStatementTable .cashStatementLongNumber{font-size:11px}.cashStatementScreen .cashStatementTable td bdi{white-space:nowrap}.cashPeriodStatement .cashStatementEquation{font-size:12px}
-@media(max-width:760px){.cashStatementContext{grid-template-columns:1fr 1fr;padding:12px;gap:12px}.cashStatementContext>div:first-child{grid-column:1/-1}.cashStatementContext strong{font-size:12px}.cashStatementSwipe{line-height:1.8}.cashStatementScroll{max-height:65vh}.cashPeriodStatement .cfReportSummary dd{font-size:17px}.cashStatementFinalBalance{grid-column:1/-1}}
+/* Period statement. Keep currency, direction and cashbox identity on screen. */
+.cashFinanceV2 .csStatement{--ink:#103749;--soft:#506a78;--line:#d4e3e9;--green:#006957;--red:#a02e25;min-width:0;color:var(--ink);scroll-margin-block-start:98px;outline:0}
+.csStatement .csMain:not([hidden]),.csBooks,.csControl,.csOverview,.csEntries{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}
+.csStatement .csMain[hidden]{display:none}
+.csStatement :where(h2,h3,p,dl,dd){margin:0}
+.csStatement :where(button,input,select,summary,details,span,dd,strong,b,bdi,label){min-width:0;overflow-wrap:anywhere;line-height:1.65}
+.csStatement :where(button,summary,select){cursor:pointer}
+.csStatement summary{list-style:none}
+.csStatement summary::-webkit-details-marker{display:none}
+.csStatement :is(summary,input,select,button):focus-visible{outline:3px solid #50a9b1;outline-offset:2px}
+.csStatement .csControl,.csBook,.csTotal,.csEmpty{border:1px solid var(--line);background:#fff;border-radius:18px;box-shadow:0 4px 10px #123c4d05}
+.csStatement .csControl{padding:16px;gap:12px}
+.csStatement .csControl header,.csTotal header,.csLine,.csRange,.csClosing,.csRunning,.csTotal dl>div,.csBookHeading,.csFilterNote{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
+.csControl header h2,.csTotal header span,.csBookHeading span,.csStamp,.csStatement .csControl button,.csStatement .csSecondary,.csKind,.csStatementLink span{display:flex;align-items:center;gap:8px}
+.csStatement .csControl h2{font-size:1.1rem;color:var(--ink);font-weight:700;line-height:1.7}
+.csControl h2 small,.csBookCount{color:var(--green);font-size:.85rem;font-weight:bold}
+.csStatement .csControl button,.csStatement .csSecondary{min-height:43px;justify-content:center;border:1px solid #c9e1df;background:#f1f9f7;color:#075d53;border-radius:12px;padding:7px 13px;font:inherit;font-weight:700;font-size:.91rem}
+.csStatement .csControl label{display:grid;gap:6px;font-weight:700;color:var(--soft);font-size:.92rem}
+.csStatement .csControl input,.csStatement .csControl select{width:100%;max-width:100%;min-width:0;min-height:48px;padding:9px 12px;border:1px solid #cbdde4;border-radius:12px;margin:0;background-color:#f9fcfd;color:var(--ink);font:inherit;font-size:1rem}
+.csStatement .csControl select{padding-inline-end:27px}
+.csStatement .csControl .csSearch{display:flex;gap:10px;align-items:center;padding:0 12px;background:#f8fbfc;border:1px solid #cbdde4;border-radius:12px}
+.csStatement .csSearch:focus-within{border-color:#05857a;box-shadow:0 0 0 2px #e0f3f0}
+.csStatement .csSearch input[type=search]{border:0;outline:0;padding-inline:0;background:transparent;box-shadow:none;font-weight:400}
+.csStatement .csChoice{display:flex;flex-wrap:wrap;gap:5px;padding:4px;background:#edf3f5;border-radius:13px}
+.csStatement .csChoice button{flex:1 1 71px;min-height:42px;background:transparent;color:#365463;font-size:.9rem;border-color:transparent;line-height:1.55;padding:6px 4px;border-radius:10px}
+.csStatement .csChoice button[aria-pressed=true]{background:#08695f;color:white;box-shadow:0 2px 5px #082e3c12}
+.csStatement .csChoice:first-of-type button{flex-basis:90px}
+.csRange,.csTime,.csFilterNote p{font-size:.88rem;color:var(--soft)}
+.csRange bdi,.csTime bdi,.csStamp bdi{font-variant-numeric:tabular-nums;direction:ltr}
+.csDates,.csSort,.csBookFigures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.csSort{grid-template-columns:minmax(0,1fr) auto}
+.csOverview{grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:11px}
+.csTotal{--tone:#07665c;--tint:#e6f6ef;min-width:0;border-radius:16px;overflow:hidden;align-self:start}
+.csTotal.USD{--tone:#164d88;--tint:#ecf4ff}
+.csTotal header,.csClosing{padding:12px 16px 0;background:var(--tone);color:#fff}
+.csTotal header span{font-size:1.02rem;font-weight:700}
+.csTotal header bdi{font-size:.82rem;font-weight:bold;color:white;border:1px solid #ffffff70;letter-spacing:1px;padding:1px 9px;border-radius:8px}
+.csClosing{padding:6px 16px 14px;gap:2px 10px}
+.csClosing small{color:#f4ffff;font-size:.93rem}
+.csClosing strong,.csClosing .cfCurrencyUnit,.csClosing bdi{color:#fff}
+.csClosing strong{font-size:clamp(1.2rem,5.1vw,1.65rem);line-height:1.6}
+.csClosing .isDebt bdi{background:#ffe2d8;color:#951c13;padding:1px 6px;border-radius:7px}
+.csTotal dl{padding:3px 16px 6px}
+.csTotal dl>div{padding:8px 0;align-items:baseline}
+.csTotal dl>div+div{border-top:1px solid #e6edf0}
+.csTotal dt{font-size:.92rem}
+.csTotal dd{font-weight:bold;font-size:1.03rem;max-width:100%}
+.csTotal .csIn,.csPlus .csDelta,.csPlus .csKind small{color:var(--green)}
+.csTotal .csOut,.csMinus .csDelta,.csMinus .csKind small{color:var(--red)}
+.csTotal .csHeld{color:#80500f}
+.csTotal .csMatched{background:var(--tint);color:var(--tone)}
+.csStatement .csFigure,.csStatement .cfFigure{display:inline;white-space:normal;font-variant-numeric:tabular-nums}
+.csStatement .cfCurrencyUnit{font-size:.77em;white-space:nowrap;color:inherit}
+.csStatement .cfFigure bdi{color:inherit;font-family:inherit;overflow-wrap:anywhere;white-space:normal}
+.csStatement .csExportPanel{display:grid;gap:8px;background:#f4f8fb;padding:12px;border-radius:10px;min-width:0}
+.csExportPanel p,.csExtra,.csFilterNote{font-size:.92rem;line-height:1.8;color:var(--soft)}
+.csFilterNote{padding:10px;background:#fff9ec;border-radius:12px}
+.csFilterNote p{flex:1 1 170px;color:#74481c}
+.csBook{align-self:start;scroll-margin-top:95px;overflow:hidden}
+.csBook>summary{padding:14px 16px;display:grid;gap:10px;background:#f7fafc}
+.csBookHeading{font-weight:700;font-size:1.03rem}
+.csBookHeading span{flex:1}
+.csBookHeading bdi{font-size:.86rem;color:#416370}
+.csBookFigures{font-size:.85rem;color:var(--soft)}
+.csBookFigures>span{gap:3px}
+.csBookFigures b{color:var(--ink);font-size:1.02rem}
+.csEntries{gap:0;padding:0 15px}
+.csMovement{padding:15px 0;border-top:1px solid var(--line);scroll-margin-top:98px}
+.csMovement summary{display:grid;gap:9px}
+.csStatement .csKind{font-weight:bold;color:var(--ink);font-size:1rem}
+.csKind small{background:#edf3f6;display:inline-block;font-weight:bold;border-radius:7px;font-size:.81rem;padding:3px 8px;flex-shrink:0}
+.csPlus .csKind small{background:#e0f7ee}
+.csMinus .csKind small{background:#ffece5}
+.csDelta{font-size:1.12rem;max-width:100%}
+.csParty{font-size:1rem;text-align:right;color:var(--ink)}
+.csStamp{flex-wrap:wrap;gap:5px 15px;color:var(--soft);font-size:.86rem}
+.csStamp svg{margin-inline-start:auto}
+.csMovement[open] .csStamp svg,.csBook[open]>.csBookHeading svg:last-child,.csBook[open]>summary>.csBookHeading>svg{transform:rotate(180deg)}
+.csRunning{border-radius:9px;padding:8px 11px;background:#eef5f8;color:#335469;font-size:.87rem}
+.csRunning strong{color:var(--ink);font-size:.99rem}
+.csExtra{display:grid;gap:5px;margin-top:9px;padding:9px 12px;background:#fbfdfd;border:1px solid #dde8eb;border-radius:10px;overflow-wrap:anywhere}
+.csExtra .csNote{white-space:pre-wrap;color:#254c62}
+.csExtra .csSecondary,.csEntries>.csSecondary{width:100%;margin:6px 0}
+.csEmpty{text-align:center;padding:18px;color:var(--soft)}
+.cashFinanceV2 .csStatementLink{display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid #b5dad6;color:#075b54;background:#eaf8f5;border-radius:15px;padding:13px 16px;min-height:54px;font-weight:700;margin-top:12px}
+@media(min-width:820px){.csStatement .csControl{padding:18px 22px}.csControl .csChoice:first-of-type button{flex-basis:100px}.csBookFigures{gap:22px}.csBookHeading span{font-size:1.15rem}.csBook .csMovement summary{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;column-gap:18px}.csMovement summary>.csLine,.csParty{grid-column:1}.csRunning{grid-row:1;grid-column:2}.csMovement summary>.csStamp{grid-row:2;grid-column:2}.csDates,.csSort{gap:14px}.csStatement .csControl{gap:14px}.csStatement .csChoice button{flex-basis:105px}}
+@media(max-width:435px){.csStatement .csControl,.csBook>summary{padding:12px}.csEntries{padding-inline:12px}.csStatement .csChoice[aria-label="الفترة"] button{flex-basis:27%}.csStatement .csDates{grid-template-columns:minmax(0,1fr)}.csStatement .csControl .csSort button{padding-inline:7px}.csStatement .csClosing,.csTotal header{padding-inline:13px}.csTotal dl{padding-inline:13px}}
+@media(max-width:355px){.csBookFigures,.csSort{grid-template-columns:minmax(0,1fr)}.csStatement .csChoice button{flex-basis:25%}.csStamp{gap:6px}.csStatement .csControl h2{font-size:1rem}.csTotal dd{font-size:1rem}.csBook .csKind{font-size:.94rem}.csStatement .csControl button{font-size:.87rem}}
+.cashFinanceV2 .csStatement .csControl .csSearch input[type=search]{border:none!important;border-radius:0;box-shadow:none!important;outline:none!important;background:transparent;padding-inline:0}
+.csMatches,.csMatches>div,.csMatches>div>span{display:grid;min-width:0;gap:6px}
+.csMatches>div{grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));font-size:.88rem;line-height:1.65}
+.csMatches>div>span{background:#edf8f3;color:#006859;border-radius:10px;padding:8px;gap:3px}
+.csMatches>div>span:nth-child(2){background:#fff4ef;color:#953523}
+.csMatches>div>span:last-child{background:#edf5fa;color:#194e69}
+.csMatches>div b{font-size:1rem;overflow-wrap:anywhere}
+@media(max-width:480px){
+ .csMatches>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .csMatches>div>span:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+}
+.csStatement .csBookFigures>span{display:flex;flex-direction:column;align-items:flex-start}
+.csStatement .csBookFigures b{display:block}
+.csStatement .csBookFigures b .cfFigure{display:inline}
+
+/* The movements tab uses the same date controls and currency totals. */
+.cashFinanceV2 .cfLedgerFilters header,.cashFinanceV2 .cfLedgerRanges{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.cashFinanceV2 .cfLedgerFilters header h2{margin:0;font-size:1.09rem;color:#123849}
+.cashFinanceV2 .cfLedgerFilters button{display:inline-flex;gap:6px;justify-content:center;align-items:center;min-height:43px;background:#f1f9f7;color:#075d53;border:1px solid #c9e1df;border-radius:11px;line-height:1.6;padding:7px 10px;font-size:.92rem;font-weight:700}
+.cashFinanceV2 .cfLedgerFilters :is(input,select){min-height:47px;max-width:100%;min-width:0;width:100%;font-size:1rem}
+.cashFinanceV2 .cfLedgerFilters .cfSearch input[type=search]{background:transparent;border:0!important;outline:none!important;box-shadow:none!important;padding-inline:0}
+.cashFinanceV2 .cfLedgerFilters .cfSearch:focus-within{outline:2px solid #52988e;outline-offset:1px}
+.cashFinanceV2 .cfLedgerRanges{padding:4px;background:#edf3f5;border-radius:13px;gap:4px}
+.cashFinanceV2 .cfLedgerRanges button{flex:1 1 70px;border-color:transparent;background:none;color:#345361;padding-inline:5px;min-width:0;font-size:.9rem}
+.cashFinanceV2 .cfLedgerRanges button[aria-pressed=true]{background:#08695f;color:#fff}
+.cashFinanceV2 .cfLedger .cfFilterGrid label{font-size:.92rem;color:#365462;font-weight:700}
+.cashFinanceV2 .cfLedger .cfFilterActions button{flex:1}
+.cashFinanceV2 .cfLedger .cfCurrencySummary{display:grid;gap:8px;border-radius:14px;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;background:#fff}
+.cashFinanceV2 .cfLedger .cfCurrencySummary>strong,.cashFinanceV2 .cfLedger .cfCurrencySummary .cfSummaryNet{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;grid-column:1/-1;font-size:1rem}
+.cashFinanceV2 .cfLedger .cfCurrencySummary>strong bdi{font-size:.85rem;color:#49616d}
+.cashFinanceV2 .cfLedger .cfCurrencySummary>span{border:0;padding:8px 10px;background:#eff8f4;min-width:0;border-radius:9px;overflow-wrap:anywhere;line-height:1.6}
+.cashFinanceV2 .cfLedger .cfCurrencySummary>span:nth-child(3){background:#fff4ee}
+.cashFinanceV2 .cfLedger .cfCurrencySummary .cfSummaryNet{background:#edf4f8}
+.cashFinanceV2 .cfLedger .cfCurrencySummary>span>span{font-size:.86rem;color:#2f5260}
+.cashFinanceV2 .cfLedger .cfCurrencySummary b{font-size:1rem}
+.cashFinanceV2 .cfLedger .cfCurrencySummary b :is(bdi,.cfFigure){white-space:normal;overflow-wrap:anywhere}
+@media(max-width:719px){.cashFinanceV2 .cfLedger .cfFilterGrid .cfWideFilter{grid-column:1/-1}}
+@media(max-width:355px){.cashFinanceV2 .cfLedger .cfFilterGrid,.cashFinanceV2 .cfLedger .cfCurrencySummary{grid-template-columns:minmax(0,1fr)}}

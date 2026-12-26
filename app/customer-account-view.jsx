@@ -6,6 +6,7 @@ import CustomerNameEditor from './customer-name-editor';
 import {canRenameCustomer} from './customer-utils.mjs';
 import CustomerOwnerTransfer from './customer-owner-transfer';
 import CustomerOwnershipGuard from './customer-ownership-guard';
+import PaymentAdjustmentNotice from './payment-adjustment-notice';
 import StatementPaymentEditor from './statement-payment-editor';
 import {canOpenPage,isAdministrator} from './access-utils.mjs';
 import {deletionResultMessage} from './receipt-deletion.mjs';
@@ -38,7 +39,7 @@ function AccountContents({profile,account,onAccountChanged,renderSaleEditor,onDe
  }
  function cancel(){setEditor(null);restoreOrigin();}
  async function refreshAfterSave(result){
-  if(result?.message)setNotice(result.message);
+  if(result?.message)setNotice(result.movementId?result:result.message);
   setSaving(true);
   try{await onAccountChanged();}catch{if(live.current)setError('تم حفظ التغيير. أعد تحديث الحساب لعرض الرصيد والوصل.');}
   finally{if(live.current){setRevision(n=>n+1);setEditor(null);setSaving(false);restoreOrigin();}}
@@ -99,7 +100,7 @@ function AccountContents({profile,account,onAccountChanged,renderSaleEditor,onDe
   ? renderSaleEditor({movementId:selected.id,customerId:account.id,onSaved:()=>refreshAfterSave({message:'تم تعديل وصل البيع.'}),onCancel:cancel})
   : <StatementPaymentEditor profile={profile} movement={selected} action={editor.action} onBack={cancel} onChanged={refreshAfterSave}/>);
  return <>
-  {notice&&<p className="miniSuccess" role="status">{notice}</p>}
+  {notice&&typeof notice==='object'?<PaymentAdjustmentNotice result={notice} a4={props.a4}/>:notice&&<p className="miniSuccess" role="status">{notice}</p>}
   {error&&<p className="miniAlert" role="alert">{error}</p>}
   <div hidden={!!form}>
    <CustomerLedger {...props} account={account} documentRevision={revision} renderReceiptActions={receiptActions} receiptManagement={receiptManagement}

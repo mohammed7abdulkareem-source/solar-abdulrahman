@@ -67,7 +67,7 @@ begin
   perform set_config('request.jwt.claim.sub',target_id::text,true);
   statement:=public.solar_customer_statement(cid);
   assert (statement->>'balance')::numeric=1070,'transferred balance changed';
-  assert jsonb_array_length(statement->'rows')=3 and not exists(select 1 from jsonb_array_elements(statement->'rows') x where x->>'receiptRestricted' is distinct from 'true'),'prior receipts disclosed to target';
+  assert jsonb_array_length(statement->'rows')=4 and not exists(select 1 from jsonb_array_elements(statement->'rows') x where x->>'receiptRestricted' is distinct from 'true'),'prior receipts disclosed to target';
   begin perform public.solar_payment_history('get',jsonb_build_object('id',receipt_id));raise exception 'historical receipt ownership moved';exception when insufficient_privilege then null;end;
   begin perform pg_temp.pay_edit(is_system,'get',null,jsonb_build_object('id',receipt_id));raise exception 'new owner editing historical receipt';exception when insufficient_privilege then null;end;
   account:=pg_temp.pay_context(is_system,cid);
@@ -78,7 +78,8 @@ begin
 end $$;
 reset role;
 do $$begin
- assert (select count(*)=4 from public.transactions where party_id in(-418201,-418202) and kind in('customer_payment','system_payment') and created_by='00000000-0000-0000-0000-000000418202' and cashbox_user_id=created_by),'old receipts/cash changed or duplicate submission';
+ assert (select count(*)=6 and count(*) filter(where payment_mode='payment_supplement')=2 and sum(total)=260
+  from public.transactions where party_id in(-418201,-418202) and kind in('customer_payment','system_payment') and created_by='00000000-0000-0000-0000-000000418202' and cashbox_user_id=created_by),'old receipts/cash changed or duplicate submission';
  assert (select count(*)=2 from public.transactions where party_id in(-418201,-418202) and kind in('customer_payment','system_payment') and created_by='00000000-0000-0000-0000-000000418203' and cashbox_user_id=created_by),'new receipts attributed to wrong cashier';
 end $$;
 rollback;

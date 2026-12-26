@@ -61,21 +61,32 @@ begin
  begin perform public.solar_statement_system_payment('update',req,payload);raise exception 'replayed foreign request';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000002131',true);
  delete_context:=public.solar_receipt_delete_requests('context',null,jsonb_build_object('invoiceId',tid));
+ assert (delete_context->>'canRequest')::boolean is false and delete_context->>'blockedReason' is not null,'posted payment is deletable';
+ begin
+  perform public.solar_receipt_delete_requests('request',gen_random_uuid(),jsonb_build_object('invoiceId',tid,'expectedToken',delete_context->>'token'));
+  raise exception 'accepted deletion of payment with linked differences';
+ exception when raise_exception then if sqlerrm not like 'توجد حركات مرتبطة%' then raise;end if;end;
+ -- The ordinary approval flow still applies to an untouched payment.
+ account:=public.solar_system_payment_context(linked);
+ saved:=public.solar_system_payment_save(gen_random_uuid(),jsonb_build_object('customerId',linked,'invoiceId',linked,'mode','payment','amount',40,'expectedToken',account->>'token'));
+ tid:=(saved->>'id')::bigint;
+ delete_context:=public.solar_receipt_delete_requests('context',null,jsonb_build_object('invoiceId',tid));
  decision:=public.solar_receipt_delete_requests('request',gen_random_uuid(),jsonb_build_object('invoiceId',tid,'expectedToken',delete_context->>'token'));
- if decision->>'status' is distinct from 'pending' or (public.solar_statement_system_payment('get',null,jsonb_build_object('id',tid))->>'total')::numeric<>145 then raise exception 'deletion request changed receipt before approval';end if;
+ if decision->>'status' is distinct from 'pending' or (public.solar_system_payment_context(linked)->>'balance')::numeric<>(revised->>'remaining')::numeric-40 then raise exception 'deletion request changed receipt before approval';end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000002133',true);
  delete_context:=public.solar_receipt_delete_requests('get',(decision->>'id')::uuid,'{}');
  decision:=public.solar_receipt_delete_requests('approve',(decision->>'id')::uuid,jsonb_build_object('expectedToken',delete_context->>'reviewToken'));
  if decision->>'status' is distinct from 'approved' then raise exception 'payment approval failed';end if;
  account:=public.solar_system_payment_context(linked);
  select (x->>'remaining')::numeric into linked_before from jsonb_array_elements(account->'systems') x where (x->>'id')::bigint=linked;
- if linked_before<>650 or (account->>'balance')::numeric<>(revised->>'remaining')::numeric+145 then raise exception 'delete did not restore invoice allocation and account balance';end if;
+ if linked_before<>505 or (account->>'balance')::numeric<>(revised->>'remaining')::numeric then raise exception 'delete did not restore invoice allocation and account balance';end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000002131',true);
- if (public.solar_system_payment_context(linked)->>'cashBalance')::numeric<>before_cash-110 then raise exception 'delete did not restore original cashier';end if;
+ if (public.solar_system_payment_context(linked)->>'cashBalance')::numeric<>before_cash+35 then raise exception 'delete did not restore original cashier';end if;
 end $$;
 reset role;
 do $$begin
- if (select count(*) from solar_private.receipt_change_audit where action='system_payment_update' and actor_id='00000000-0000-0000-0000-000000002131')<>2 then raise exception 'wrong audit count';end if;
+ if (select count(*) from solar_private.receipt_change_audit where action='system_payment_update' and actor_id='00000000-0000-0000-0000-000000002131')<>1 or
+  (select count(*) from solar_private.receipt_change_audit where action='payment_difference' and actor_id='00000000-0000-0000-0000-000000002131')<>1 then raise exception 'wrong audit count';end if;
  if has_function_privilege('anon','public.solar_statement_system_payment(text,uuid,jsonb)','execute') or has_function_privilege('authenticated','solar_private.statement_payment_editable(public.transactions,public.customers,public.profiles)','execute') then raise exception 'unexpected grant';end if;
 end $$;
 rollback;

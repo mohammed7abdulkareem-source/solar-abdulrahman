@@ -106,7 +106,7 @@ function cashSummary({cash={},cashLedgers=[],collections={},handovers={},expense
  const balances=ledgers.length?table('حركة القاصة خلال الفترة',['العملة','رصيد البداية','الداخل','الخارج','رصيد النهاية','الرصيد الآن'],
   ledgers.map(row=>[currencyName(row.currency),...[row.opening,row.incoming,row.outgoing,row.closing,cash[row.currency]].map(value=>number(value,row.currency))])):'';
  const flows=[
-  ['تحصيلات الزبائن',collections],['مصاريف نقدية',expenses.cash],
+  ['صافي تحصيلات الزبائن بعد الردّ',collections],['مصاريف نقدية',expenses.cash],
   ['تسليمات للمستخدمين',handovers.outgoing],['استلامات من المستخدمين',handovers.incoming],
   ['صادر بانتظار الاستلام',handovers.pendingOutgoing],['وارد بانتظار الاستلام',handovers.pendingIncoming]
  ].filter(([,values])=>values).map(([text,values])=>[text,number(values.count),number(values.IQD,'IQD'),number(values.USD,'USD')]);
