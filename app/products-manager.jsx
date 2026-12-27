@@ -1,4 +1,5 @@
 'use client';
+import './record-browser.css';
 import {useRef,useState} from 'react';
 import {filteredStock} from './warehouse-utils.mjs';
 import {materialsByCode} from './record-browser-utils.mjs';
