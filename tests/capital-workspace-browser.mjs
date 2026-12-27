@@ -121,6 +121,22 @@ try{
  payload=s;
  await workspace.getByRole('button',{name:'إعادة المحاولة'}).click();await summary.waitFor();
  assert.equal(calls(),initial+2);
+ // The cash tab opens the same full workspace. Back goes to the capital
+ // summary first, then to the originating cash overview.
+ const cash=await h.open('admin','/?section=cash&cashView=profits');
+ const cashLink=cash.page.getByRole('tab',{name:'تفاصيل رأس المال'});
+ await cashLink.waitFor();
+ await cash.page.locator('.cfProfit .cfFinanceStats').getByText('-201,350',{exact:true}).waitFor();
+ await cashLink.click();
+ await cash.page.locator('.capHero').waitFor();
+ assert.equal(new URL(cash.page.url()).search,'?section=capital');
+ await cash.page.locator('[data-capital=stock]').click();
+ await cash.page.locator('.capDetail').waitFor();
+ await cash.page.locator('.capBack').click();
+ await cash.page.locator('.capHero').waitFor();
+ await cash.page.locator('.capBack').click();
+ await cashLink.waitFor();
+ assert.equal(new URL(cash.page.url()).search,'?section=cash&cashView=profits');
  assert.equal(fingerprint(),before);
  h.checks.capital={sizes,localNavigation:true,noEagerDocuments:true,print:true,filteredRows:41,untouched:true};
  await h.finish();

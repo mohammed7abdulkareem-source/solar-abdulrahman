@@ -136,3 +136,9 @@
   font-size:13px;line-height:1.6;
  }
 }
+
+/* Four totals in the cash overview. Leave room for full dinar amounts. */
+.cfProfit .cfFinanceStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cfProfit .cfFinanceStats>.cfPanel:last-child{grid-column:auto}
+.cfProfit .cfFinanceStats .cfPanel>strong{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-size:clamp(16px,4.3vw,23px)}
+@media(min-width:1060px){.cfProfit .cfFinanceStats{grid-template-columns:repeat(4,minmax(0,1fr))}}
