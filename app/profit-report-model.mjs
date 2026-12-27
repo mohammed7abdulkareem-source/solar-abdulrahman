@@ -18,6 +18,20 @@ function matchesPeriod(data,from,to,type){
  return data && (data.from??'')===from && (!to || data.to===to) && data.type===type;
 }
 
+function validDashboard(dashboard,owner){
+ const {lifetime,events}=dashboard||{};
+ return !!lifetime&&['earned','adjustments','employee','supplier','withdrawn'].every(key=>amount(lifetime[key]))
+  &&Array.isArray(events)&&events.every(event=>event?.ownerId&&(owner==='all'||event.ownerId===owner)
+    &&['settlement','withdrawal'].includes(event.kind)&&Number.isFinite(Date.parse(event.date))
+    &&['approved','employee','supplier','withdrawn'].every(key=>amount(event[key])));
+}
+
+function validAnalysis(items){
+ return Array.isArray(items)&&items.every(item=>item&&amount(item.qty)&&item.qty>0
+  &&['name','brand','code','id'].every(key=>item[key]==null||typeof item[key]==='string')
+  &&['actual','basis','sales'].every(key=>item[key]==null||amount(item[key])));
+}
+
 function validReceipt(row,admin){
  const receipt=row.receipt;
  if(receipt==null)return true;
@@ -27,11 +41,13 @@ function validReceipt(row,admin){
  if(Object.hasOwn(receipt,'wholesaleTier')&&(row.kind!=='sale'||!wholesaleLists.includes(receipt.wholesaleTier)))return false;
  if(!admin)return Object.keys(receipt).every(key=>key==='party'||key==='partyId'||key==='wholesaleTier');
  return [receipt.sales,receipt.expenses,receipt.installation].every(amount)
+  && (!Object.hasOwn(receipt,'items')||validAnalysis(receipt.items))
   &&(receipt.materials==null||amount(receipt.materials))&&typeof receipt.expensesOnCustomer==='boolean';
 }
 
 export function verifyProfitBalance(data,{owner,from,to,type,admin}){
  if(!matchesPeriod(data,from,to,type) || data.ownerId!==owner || data.currency!=='IQD'
+   || (data.dashboard!=null&&(!admin||!validDashboard(data.dashboard,owner)))
    || !amount(data.remaining) || !validPeriod(data.period) || !Array.isArray(data.rows)
    || !validReset(data.lastExternalReset) || (owner==='all'&&data.lastExternalReset!=null)
    || (data.userSettlements!=null&&(!admin||owner!=='all'||type!=='all'||!validExternal(data.userSettlements)||!amount(data.userSettlements.remaining)))
@@ -81,6 +97,7 @@ export function profitInvoiceRows(transactions,balance){
   return {...source,id:source?.id??(invoiceId==null?key:Number(invoiceId)),key,kind:row.kind,
    date:row.date,party:row.receiptRestricted?'أثر حسابي':source?.party||row.label,receiptNo:row.receiptRestricted?null:source?.receiptNo??row.receiptNo,
    receiptRestricted:!!row.receiptRestricted,charges,margins:invoiceMargins(balance,row),
+   ...(receipt?.items?{analysisItems:receipt.items,actualMaterials:receipt.materials}:{}),
    sales,cost,earned:row.value,settled:row.settled,available:row.available,
    profitOwnerId:row.ownerId,profitOwnerName:row.ownerName,deleted:false,incomplete:sales==null||cost==null};
  });
