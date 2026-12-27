@@ -10,7 +10,7 @@ const ids={admin:'00000000-0000-0000-0000-000000003530',seller:'00000000-0000-00
 const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 function session(uid){const raw=encode({alg:'HS256',typ:'JWT'})+'.'+encode({role:'authenticated',sub:uid,exp:Math.floor(Date.now()/1000)+3600});return {access_token:raw+'.'+createHmac('sha256',secret).update(raw).digest('base64url'),refresh_token:'local-fixture',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:{id:uid,email:'fixture@local.test',aud:'authenticated'}};}
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']}),contexts=[],failures=[],saved=[];
-const dir='/workspace/solar-review/v353/browser';await mkdir(dir,{recursive:true});
+const dir=process.env.SOLAR_ARTIFACT_DIR||'/workspace/solar-review/v353/browser';await mkdir(dir,{recursive:true});
 async function open(name,width=390){
  const auth=session(ids[name]),ctx=await browser.newContext({viewport:{width,height:900}});contexts.push(ctx);ctx.setDefaultTimeout(20000);
  await ctx.addInitScript(({auth})=>localStorage.setItem('sb-afxxaafsuscwyjzrnagc-auth-token',JSON.stringify(auth)),{auth});await ctx.routeWebSocket(/supabase/,socket=>socket.close());
@@ -38,6 +38,8 @@ async function noOverflow(page){assert.ok(await page.evaluate(()=>document.docum
 try{
  const admin=await open('admin');await section(admin.page,'capital');
  await admin.page.locator('.capitalSnapshotHero').waitFor();
+ assert.match(await admin.page.locator('.capitalSnapshotHero').innerText(),/-23,631,807/);
+ await admin.page.getByRole('button',{name:'إظهار الكسور'}).click();
  assert.match(await admin.page.locator('.capitalSnapshotHero').innerText(),/-23,631,806.66/);
  assert.doesNotMatch(await admin.page.locator('.capitalWorkspace').innerText(),/مصدر الفرق|من أين جاء|عجز|المطلوبات المسجّلة أعلى|الأرصدة القديمة/);
  assert.match(await admin.page.getByRole('button',{name:'تفاصيل ديون الموردين علينا',exact:true}).innerText(),/1,232,243,006.66/);
@@ -52,10 +54,11 @@ try{
  assert.doesNotMatch(await admin.page.locator('.capitalWorkspace').innerText(),/عجز|الفرق|الأرصدة القديمة/);
  await admin.page.screenshot({path:dir+'/positive-capital-mobile.png',fullPage:true});
  const popupPromise=admin.page.waitForEvent('popup');
- await admin.page.getByRole('button',{name:'تفاصيل ديون الموردين علينا',exact:true}).click();
+ await admin.page.getByRole('button',{name:'معاينة كشف ديون الموردين علينا',exact:true}).click();
  const popup=await popupPromise;await popup.locator('.pdfPage img').first().waitFor();
  assert.match(await popup.title(),/كشف ديون الموردين/);
  await popup.screenshot({path:dir+'/supplier-pdf.png',fullPage:true});await popup.close();
+ await admin.page.getByRole('button',{name:'تقرير رأس المال'}).click();
  await admin.page.getByRole('button',{name:'حفظ PDF',exact:true}).waitFor({state:'visible'});
  await admin.page.waitForFunction(()=>!document.querySelector('.reportButton.download')?.disabled);
  const downloadPromise=admin.page.waitForEvent('download');await admin.page.getByRole('button',{name:'حفظ PDF',exact:true}).click();
@@ -66,7 +69,8 @@ try{
  await noOverflow(seller.page);await seller.page.screenshot({path:dir+'/own-capital-mobile.png',fullPage:true});
  await admin.page.route('**/rest/v1/rpc/solar_capital_current_snapshot',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({code:'TEST_ONLY',message:'تعذر تحميل الحساب للاختبار'})}));
  await admin.page.getByRole('button',{name:'تحديث الحساب',exact:true}).click();
- await admin.page.getByRole('alert').filter({hasText:'تعذر تحميل الحساب للاختبار'}).waitFor();
+ await admin.page.getByRole('alert').filter({hasText:'تعذّر تحميل رأس المال'}).waitFor();
+ assert.doesNotMatch(await admin.page.locator('.capitalWorkspace').innerText(),/تحميل الحساب للاختبار/);
  assert.equal(await admin.page.locator('.capitalSnapshotHero').count(),0,'failed snapshot showed misleading old/zero balance');
  assert.equal(failures.length,0,JSON.stringify(failures));
  console.log(JSON.stringify({status:'PASS',checks:['known signed capital','mobile/desktop no clipped figures','positive capital uses current balances without deficit commentary','real PDF preview and download','own-only financial scope','error never shows zero capital'],productionWrites:0}));

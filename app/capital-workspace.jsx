@@ -1,63 +1,168 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import AppIcon from './app-icons';
-import ReportActions from './report-actions';
-import {a4} from './document-template.mjs';
-import {personalStockPricingNote,stockUnitPrice} from './inventory-balance-report.mjs';
+import {personalStockPricingNote} from './inventory-balance-report.mjs';
 import {watchStockPriceChanges} from './valuation-events.mjs';
-import {previewPdf} from './pdf-preview.mjs';
-import {money} from './supplier-utils.mjs';
-import {capitalStockReport,capitalCashReport,capitalDebtReport} from './capital-reports.mjs';
-import {capitalSnapshotReport} from './capital-snapshot-report.mjs';
 import {usesPersonalSalePrices} from './inventory-valuation.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
+import {pushWorkspaceLocation,workspaceEntry} from './workspace-history.mjs';
+import {formatMoney} from './money-format.mjs';
+import {capitalGroups,capitalView,capitalRelation,capitalTime,capitalError,valuationNote,verifyCapitalSnapshot} from './capital-model.mjs';
+import {Amount,CapitalTools,CapitalDetail,openCapitalPreview} from './capital-detail';
+import './capital-workspace.css';
 
-function Amount({value,format=money}){return <span className="capitalAmount"><bdi dir="ltr">{format(value)}</bdi><small>د.ع</small></span>;}
+function useCapital(profile,revision,personal){
+ const [result,setResult]=useState({loading:true});
+ const [refresh,setRefresh]=useState(0);
+ const reload=()=>setRefresh(n=>n+1);
+ useEffect(()=>{
+  if(!personal)return;
+  let timer;
+  const stop=watchStockPriceChanges(()=>{clearTimeout(timer);timer=setTimeout(reload,180);});
+  return ()=>{stop();clearTimeout(timer);};
+ },[personal]);
+ useEffect(()=>{
+  const controller=new AbortController();
+  const {signal}=controller;
+  setResult(last=>({snapshot:last.snapshot,loading:true}));
+  async function read(){
+   try{
+    const {data,error}=await supabase.rpc('solar_capital_current_snapshot').abortSignal(signal);
+    if(error)throw error;
+    if(!signal.aborted)setResult({snapshot:verifyCapitalSnapshot(data,profile)});
+   }catch(error){
+    if(!signal.aborted)setResult({error:capitalError(error)});
+   }
+  }
+  void read();
+  return ()=>controller.abort();
+  // The parent key replaces this component for every access or scope change.
+ },[revision,refresh]);
+ return {...result,reload};
+}
+
+function Overview({snapshot:s,groups,personal,precise,onPrecise,loading,choose}){
+ const assets=useRef(null),liabilities=useRef(null);
+ const sides=[
+  {id:'assets',title:'الموجودات',subtitle:'ما للشركة',ref:assets},
+  {id:'liabilities',title:'المطلوبات',subtitle:'ما على الشركة',ref:liabilities}
+ ];
+ const state=s.net<0?'negative':s.net>0?'positive':'balanced';
+ const warning=valuationNote(s.stock.rows);
+ return <>
+  <section className={'capitalSnapshotHero capHero '+state} aria-label="ملخّص رأس المال">
+   <div className="capNet">
+    <div className="capName">{s.scope==='company'?'صافي رأس المال':'صافي الأرصدة ضمن صلاحيتك'}</div>
+    <Amount value={s.net} precise={precise}/>
+    <span className="capCompare"><span aria-hidden="true"/>{capitalRelation(s.net)}</span>
+    <AppIcon name="balanceScale" size={78} className="capMark"/>
+   </div>
+   <div className="capTotals">{sides.map(side=>
+    <button className="capJump" type="button" key={side.id} data-side={side.id}
+     onClick={()=>{side.ref.current.focus({preventScroll:true});side.ref.current.scrollIntoView({block:'start'});}}>
+     <span>{side.title}<AppIcon name="chevron" size={16}/></span>
+     <Amount value={s[side.id]} precise={precise}/>
+    </button>)}</div>
+  </section>
+  <CapitalTools snapshot={s} personal={personal} disabled={loading} precise={precise} onPrecise={onPrecise}/>
+  {warning&&<p className="capValuationNote">{warning}</p>}
+  {s.scope==='own'&&<p className="capitalScopeNote">يشمل الملخّص حركاتك وقاصتك والمخازن المسموحة لك. {personal?personalStockPricingNote:'رأس مال الشركة الكامل يظهر للإدارة.'}</p>}
+  <div className="capGroups">
+   {sides.map(({id,title,subtitle,ref})=><section key={id} data-side={id} className="capGroup" aria-label={title} ref={ref} tabIndex={-1}>
+    <div className="capGroupTitle"><h2>{title}</h2><span>{s.scope==='own'?'ضمن صلاحياتك':subtitle}</span></div>
+    {groups.filter(g=>g.side===id).map(g=><div key={g.key} className="capEntry">
+     <button type="button" data-capital={g.key} className="capOpen" onClick={()=>choose(g.key)} disabled={loading}
+      aria-label={'تفاصيل '+g.label}>
+      <span className="capGlyph"><AppIcon name={g.icon} size={20}/></span>
+      <span className="capEntryName">{g.label}
+       {g.dollar&&<small><bdi dir="ltr">{formatMoney(g.original,'USD')} USD</bdi></small>}
+       {!!g.pending?.length&&<small>{g.pending.length} بانتظار الاستلام</small>}
+      </span>
+      <Amount value={g.total} precise={precise}/>
+      <AppIcon name="chevron" size={19} className="capForward"/>
+     </button>
+     <button className="capPreview" type="button" aria-label={'معاينة كشف '+g.label} title={'معاينة كشف '+g.label}
+      onClick={()=>openCapitalPreview(s,personal,capitalView(g))} disabled={loading}>
+      <AppIcon name="document" size={17}/><span>PDF</span>
+     </button>
+    </div>)}
+   </section>)}
+  </div>
+  <p className="capFoot">الصافي = الموجودات − المطلوبات. يُحتسب قبل تقريب العرض. تظهر أرباح الفترة في «التقارير والأرباح».</p>
+ </>;
+}
+
 export default function CapitalWorkspace(props){
  return <ScopedCapitalWorkspace key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
-function ScopedCapitalWorkspace({profile,revision}){
- const [snapshot,setSnapshot]=useState(null),[refresh,setRefresh]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState('');
- useEffect(()=>{let live=true;setLoading(true);setError('');supabase.rpc('solar_capital_current_snapshot').then(({data,error})=>{
-  if(!live)return;
-  if(error)throw error;
-  if(!data?.asOf||!Number.isFinite(Number(data.net))||data.scope!==(profile.is_admin?'company':'own')||
-     !Array.isArray(data.cash?.allocations)||!Array.isArray(data.cash?.pendingHandovers))
-   throw new Error('تعذر التحقق من بيانات رأس المال');
-  if(data.scope==='own'&&(data.cash.allocations.some(row=>row.kind!=='owner'||row.ownerId!==profile.id)||
-     data.cash.pendingHandovers.some(row=>row.senderId!==profile.id&&row.recipientId!==profile.id)))
-   throw new Error('تعذر تأكيد نطاق القاصة. أعد التحديث.');
-  setSnapshot(data);
- }).catch(err=>{if(live){setSnapshot(null);setError(err.message||'تعذر تحميل الحساب. أعد المحاولة.');}}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[profile.id,profile.is_admin,revision,refresh]);
- const personalPrices=usesPersonalSalePrices(profile);
+const currentView=()=>typeof window==='undefined'?'':new URL(location.href).searchParams.get('capitalView')||'';
+function ScopedCapitalWorkspace({profile,revision,onBack}){
+ const personal=usesPersonalSalePrices(profile);
+ const {snapshot:s,error,loading,reload}=useCapital(profile,revision,personal);
+ const [detail,setDetail]=useState(currentView),[precise,setPrecise]=useState(false);
+ const page=useRef(null),previous=useRef(null);
+ const groups=useMemo(()=>s?capitalGroups(s,personal):[],[s,personal]);
+ const group=groups.find(g=>g.key===detail);
+ function choose(key){
+  previous.current={key,top:window.scrollY};
+  const url=new URL(location.href);
+  url.searchParams.set('section','capital');
+  url.searchParams.set('capitalView',key);
+  pushWorkspaceLocation(url,profile.id);
+  setDetail(key);
+ }
+ function showSummary(){
+  const url=new URL(location.href);
+  url.searchParams.delete('capitalView');
+  history.replaceState(history.state,'',url);
+  setDetail('');
+ }
+ function back(){
+  if(!detail)return onBack?.();
+  if(workspaceEntry(history.state,profile.id)?.index>0)return history.back();
+  showSummary();
+ }
  useEffect(()=>{
-  if(personalPrices)return watchStockPriceChanges(()=>setRefresh(n=>n+1));
- },[personalPrices]);
- const report=snapshot?capitalSnapshotReport(snapshot,personalPrices):null;
- const document=r=>a4(r.title,r.body,(r.displayTotal??money(r.total))+' د.ع',new Date(snapshot.asOf).toLocaleString('en-GB',{timeZone:'Asia/Baghdad'}));
- const preview=r=>previewPdf(document(r),r.title);
- const s=snapshot;
- const debt=(accounts,supplier=false,credit=false)=>{const total=credit?(supplier?accounts.prepayments:accounts.advances):(supplier?accounts.payable:accounts.receivable);const r=capitalDebtReport({rows:credit?accounts.rows.filter(r=>r.balance<0):accounts.rows,net:credit?-total:accounts.net,total},supplier);return credit?{...r,title:supplier?'كشف سلفنا لدى الموردين':'كشف أرصدة العملاء الدائنة'}:r;};
- const tiles=s?[
-  [personalPrices?'المخزون بأسعار المواد':'المخزون بالكلفة',s.stock.value,'package',()=>capitalStockReport(s.stock.rows,personalPrices),stockUnitPrice],
-  ['الصندوق بالدينار',s.cash.iqd,'wallet',()=>capitalCashReport(s)],
-  ['ديون العملاء لنا',s.customers.receivable,'customers',()=>debt(s.customers)],
-  ['ديون الموردين علينا',s.suppliers.payable,'suppliers',()=>debt(s.suppliers,true)],
-  ...(s.cash.allocations.some(row=>Number(row.usd)!==0||Number(row.usdBook)!==0)?[['قاصة الدولار بالكلفة',s.cash.usdBook,'wallet',()=>capitalCashReport(s,'USD')]]:[]),
-  ...(s.suppliers.prepayments!==0?[['سلفنا لدى الموردين',s.suppliers.prepayments,'suppliers',()=>debt(s.suppliers,true,true)]]:[]),
-  ...(s.customers.advances!==0?[['أرصدة العملاء الدائنة',s.customers.advances,'customers',()=>debt(s.customers,false,true)]]:[])
- ]:[];
- return <section className="capitalWorkspace" aria-busy={loading}>
-  <header className="workspaceHead"><div><h1>{s?.scope==='own'?'ملخص أرصدتي':'رأس المال'}</h1><p>{personalPrices?'يشمل الملخص قيمة المخزون بأسعار المواد الحالية.':'ملخص الأرصدة بالقيمة الدفترية.'}</p></div><button className="uiButton" disabled={loading} onClick={()=>setRefresh(n=>n+1)}><AppIcon name="refresh" size={17}/>{loading?'جاري الاحتساب…':'تحديث الحساب'}</button></header>
-  {error&&<div className="accountAlert error" role="alert">{error}</div>}
-  {!s&&loading&&<div className="uiPanel" role="status">جاري قراءة الأرصدة وحسابها…</div>}
-  {s&&<>
-   {s.scope==='own'&&<p className="capitalScopeNote">هذا الملخص يشمل حركاتك وقاصتك والمخازن المسموحة لك. {personalPrices?personalStockPricingNote:'رأس مال الشركة الكامل يظهر للإدارة.'}</p>}
-   <section className={'capitalSnapshotHero'+(s.net<0?' negative':'')}><span>{s.scope==='company'?'صافي قيمة النشاط الحالية':'صافي الأرصدة ضمن صلاحيتك'}</span><Amount value={s.net}/><small>الموجودات − المطلوبات · جميع القيم بالدينار</small></section>
-   <div className="capitalTotals"><div><span>الموجودات</span><Amount value={s.assets}/></div><div><span>المطلوبات</span><Amount value={s.liabilities}/></div></div>
-   <div className="capitalSnapshotGrid">{tiles.map(([label,value,icon,getReport,format])=><button className="capitalSnapshotTile" key={label} disabled={loading} onClick={()=>preview(getReport())} aria-label={'تفاصيل '+label}><span className="capitalTileLabel"><AppIcon name={icon} size={18}/>{label}<AppIcon name="chevron" size={15}/></span><Amount value={value} format={format}/><small>عرض الكشف</small></button>)}</div>
-   <section className="uiPanel"><div className="panelTitle"><h2>تقرير رأس المال</h2><small>بتاريخ {new Date(s.asOf).toLocaleString('en-GB',{timeZone:'Asia/Baghdad'})}</small></div><ReportActions enabled={!loading} html={document(report)} filename="تقرير-رأس-المال"/></section>
-  </>}
+  function pop(){
+   if(new URL(location.href).searchParams.get('section')==='capital')setDetail(currentView());
+  }
+  window.addEventListener('popstate',pop);
+  return ()=>window.removeEventListener('popstate',pop);
+ },[]);
+ useEffect(()=>{
+  if(detail&&s&&!group)showSummary();
+ },[s,group,detail]);
+ useEffect(()=>{
+  if(!previous.current)return;
+  if(detail){
+   window.scrollTo({top:0,behavior:'instant'});
+   page.current.querySelector('h1')?.focus({preventScroll:true});
+  }else{
+   const {key,top}=previous.current;
+   page.current.querySelector('[data-capital="'+key+'"]')?.focus({preventScroll:true});
+   window.scrollTo({top,behavior:'instant'});
+  }
+ },[detail]);
+ const title=group?.label||(profile.is_admin?'رأس المال':'ملخص أرصدتي');
+ const label=loading?'جارٍ التحديث…':'تحديث الحساب';
+ return <section className="capitalWorkspace capPage" ref={page} aria-busy={!!loading}>
+  <header className="capHeader">
+   {(detail||onBack)&&<button type="button" className="capBack" onClick={back} aria-label={detail?'رجوع إلى ملخّص رأس المال':'الرجوع إلى الشاشة السابقة'}>
+    <AppIcon name="arrow" size={19}/><span>رجوع</span></button>}
+   <div><h1 tabIndex={-1}>{title}</h1>
+    {s&&<small><time dir="ltr" dateTime={s.asOf}>{capitalTime(s.asOf)}</time> · بغداد</small>}
+   </div>
+   <button className="capReload" type="button" onClick={reload} disabled={loading} aria-label={label} title={label}>
+    <AppIcon name="refresh" size={19}/>{!group&&<span>{loading?'تحديث…':'تحديث'}</span>}
+   </button>
+  </header>
+  {error&&<section className="capFailure" role="alert"><AppIcon name="info" size={26}/><strong>{error}</strong>
+   <button type="button" onClick={reload}>إعادة المحاولة</button></section>}
+  {!s&&loading&&<div className="capLoading" role="status">جارٍ احتساب الأرصدة…</div>}
+  {s&&(group?<CapitalDetail key={group.key} snapshot={s} group={group} personal={personal} loading={!!loading}
+    precise={precise} onPrecise={setPrecise}/>:
+   <Overview snapshot={s} groups={groups} personal={personal} choose={choose}
+    precise={precise} onPrecise={setPrecise} loading={!!loading}/>)}
  </section>;
 }

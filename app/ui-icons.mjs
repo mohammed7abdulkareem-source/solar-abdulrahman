@@ -1,4 +1,5 @@
 export const iconPaths={
+ balanceScale:'M12 3v17M6 21h12M4 6l8-2 8 2M5 6l-4 9h8L5 6Zm-4 9a5 5 0 0 0 8 0M19 6l-4 9h8l-4-9Zm-4 9a5 5 0 0 0 8 0',
  receiptHistory:'M11 21H5V3h14v7M8 7h7M8 11h4M13 17a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0Zm4.5-2.5V17l1.5 1',
  addressBook:'M6 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6V3ZM3 7h4M3 12h4M3 17h4M13 7a2.4 2.4 0 1 1 0 4.8A2.4 2.4 0 1 1 13 7Zm-4 10a4 4 0 0 1 8 0',
  batteryChange:'M5 6a9 9 0 0 1 15 3m-1-4 1 4-4-1M19 18A9 9 0 0 1 4 15m1 4-1-4 4 1M9 8h6v9H9V8Zm2-2h2m-2 5h2m-2 3h2',

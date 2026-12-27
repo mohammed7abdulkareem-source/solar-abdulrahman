@@ -67,7 +67,7 @@ try{
 
  const number=text=>Number(text.replace('د.ع','').replace(/[^\d.\-]/g,''));
  async function openReport(page,button,title,label){
-  const [preview]=await Promise.all([page.waitForEvent('popup'),page.getByRole('button',{name:button,exact:true}).click()]);
+  const [preview]=await Promise.all([page.waitForEvent('popup'),page.getByRole('button',{name:button.replace('تفاصيل ','معاينة كشف '),exact:true}).click()]);
   await preview.locator('.pdfPage img').first().waitFor({timeout:120000});
   assert.ok((await preview.title()).startsWith(title+' —'),title);
   const document=await page.evaluate(title=>{
@@ -108,7 +108,8 @@ try{
  const [balances,handovers]=dinars.tables;
  assert.equal(dinars.tables.length,2);
  assert.deepEqual(balances.headings,['صاحب القاصة','الرصيد الحالي · د.ع']);
- assert.deepEqual(handovers.headings,['من المستخدم','إلى المستخدم','المبلغ · د.ع']);
+ assert.deepEqual(handovers.headings,['من المستخدم','إلى المستخدم','المبلغ · د.ع','وقت الإرسال · بغداد']);
+ assert.ok(handovers.rows.every(row=>/\d{2}\/\d{2}\/\d{4} · \d{2}:\d{2}/.test(row[3])));
  const ownersByName=new Map(balances.rows.map(([name,amount])=>[name,number(amount)]));
  assert.equal(ownersByName.get(sender.name),10000);
  assert.equal(ownersByName.get(recipient.name),3500);
@@ -137,8 +138,8 @@ try{
  assert.deepEqual(own.tables[0].rows.map(([name,amount])=>[name,number(amount)]),[[sender.name,10000]]);
  assert.deepEqual(own.tables[1].rows.map(([from,to,amount])=>[from,to,number(amount)]),[[sender.name,recipient.name,4000]]);
  assert.ok(!own.text.includes(foreign.name)&&!own.text.includes(foreignRecipient.name));
- assert.deepEqual(Object.keys(own.metrics),['المتاح في قاصات المستخدمين']);
- assert.equal(number(own.metrics['المتاح في قاصات المستخدمين']),10000);
+ assert.deepEqual(Object.keys(own.metrics),['المتاح في قاصتي']);
+ assert.equal(number(own.metrics['المتاح في قاصتي']),10000);
  const {page:receiving}=await h.open(recipient.id,'/?section=capital');
  await receiving.locator('.capitalScopeNote').waitFor();
  const received=await openReport(receiving,iqd,'كشف الصندوق');

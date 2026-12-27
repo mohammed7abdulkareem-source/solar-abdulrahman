@@ -130,8 +130,9 @@ async function verify(h){
  assert.ok(!quantityPDF.includes('98,000')&&!quantityPDF.includes('130,000')&&!quantityPDF.includes('2,271,985.25'),'quantity PDF includes a price');
  const {page:capital}=await h.open(marked,'/?section=capital');
  const tile=capital.getByRole('button',{name:'تفاصيل المخزون بأسعار المواد',exact:true});
+ await capital.getByRole('button',{name:'إظهار الكسور'}).click();
  assert.ok((await tile.innerText()).includes('2,271,985.25'));
- const [preview]=await Promise.all([capital.waitForEvent('popup'),tile.click()]);
+ const [preview]=await Promise.all([capital.waitForEvent('popup'),capital.getByRole('button',{name:'معاينة كشف المخزون بأسعار المواد',exact:true}).click()]);
  await preview.locator('.pdfPage img').first().waitFor({timeout:90000});
  const capitalHtml=await capital.evaluate(()=>window.__documentHtmls.findLast(html=>html.includes('كشف المخزون بأسعار المواد')));
  assert.ok(capitalHtml?.includes('2,271,985.25')&&capitalHtml.includes('1,274,000'));

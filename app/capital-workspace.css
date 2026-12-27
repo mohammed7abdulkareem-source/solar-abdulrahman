@@ -1,0 +1,182 @@
+/* The capital screen is loaded independently of the sales and cash screens. */
+.capPage{
+ --ink:#123745;--muted:#496572;--rule:#d6e4e8;--action:#086a60;
+ --round:17px;--pad:clamp(13px,3.4vw,20px);
+ color:var(--ink);max-width:1090px;margin-inline:auto;font-variant-numeric:tabular-nums;
+ font-size:16px;line-height:1.55;overflow-wrap:anywhere;
+}
+.capPage,.capPage :is(.capGroups,.capDetail,.capTools,.capActions,.capFilters,.capDetailSummary,.capItem,.capPending){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:13px;align-content:start
+}
+.capPage *{box-sizing:border-box;min-width:0}
+.capPage [data-side=assets]{--tone:#075e52;--wash:#e3f6f0;--edge:#b7e2d5}
+.capPage [data-side=liabilities]{--tone:#8b4118;--wash:#fff1df;--edge:#f1d7ad}
+.capPage :is(h1,h2,p,ul){margin:0;padding:0;letter-spacing:normal}
+.capPage ul{list-style:none}
+.capPage svg{flex:none}
+.capPage :is(button,select,input){font:inherit;letter-spacing:normal;color:inherit}
+.capPage button:not(.reportButton){
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.5;
+ padding:8px 12px;background:white;border:1px solid var(--rule);border-radius:12px;
+ min-height:44px;box-shadow:none;font-weight:700;cursor:pointer
+}
+.capPage button:disabled{cursor:default;opacity:.6}
+.capPage :is(button,a,select):focus-visible{outline:3px solid #249a92;outline-offset:2px}
+.capPage .capHeader h1:focus{outline:none!important}
+.capPage .capGroup:focus{outline:2px solid var(--tone)!important;outline-offset:2px}
+.capPage .capHeader,.capPage .capTools>div:first-child,.capPage :is(.capGroupTitle,.capLine,.capOptions,.capForeign,.capUnit){
+ display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap
+}
+.capPage .capHeader{flex-wrap:nowrap}
+.capHeader>div{flex:1}
+.capPage .capHeader h1{font-size:clamp(22px,5.8vw,28px);font-weight:800;line-height:1.46;color:var(--ink)}
+.capPage .capHeader small{display:block;color:var(--muted);font-size:13px;line-height:1.6}
+.capPage .capHeader time{white-space:nowrap}
+.capPage .capHeader button{color:var(--action);flex:none}
+.capPage .capAmount{
+ display:inline-flex;align-items:baseline;line-height:1.4;gap:2px 5px;max-width:100%;font-weight:800;
+ flex-wrap:wrap;letter-spacing:0;unicode-bidi:isolate;text-align:start;font-size:clamp(17px,4.6vw,21px)
+}
+.capAmount bdi{font-family:Arial,Tahoma,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.capPage .capAmount small{font-size:.68em;font-weight:600;color:inherit;white-space:nowrap}
+.capPage .capHero{
+ border-radius:var(--round);overflow:hidden;color:white;
+ background:linear-gradient(113deg,#10585a,#0d3749 85%);box-shadow:0 4px 12px #133d500a
+}
+.capPage .capNet{position:relative;isolation:isolate;display:grid;justify-items:start;gap:3px;padding:17px var(--pad) 15px}
+.capPage .capName{font-size:16px;color:#def5f1;font-weight:600}
+.capPage .capNet>.capAmount{font-size:clamp(27px,7.7vw,41px);color:white;gap:0 8px}
+.capPage .capNet>.capAmount small{font-size:.51em}
+.capPage .capNet>.capAmount[data-minus]{color:#ffe1ac}
+.capPage .capCompare{font-size:14px;line-height:1.6;display:flex;align-items:center;gap:7px;color:#eef9f8}
+.capCompare>span{width:7px;height:7px;border-radius:50%;background:#75dfc3}
+.capHero.negative .capCompare>span{background:#ffcb78}
+.capHero.balanced .capCompare>span{background:#dfefef}
+.capPage .capMark{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);opacity:.15;z-index:-1;stroke-width:1.1}
+.capPage .capTotals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#ffffff0b;border-top:1px solid #ffffff2e}
+.capPage .capTotals button.capJump{
+ display:grid;justify-content:stretch;justify-items:start;text-align:right;gap:4px;
+ border:none;border-radius:0;background:none;color:inherit;padding:12px var(--pad)
+}
+.capPage .capTotals button+button{border-inline-start:1px solid #ffffff30}
+.capPage .capTotals button:focus-visible{outline-offset:-4px;outline-color:#fff}
+.capPage .capJump>span:first-child{display:inline-flex;align-items:center;gap:7px;color:#b0f4df;font-size:15px}
+.capPage .capJump[data-side=liabilities]>span:first-child{color:#ffdfae}
+.capPage .capJump .capAmount{font-size:clamp(15px,4.35vw,22px);color:white}
+.capPage .capTools>div:first-child{gap:7px}
+.capPage .capTools button.capReportBtn{border-color:#b6ddd5;background:#e4f4f0;color:var(--action);gap:8px}
+.capPage .capReportBtn[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.capPage .capTools button.capPrecision{background:transparent;border:0;color:#3b5c68;font-size:15px;font-weight:600;padding-inline:4px}
+.capPrecision span{display:inline-grid;place-items:center;background:white;border:1px solid #829ba4;border-radius:6px;width:20px;height:20px}
+.capPrecision[aria-pressed=true] span{color:white;background:var(--action);border-color:var(--action)}
+.capPage :is(.capGroup,.capList,.capActions,.capPending,.capEmpty,.capLoading,.capFailure){
+ border-radius:var(--round);border:1px solid var(--rule);background:white;box-shadow:0 2px 6px #10344404
+}
+.capPage .capActions{padding:var(--pad);gap:8px}
+.capPage .capActions>strong{font-size:17px}
+.capPage .capActions>p{font-size:14px;color:var(--muted)}
+.capPage .capGroups{align-items:start}
+.capPage .capGroup{scroll-margin-top:90px}
+.capPage .capGroupTitle{padding:11px var(--pad);border-radius:16px 16px 0 0;background:var(--wash);border-bottom:1px solid var(--edge);color:var(--tone)}
+.capPage .capGroupTitle h2{font-size:19px;font-weight:800;color:inherit}
+.capPage .capGroupTitle span{font-size:14px;font-weight:600}
+.capEntry{display:flex;align-items:center;gap:3px;margin-inline:var(--pad)}
+.capEntry+.capEntry,.capItem+.capItem{border-top:1px solid #e2ebee}
+.capPage .capEntry button.capOpen{
+ flex:1;display:grid;grid-template-columns:36px minmax(0,1.2fr) minmax(0,1fr) 19px;
+ place-items:center start;padding:14px 0;background:none;text-align:start;gap:4px 10px;border:0
+}
+.capOpen .capGlyph{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--wash);color:var(--tone)}
+.capPage .capEntryName{font-size:16px;line-height:1.5;color:var(--ink)}
+.capPage .capEntryName small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.capPage .capEntry .capAmount{font-size:clamp(16px,4.4vw,19px);justify-self:end;justify-content:end;color:var(--ink)}
+.capPage .capForward{transform:rotate(90deg);color:var(--muted);stroke-width:2.4}
+.capPage .capEntry button.capPreview{background:#f6f9fb;color:#385e72;padding:4px;flex:none;width:44px;flex-direction:column;gap:0;font-size:11px;border:1px solid #e1ebef;margin-inline-start:4px}
+.capPage :is(.capFoot,.capitalScopeNote,.capDetailSummary p,.capPending p){font-size:14px;line-height:1.7;color:var(--muted)}
+.capPage .capitalScopeNote{padding:10px var(--pad);border:1px solid #c5dfea;border-radius:14px;background:#eaf5fa;color:#244e63}
+.capPage .capDetailSummary{padding:var(--pad);background:var(--wash);border-radius:var(--round);border:1px solid var(--edge);gap:8px}
+.capPage .capDetailSummary .capLine{color:var(--tone);font-weight:bold}
+.capPage .capDetailSummary .capLine:first-child .capAmount{font-size:clamp(20px,5.6vw,28px)}
+.capPage .capDetailSummary .capUnfiltered{font-size:14px;color:var(--muted)}
+.capPage .capDetailSummary p{color:var(--tone)}
+.capPage p.capValuationNote{padding:10px var(--pad);font-size:14px;line-height:1.7;color:#77410e;background:#fff5df;border:1px solid #f0d7a7;border-radius:12px}
+.capPage .capFilters{gap:7px}
+.capPage .capSearch{display:flex;align-items:center;gap:9px;background:white;border-radius:14px;color:var(--muted);padding-inline:13px;border:1px solid #c9dae1;margin:0}
+.capPage .capSearch:focus-within{outline:2px solid var(--action);outline-offset:-1px}
+.capPage .capSearch input[type=search]{flex:1;min-height:48px;width:100%;font-size:16px!important;color:var(--ink);border:0!important;padding:6px 0!important;outline:0!important;box-shadow:none!important;background:none!important}
+.capSearch input::-webkit-search-cancel-button{display:none}
+.capPage .capSearch button{margin-inline-end:-10px;padding:0;width:44px;border:none;color:var(--muted)}
+.capPage .capOptions{gap:6px;font-size:14px}
+.capPage .capOptions>span{margin-inline-end:auto;color:var(--muted)}
+.capPage .capOptions select{width:auto;max-width:100%;min-height:42px;padding:6px 8px;border:1px solid #ccdce1;background:white;color:var(--ink);border-radius:11px;font-size:15px}
+.capPage .capItem{padding-block:13px;margin-inline:var(--pad);gap:6px}
+.capPage .capItem .capLine{align-items:baseline}
+.capPage .capItem .phoneActions a{min-width:42px;min-height:42px}
+.capPage .capLine>strong,.capPage .capLine>div{flex:1 1 140px;color:var(--ink);font-size:17px;line-height:1.55;text-align:start}
+.capPage .capLine>div small{display:block;font-size:14px;color:var(--muted);margin-top:3px}
+.capPage .capItem .capAmount{color:var(--tone)}
+.capPage .capItem .capAmount[data-minus=true]{color:#902339}
+.capPage .capUnit,.capPage .capForeign{font-size:14px;color:var(--muted);gap:6px 14px}
+.capPage .capUnit{justify-content:flex-start}
+.capPage .capUnit bdi,.capPage .capUnit .capAmount,.capPage .capForeign .capAmount{color:var(--ink);font-weight:bold;font-size:16px}
+.capPage .capReserved{color:#815111;font-size:14px}
+.capPage .capMore{width:calc(100% - 24px);margin:4px 12px 12px;color:var(--action)}
+.capPage .capPending{gap:4px;padding-block-start:14px}
+.capPage .capPending :is(p,h2){margin-inline:var(--pad)}
+.capPage .capPending h2{font-size:18px}
+.capPage :is(.capLoading,.capEmpty,.capFailure){display:grid;justify-items:center;text-align:center;gap:12px;color:var(--muted);padding:28px var(--pad)}
+.capPage .capFailure{background:#fff4f3;border-color:#eed3d1;color:#8b2d30}
+@media(hover:hover){
+ .capPage .capEntry button:hover,.capPage .capHeader button:hover{color:var(--action);background:#edf7f6}
+ .capPage .capTotals button.capJump:hover{background:#ffffff12}
+}
+@media(min-width:970px){
+ .capPage .capGroups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .capPage .capHero{display:grid;grid-template-columns:1.1fr 1.6fr}
+ .capPage .capTotals{border-top:0;border-inline-start:1px solid #ffffff30}
+ .capPage .capTotals button.capJump{align-content:center}
+ .capPage .capMark{opacity:.09}
+}
+@media(max-width:620px),(min-width:970px) and (max-width:1190px){
+ .capPage .capEntry button.capOpen{grid-template-columns:35px minmax(0,1fr) 19px;align-items:center;gap:2px 10px;padding-block:11px}
+ .capOpen :is(.capGlyph,.capForward){grid-row:1/3}
+ .capPage .capEntry .capAmount{grid-column:2;grid-row:2;justify-self:start;justify-content:start;font-size:19px}
+ .capPage .capForward{grid-column:3}
+ .capPage .capEntryName{font-size:15px;color:#304f5a}
+ .capPage .capEntry button.capPreview{margin-inline-start:7px}
+}
+@media(max-width:480px){
+ .capPage .capTotals button.capJump{padding:11px 12px}
+ .capPage .capNet>.capAmount{font-size:clamp(26px,7.8vw,34px)}
+ .capPage .capHeader{gap:9px}
+ .capPage .capBack span{display:none}
+ .capPage .capHeader button{padding-inline:10px}
+ .capPage .capHeader h1{font-size:21px}
+ .capPage .capHeader small{font-size:12px}
+}
+@media(max-width:365px){
+ .capPage .capReload span{display:none}
+ .capPage .capTools button.capReportBtn{padding-inline:9px;gap:5px;font-size:15px}
+ .capPage .capTools button.capPrecision{font-size:14px}
+ .capPage .capEntry button.capOpen{grid-template-columns:30px minmax(0,1fr) 19px;column-gap:7px}
+ .capOpen .capGlyph{width:30px;height:34px}
+ .capPage .capEntry button.capPreview{margin-inline-start:1px}
+ .capPage .capTotals button.capJump{padding-inline:9px}
+ .capPage .capJump .capAmount{font-size:15px}
+}
+/* Keep wide balances and their units together, including enlarged Arabic text. */
+.capPage .capNet>.capAmount[data-length]{font-size:clamp(22px,6.7vw,33px)}
+.capPage .capNet>.capAmount[data-length=long]{font-size:clamp(20px,6.1vw,29px)}
+.capPage .capEntry .capAmount[data-length=long]{font-size:17px}
+.capPage .capJump .capAmount[data-length=long]{font-size:clamp(15px,4vw,20px)}
+@media(max-width:435px){
+ .capPage .capOptions:has(select+select){display:grid;grid-template-columns:1fr 1fr}
+ .capOptions:has(select+select)>span{grid-column:1/-1}
+ .capPage .capTotals:has([data-length=long]){grid-template-columns:1fr}
+ .capPage .capTotals:has([data-length=long]) button.capJump{display:flex;justify-content:space-between;padding-block:8px;flex-wrap:wrap}
+ .capPage .capTotals:has([data-length=long]) button+button{border-inline-start:0;border-top:1px solid #ffffff26}
+}
+@media(max-width:358px){
+ .capPage .capEntry .capAmount[data-length]{font-size:17px}
+ .capPage .capEntry .capAmount[data-length=long]{font-size:16px}
+}
