@@ -1,4 +1,5 @@
 'use client';
+import './cash-record-editor.css';
 import {useEffect,useRef,useState}from'react';
 import {supabase}from'./supabase';
 import {saveRequest}from'./save-request.mjs';

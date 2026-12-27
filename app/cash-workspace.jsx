@@ -1,4 +1,7 @@
 'use client';
+import './cash-period-statement.css';
+import './pending-systems.css';
+import './cash-permissions.css';
 import './cash-finance-v2.css';
 import {pushWorkspaceLocation} from './workspace-history.mjs';
 import dynamic from 'next/dynamic';
