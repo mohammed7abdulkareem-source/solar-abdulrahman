@@ -128,6 +128,19 @@ try{
   await click('.pdBack button');await show('.pdHome');
  }
  assert.ok(await page.evaluate(()=>window.testCalls.some(c=>c.payload?.includeItems)));
+ await setView('personal');
+ await fit('.profitCycle');
+ await click('.cycleMovements summary');
+ await click('[data-testid=cycle-earned]');
+ await show('.cycleMovements[open] .cycleRows');
+ await click('.cycleMode button:has-text("حسب الفترة")');
+ await fit('.personalProfitSummary');
+ await click('[data-testid=personal-period-earned]');
+ await show('.personalProfitLedger[open] .personalProfitEntries');
+ await click('[data-testid=personal-current-balance]');
+ await show('.profitCycle');
+ assert.equal(await element('.pdStats').count(),0);
+ assert.equal(await page.evaluate(()=>window.testCalls.some(c=>c.payload?.ownerId==='demo-owner'&&(c.payload.includeDashboard||c.payload.includeItems))),false);
  assert.deepEqual(failures,[]);
  console.log('All phone and desktop cases passed',checks);
 }finally{

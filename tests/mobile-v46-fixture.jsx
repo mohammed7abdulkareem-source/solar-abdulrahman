@@ -10,6 +10,7 @@ import '../app/display-preference.css';
 import '../app/dashboard-home.css';
 const admin={id:'test-office',active:true,is_admin:true,user_type:'admin_staff',username:'demo',display_name:'إدارة التجربة',permissions:{}};
 const keeper={...admin,id:'test-store',is_admin:false,user_type:'warehouse'};
+const staff={...admin,id:'demo-owner',is_admin:false,permissions:{profit:true,sale:true,system:true}};
 const user='المستخدم التجريبي للفرع الرئيسي';
 const customer='عميل اختبار منظومات الطاقة الشمسية';
 const when=new Date().toISOString();
@@ -42,6 +43,12 @@ function report(payload){
     ...(payload.includeItems?{items}:{})}};
  });
  const earned=rows.length*20000000;
+ if(payload.ownerId===staff.id){
+  return {type:payload.type,from:payload.from||null,to:payload.to||dateKey(new Date()),ownerId:staff.id,currency:'IQD',asOf:when,
+   rows:rows.map(({beneficiaryProfit,receipt,...r})=>({...r,cycleBucket:'earned',...(payload.includeReceipts?{receipt:{party:receipt.party}}:{})})),
+   cycle:{kind:'beginning',at:null,earned,adjustments:0,carried:0,available:earned},
+   remaining:earned,period:{earned,adjustments:0,available:earned,settled:0}};
+ }
  return {type:payload.type,from:payload.from||null,to:payload.to||dateKey(new Date()),ownerId:payload.ownerId,currency:'IQD',asOf:when,
   receiptIndex:1,rows,remaining:135678987.11,period:{earned,adjustments:0,available:earned,settled:0},
   dashboard:{lifetime:{earned:136678987.11,adjustments:0,employee:300000,supplier:400000,withdrawn:300000},
@@ -64,7 +71,7 @@ window.mockSolarRpc=(name,{action,payload})=>{
 const root=createRoot(document.getElementById('app'));
 const a4=(title,body)=>'<h1>'+title+'</h1>'+body;
 window.showDemo=key=>{
- const profile=key==='keeper'?keeper:admin;
+ const profile=key==='keeper'?keeper:key==='personal'?staff:admin;
  window.testViewer=profile.id;
  root.render(<div key={key} className="appFrame clarityFrame smoothFrame generalDesignTheme">
   <div className="appContent">
@@ -72,7 +79,7 @@ window.showDemo=key=>{
     <div className="premiumTopTools"><button className="notificationBell">١</button><button className="workspaceAccountButton"><span>م</span></button></div>
    </header>
    <main>
-   {key==='customers'?<Customers/>:key==='profit'?<ProfitWorkspace profile={profile} tx={[]} a4={a4} onChanged={()=>{}}/>:
+   {key==='customers'?<Customers/>:['personal','profit'].includes(key)?<ProfitWorkspace profile={profile} tx={[]} a4={a4} onChanged={()=>{}}/>:
     <ReplacementWorkspace profile={profile} a4={a4} target={key==='keeper'?{id:81}:undefined}/>}
    </main>
   </div>
