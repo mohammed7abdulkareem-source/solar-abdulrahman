@@ -37,7 +37,8 @@ test('sales, warehouse and administration can open replacements, no price viewer
   assert.equal(canOpenPage(profile,'replacements'),false);
   assert.deepEqual(searchSections(sections,profile,'استبدال'),[]);
  }
- assert.equal(sectionGroups.find(x=>x.id==='sales').ids.at(-1),'replacements');
+ const groups=sectionGroups.find(x=>x.id==='sales').ids;
+ assert.equal(groups[groups.indexOf('salesHistory')+1],'replacements');
  assert.equal(sectionGroups.flatMap(x=>x.ids).filter(id=>id==='replacements').length,1);
  assert.equal(needsCloudSnapshot('replacements'),false);
  assert.equal(workspaceSnapshotScope('replacements','columns'),'none');

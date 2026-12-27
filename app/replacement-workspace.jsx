@@ -55,7 +55,7 @@ function ReplacementList({profile,a4,filter,setFilter,detail,onSaved,closeDetail
      {data?.warehouses.length>1&&<WarehouseSelect rows={data.warehouses.filter(w=>!filter.fallbackOnly||w.handler==='admin')} all value={filter.warehouseId} change={warehouseId=>change({warehouseId})}/>}
     </div>}
    </section>
-   <div className="rxLine rxCount"><h2>طلبات الاستبدال</h2>
+   <div className="rxLine rxCount"><h2>فواتير الاستبدال</h2>
     {data&&<span>{numberText(data.count)} طلب</span>}</div>
   </>}
   <ReadState {...read}/>
@@ -71,12 +71,12 @@ function ReplacementList({profile,a4,filter,setFilter,detail,onSaved,closeDetail
  </div>;
 }
 
-export default function ReplacementWorkspace({profile,a4,onBack,onChanged,target}){
+export default function ReplacementWorkspace({profile,a4,onBack,onChanged,target,embedded=false,refreshKey=0}){
  const [tab,setTab]=useState(target?.invoiceId?'new':'list'),[detail,setDetail]=useState(target?.id?{id:target.id}:null);
- const [filter,setFilter]=useState(()=>({...initial,fallbackOnly:!!target?.warehouse&&isAdministrator(profile)}));
+ const [filter,setFilter]=useState(()=>({...initial,fallbackOnly:(embedded||!!target?.warehouse)&&isAdministrator(profile)}));
  const [period,setPeriod]=useState(()=>({month:monthKey(),warehouseId:'',kind:''}));
  const [message,setMessage]=useState(''),[version,setVersion]=useState(0),[invoiceId,setInvoiceId]=useState(target?.invoiceId);
- const canCreate=canOpenPage(profile,'sale')||canOpenPage(profile,'system');
+ const canCreate=!embedded&&(canOpenPage(profile,'sale')||canOpenPage(profile,'system'));
  useEffect(()=>{
   if(target?.id||target?.invoiceId){
    setDetail(target.id?{id:target.id}:null);setInvoiceId(target.invoiceId);
@@ -95,20 +95,20 @@ export default function ReplacementWorkspace({profile,a4,onBack,onChanged,target
   window.dispatchEvent(new Event('solar-warehouse-changed'));
   onChanged?.(true);goTop();
  }
- return <section className="rxWorkspace" aria-label="استبدال البطاريات">
+ return <section className="rxWorkspace" data-embedded={embedded} aria-label="فواتير الاستبدال">
   {tab==='new'&&canCreate?<ReplacementForm {...{profile,invoiceId,onSaved}} onClose={()=>switchTo('list')}/>:<>
-   <ReturnHome title="استبدال البطاريات" back={detail?closeDetail:onBack} refresh={()=>setVersion(v=>v+1)}/>
+   {!embedded&&<ReturnHome title="فواتير الاستبدال" back={detail?closeDetail:onBack} refresh={()=>setVersion(v=>v+1)}/>}
    {!detail&&<>
     <nav className="rxSegments rxTabs" aria-label="أقسام الاستبدال">
-     {[['list','receipt','متابعة الطلبات'],['report','chart','التقرير الشهري']].map(([key,icon,label])=>
+     {[['list','receipt','الفواتير'],['report','chart','التقرير الشهري']].map(([key,icon,label])=>
       <button type="button" key={key} aria-pressed={tab===key} onClick={()=>switchTo(key)}><AppIcon name={icon} size={19}/>{label}</button>)}
     </nav>
-    {tab==='list'&&canCreate&&<button type="button" className="rxPrimary" onClick={()=>switchTo('new')}><AppIcon name="add" size={22}/>طلب استبدال جديد</button>}
+    {tab==='list'&&canCreate&&<button type="button" className="rxPrimary" onClick={()=>switchTo('new')}><AppIcon name="add" size={22}/>فاتورة استبدال جديدة</button>}
    </>}
    {message&&<div role="status" className="rxSuccess"><AppIcon name="check" size={21}/>{message}</div>}
-   {tab==='report'?<ReplacementMonth key={version} profile={profile} a4={a4} filter={period} change={setPeriod}
+   {tab==='report'?<ReplacementMonth key={version+":"+refreshKey} profile={profile} a4={a4} filter={period} change={setPeriod}
      onOpen={id=>{setTab('list');setDetail({id,source:'report'});goTop();}}/>:
-    <ReplacementList key={version} {...{profile,a4,detail,onSaved,filter,setFilter,closeDetail}}/>}
+    <ReplacementList key={version+":"+refreshKey} {...{profile,a4,detail,onSaved,filter,setFilter,closeDetail}}/>}
   </>}
  </section>;
 }

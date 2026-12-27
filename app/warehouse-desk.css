@@ -261,3 +261,16 @@ body.premiumSolar .dailyWarehouse .transferAdjustments button.transferCancelBtn,
 .dailyWarehouse .warehouseReplacements b {font-size:16px}
 .dailyWarehouse .warehouseReplacements small {color:#365d62;font-size:14px;font-weight:550}
 .dailyWarehouse .warehouseReplacements svg:last-child {transform:rotate(90deg)}
+
+/* One queue switcher, including exchanges and inbound confirmations. */
+.dailyWarehouse nav.warehouseWorkTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dailyWarehouse nav.warehouseWorkTabs.withInbound{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dailyWarehouse nav.warehouseWorkTabs button span{min-width:0;white-space:normal}
+@media (max-width:680px) {
+ .dailyWarehouse nav.warehouseWorkTabs.withInbound{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dailyWarehouse nav.warehouseWorkTabs:not(.withInbound) button{flex-direction:column;gap:4px}
+ .dailyWarehouse nav.warehouseWorkTabs:not(.withInbound) button>span:last-child{display:grid;align-items:center;min-height:2.7em}
+}
+@media (max-width:370px) {
+ .dailyWarehouse nav.warehouseWorkTabs.withInbound button{flex-direction:column;gap:4px}
+}
