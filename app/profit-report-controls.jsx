@@ -12,6 +12,8 @@ export const profitSaleLabels={all:'الجملة والمنظومات المغل
 
 export function profitDateRange(preset,today){
  const first=today.slice(0,7)+'-01';
+ if(preset==='today')return {from:today,to:today};
+ if(preset==='week')return {from:new Date(Date.parse(today+'T12:00:00Z')-6*86400000).toISOString().slice(0,10),to:today};
  if(preset==='month')return {from:first,to:today};
  if(preset==='previous'){
   const end=new Date(Date.parse(first+'T12:00:00Z')-86400000).toISOString().slice(0,10);
@@ -28,17 +30,17 @@ export function ProfitScopeTabs({scope,onChange,disabled}){
   </button>)}</nav>;
 }
 
-export function ProfitPeriodFilters({today,period,preset,type,onPeriod,onType,disabled}){
+export function ProfitPeriodFilters({today,period,preset,type,onPeriod,onType,disabled,lockType=false}){
  const [editing,setEditing]=useState(false),[draft,setDraft]=useState(period);
  function apply(key,range){onPeriod(key,range);setEditing(false);}
- const options=[['month','هذا الشهر'],['previous','الشهر الماضي'],['year','هذه السنة'],['all','كل الفترات']];
+ const options=[['today','اليوم'],['week','آخر ٧ أيام'],['month','هذا الشهر'],['previous','الشهر الماضي'],['year','هذه السنة'],['all','كل الفترات']];
  return <section className="insightFilters" aria-label="اختيارات فترة الأرباح">
   <div className="insightFilterFields">
    <label>الفترة<select aria-label="فترة التقرير" value={preset} disabled={disabled} onChange={e=>apply(e.target.value,profitDateRange(e.target.value,today))}>
     {options.map(([key,label])=><option key={key} value={key}>{label}</option>)}
     {preset==='custom'&&<option value="custom">فترة مخصصة</option>}
    </select></label>
-   <label>المبيعات<select aria-label="نوع مبيعات تقرير الأرباح" value={type} disabled={disabled} onChange={e=>onType(e.target.value)}>
+   <label>المبيعات<select aria-label="نوع مبيعات تقرير الأرباح" value={type} disabled={disabled||lockType} onChange={e=>onType(e.target.value)}>
     {Object.entries(profitSaleLabels).map(([key,label])=><option key={key} value={key}>{key==='all'?'كل المبيعات':label}</option>)}
    </select></label>
   </div>

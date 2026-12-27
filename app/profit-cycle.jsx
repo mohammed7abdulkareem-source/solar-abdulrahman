@@ -4,7 +4,7 @@ import AppIcon from './app-icons';
 import ProfitMovement from './profit-movement';
 import {cycleCaption,priceBasisNote,profitCycleLines,invoiceMargins,externalResetCaption,periodSettlementLines,companySettlementNote,resetLedgerNote} from './profit-insights.mjs';
 import {profitCycleDocument} from './profit-cycle-document.mjs';
-import {money} from './supplier-utils.mjs';
+import {wholeDinar} from './profit-dashboard.mjs';
 import {previewPdf} from './pdf-preview.mjs';
 
 export function PrintStatement({makeHtml,title}){
@@ -26,7 +26,7 @@ export function CycleMode({active,onChange,disabled}){
 }
 
 export function InsightMoney({value,id}){
- return <strong className={'insightMoney'+(value<0?' insightLoss':'')} data-testid={id}><bdi dir="ltr">{money(value)}</bdi> <small>د.ع</small></strong>;
+ return <strong className={'insightMoney'+(value<0?' insightLoss':'')} data-testid={id}><bdi dir="ltr">{wholeDinar(value)}</bdi> <small>د.ع</small></strong>;
 }
 
 export function PeriodSettlements({balance}){
