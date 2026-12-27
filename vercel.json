@@ -1,6 +1,6 @@
 {
   "framework": "nextjs",
-  "buildCommand": "npm run check:deploy",
+  "buildCommand": "npm run build && QA=$(mktemp -d) && npm install --no-fund --ignore-scripts --no-audit --no-package-lock --prefix \"$QA\" esbuild@0.25.10 playwright-core@1.50.1 @sparticuz/chromium@133.0.0 && SOLAR_QA_DEPS=\"$QA\" AWS_EXECUTION_ENV=AWS_Lambda_nodejs22.x node tests/mobile-v46-check.mjs",
   "git": {
     "deploymentEnabled": {
       "codex/vercel-deployment-hardening-20261224": false
