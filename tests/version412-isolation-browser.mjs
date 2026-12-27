@@ -50,7 +50,11 @@ try{
  if(!customerOnly){
  await search(s);await ownArchive(s);await s.getByRole('article',{name:ownSaleLabel,exact:true}).locator('summary').filter({hasText:'تفاصيل المواد'}).click();await archivePreview(s,seller.ctx);h.checks.ownArchiveDetailsAndInvoicePdfExcludeForeignReceipts=true;
  await s.getByRole('button',{name:'مبيعات الفترة',exact:true}).click();await s.locator('.periodMaterialsTable').waitFor();assert.equal(await s.locator('.periodMaterialsTable tbody tr').count(),1);assert.doesNotMatch(await s.locator('.periodSales').innerText(),forbidden);const periodHtml=await h.report(s,seller.ctx,s.locator('.periodSales .reportExport'),'own-period');assert.doesNotMatch(periodHtml,forbidden);assert.match(periodHtml,/مادة سفيان الخاصة V412/);await h.layout(s,'own-period-scope',s.locator('.periodSales'));h.checks.periodPreviewSaveShareOnlyOwnData=true;
- await s.goto(base+'/?section=sale');await s.locator('.deskHistory > summary').waitFor();await s.locator('.deskHistory > summary').click();assert.doesNotMatch(await s.locator('.deskHistory').innerText(),forbidden);assert.match(await s.locator('.deskHistory').innerText(),/عميل مشترك V412_SCOPE/);h.checks.inlinePreviousInvoicesOnlyOwn=true;
+ await s.goto(base+'/?section=sale');
+ await s.locator('.saleWorkspace').waitFor();
+ assert.equal(await s.locator('.deskHistory,.historyItem').count(),0);
+ assert.doesNotMatch(await s.locator('.saleWorkspace').innerText(),forbidden);
+ h.checks.inlinePreviousInvoicesRemoved=true;
  }
  if(!skipCustomer){
  // A customer owner must not see another seller's original invoice or notes.

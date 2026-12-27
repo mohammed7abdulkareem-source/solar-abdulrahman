@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useId,useRef} from 'react';
+import {useId} from 'react';
 import AppIcon from './app-icons';
 import MoneyInput from './money-input';
 import {formatMoney,formatWholeDinar} from './money-format.mjs';
@@ -73,51 +73,11 @@ function PricingRule({status,error,reload,quote,preview,belowMinimum,historical,
  </section>;
 }
 
-// The keyboard can shrink the visible area without changing the layout.
-// Move only on focus or resize, and only when part of the comparison is covered.
-function usePriceVisibility(){
- const ref=useRef(null);
- useEffect(()=>{
-  const panel=ref.current,field=panel.querySelector('input'),viewport=window.visualViewport;
-  let frame;
-  function reveal(){
-   if(document.activeElement!==field||!window.matchMedia('(max-width: 900px)').matches||viewport&&Math.abs(viewport.scale-1)>.01)return;
-   const top=(viewport?.offsetTop||0)+(document.querySelector('.premiumTopbar')?.offsetHeight||0)+8;
-   const bottom=(viewport?.offsetTop||0)+(viewport?.height||window.innerHeight)-(document.querySelector('.appMobileBar')?.offsetHeight||0)-8;
-   const rect=panel.getBoundingClientRect(),input=field.getBoundingClientRect();
-   const amount=panel.querySelector('.systemPriceReferenceValue strong');
-   // With very little height, keep the reference amount and sale input visible
-   // in preference to explanatory text or the expenses of an older invoice.
-   const referenceTop=amount?.getBoundingClientRect().top??input.top;
-   const area=rect.height<=bottom-top?rect:input.bottom-referenceTop<=bottom-top
-    ?{top:referenceTop,bottom:input.bottom}:input;
-   const delta=area.top<top?area.top-top:area.bottom>bottom?area.bottom-bottom:0;
-   if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});
-  }
-  function schedule(){
-   cancelAnimationFrame(frame);
-   // Wait for AppFrame to hide the mobile bar before measuring the viewport.
-   frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(reveal);});
-  }
-  const observer=typeof ResizeObserver==='function'?new ResizeObserver(schedule):null;
-  observer?.observe(panel);
-  field.addEventListener('focus',schedule);
-  viewport?.addEventListener('resize',schedule);
-  return ()=>{
-   observer?.disconnect();
-   field.removeEventListener('focus',schedule);
-   viewport?.removeEventListener('resize',schedule);
-   cancelAnimationFrame(frame);
-  };
- },[]);
- return ref;
-}
-
 export default function SystemPriceField({preview,price,onChange,onMaterials,editing=false,historical=false,expenses=0,...policy}){
- const id=useId(),panel=usePriceVisibility();
+ const id=useId();
  const free=policy.status?.systemFreePricing===true&&!policy.error;
  return <div className="systemPriceField">
-  <div className="systemPriceComparison" ref={panel}>
+  <div className="systemPriceComparison">
    <MaterialReference preview={preview} onMaterials={onMaterials} historical={historical} id={id+'-materials'}/>
    <div className="systemPriceLabel">
     <label htmlFor={id}>سعر بيع المنظومة</label>

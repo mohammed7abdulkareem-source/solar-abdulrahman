@@ -1,0 +1,198 @@
+/* Scoped to sale forms. All options and actions stay in the document flow. */
+.receiptEditor .saleHeading {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;
+ background:linear-gradient(110deg,#113b4e,#0b5559);padding:11px 14px;
+ border-radius:14px;color:white;
+}
+.receiptEditor .saleHeading>div {display:flex;gap:8px;align-items:center;min-width:0}
+.receiptEditor .saleHeading svg {color:#f5cd79;flex:none}
+body.premiumSolar .appContent .receiptEditor .saleHeading h1 {
+ font-size:clamp(18px,4.8vw,22px)!important;line-height:1.55;color:white!important;
+ margin:0;overflow-wrap:anywhere;
+}
+.saleHeading bdi {color:#ffda88}
+.saleHeading time {font-size:14px;direction:ltr;color:#d4edee;white-space:nowrap}
+.receiptEditor .salePaymentRow,.receiptEditor .appointmentFields {
+ display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3.3fr);
+ align-items:start;gap:8px;min-width:0;
+}
+/* Share the cascade layer with the base inventory field. Both labels and
+   selectors line up, even when a longer warehouse label wraps. */
+@layer solarRefresh {
+ .receiptEditor .warehouseLocationField {font-size:15px!important}
+ .receiptEditor .warehouseLocationField select {
+  font-size:16px!important;padding:6px 9px 6px 23px!important;min-height:45px!important;
+ }
+ .receiptEditor .salePaymentRow :is(.deskField,.warehouseLocationField) {gap:4px!important}
+}
+body.premiumSolar .smoothFrame .appContent .receiptEditor .salePaymentRow :is(.deskField,.warehouseLocationField) {
+ align-items:start;display:grid;gap:4px;padding:0;margin:0;line-height:1.65;
+}
+.receiptEditor .salePaymentRow {align-items:end}
+body.premiumSolar .appContent .receiptEditor .salePaymentRow select {
+ width:100%;max-width:100%;font-size:16px!important;padding-block:6px!important;min-height:44px!important;
+ padding-inline:9px 23px!important;line-height:1.5;
+}
+body.premiumSolar .appContent .receiptEditor .salePayment.credit select {
+ background-color:#fff9ee!important;border-color:#dfc69f!important;color:#734209!important;
+}
+body.premiumSolar .appContent .receiptEditor .salePayment.cash select {
+ background-color:#effaf6!important;border-color:#98cabb!important;color:#085c49!important;
+}
+.receiptEditor .saleOriginalPrice,.receiptEditor .saleEmpty,.receiptEditor .saleEditNotice,
+.receiptEditor .systemAppointment>small {
+ margin:0;color:#476471;font-size:14px;line-height:1.6;overflow-wrap:anywhere;
+}
+.receiptEditor .saleEmpty {text-align:center;padding:1px 0}
+.receiptEditor .saleEditNotice,.receiptEditor .salePriceError,.receiptEditor .saleExpenseUndo {
+ display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;justify-content:space-between;
+ background:#fff6e8;color:#784007;border-radius:10px;line-height:1.7;font-size:14px;padding:7px 10px;
+}
+.receiptEditor .salePriceError {background:#ffefeb;color:#933b28}
+.receiptEditor :is(.salePriceError,.saleExpenseUndo,.invoiceCalendarError) button {
+ background:white;color:inherit;padding:5px 12px;min-height:42px;font:inherit;font-weight:700;
+ border:1px solid currentColor;border-radius:9px;cursor:pointer;
+}
+.receiptEditor .saleOptions,.receiptEditor .systemAppointment,.receiptEditor .saleExpenseBody {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;
+}
+.receiptEditor .saleOptionGrid {
+ display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,122px),1fr));
+}
+body.premiumSolar .appContent .receiptEditor :is(.saleOption,.warrantyToggle) {
+ display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;line-height:1.5;
+ min-height:44px;padding:7px 10px;margin:0;min-width:0;
+ background:#f6f9fa;border:1px solid #cfdfe4;border-radius:10px;
+ font-size:15px!important;color:var(--system-ink)!important;font-weight:700;cursor:pointer;
+}
+body.premiumSolar .appContent .receiptEditor :is(.saleOption,.warrantyToggle):has(:checked) {
+ color:#075d52!important;border-color:#84c4b7;background:#eaf8f4;
+}
+body.premiumSolar .appContent .receiptEditor :is(.saleOption,.warrantyToggle) input {
+ flex:none;width:19px!important;height:19px!important;min-height:0!important;margin:0;accent-color:#08796b;
+}
+.receiptEditor :is(.saleOption,.warrantyToggle)>span {flex:1 1 auto;min-width:0}
+.receiptEditor :is(.saleOption,.warrantyToggle) small {
+ color:#4a6872;font-size:13px;line-height:1.55;font-weight:400;
+}
+.receiptEditor .saleOption small {margin-inline-start:auto}
+.receiptEditor .saleOptionGrid>:is(.saleExpenseBody,.saleExpenseUndo),.receiptEditor .warrantyFields {
+ grid-column:1/-1;min-width:0;overflow-wrap:anywhere;
+}
+.receiptEditor .warrantyFields {margin:0;border-top:1px solid #e0ebed}
+.receiptEditor .warrantyFields p {margin:0}
+body.premiumSolar .appContent .receiptEditor .saleOptionGrid :is(.saleOption,.warrantyToggle) {
+ flex-wrap:nowrap;padding-inline:8px;gap:7px;
+}
+.receiptEditor .saleOptionGrid :is(.saleOption,.warrantyToggle)>span {
+ flex:1 1 0;line-height:1.55;overflow-wrap:normal;
+}
+.receiptEditor .saleExpenseBody {border-block-start:1px solid #e0ebed;padding-block-start:8px}
+.receiptEditor :is(.saleExpenseBody,.appointmentFields)>label {
+ display:grid;min-width:0;gap:4px;font-size:15px;line-height:1.6;color:var(--system-ink);font-weight:700;
+}
+body.premiumSolar .appContent .receiptEditor :is(.saleNotes,.appointmentFields input,.saleExpenseBody .moneyInput) {
+ margin:0;min-width:0;width:100%;max-width:100%;min-height:44px!important;
+ font-family:inherit;font-size:16px!important;border-radius:10px;border:1px solid #b6ccd3!important;
+ background:#fff!important;color:var(--system-ink)!important;padding:8px 10px!important;line-height:1.6;
+}
+body.premiumSolar .appContent .receiptEditor .saleNotes {field-sizing:content;resize:vertical;height:auto;max-height:160px}
+.receiptEditor .saleExpenseBody p {margin:0;color:#476471;font-size:14px;line-height:1.65}
+.receiptEditor .saleExpenseBody .saleExpenseChoice {padding:5px 10px 8px}
+.receiptEditor .saleExpenseBody .saleExpenseChoice label {min-height:38px;font-size:15px}
+.receiptEditor .saleExpenseBody .saleExpenseChoice p {font-size:14px;color:inherit}
+.receiptEditor .appointmentFields {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+body.premiumSolar .appContent .receiptEditor .appointmentFields input {
+ direction:ltr;text-align:center;appearance:none;padding:7px 4px!important;
+}
+.receiptEditor .appointmentFields input::-webkit-date-and-time-value {text-align:center;margin:0}
+@media(max-width:350px) {
+ .receiptEditor :is(.salePaymentRow,.appointmentFields) {grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:720px) {
+ .receiptEditor .salePaymentRow {grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+}
+@media(min-width:1100px){
+ body.premiumSolar .smoothFrame .appContent .receiptEditor .deskForm {grid-template-columns:minmax(0,1fr) minmax(340px,32%)}
+}
+body.premiumSolar .appContent .receiptEditor .deskCheckout {
+ display:grid;grid-template-columns:minmax(0,1fr);position:static;gap:8px;min-width:0;
+ height:auto;overflow:visible;max-height:none;
+}
+body.premiumSolar .appContent .receiptEditor .deskCheckout .saleTotals,
+body.premiumSolar .appContent :is(.invoiceSavedReceipt,.systemSaleSaved) .saleTotals {
+ display:flex!important;flex-direction:row;align-items:center;flex-wrap:wrap;
+ justify-content:space-between;gap:8px 12px;order:0;min-width:0;width:100%;
+ padding:12px 15px!important;margin:0!important;border:0;border-radius:12px;
+ background:#103e4e!important;color:#fff!important;font-variant-numeric:tabular-nums;
+}
+body.premiumSolar .appContent .deskGrand.saleTotals>div {
+ flex:auto;display:grid;gap:3px;min-width:0;align-items:center;line-height:1.45;
+}
+body.premiumSolar .appContent .deskGrand.saleTotals>div:last-child {
+ flex:0 1 auto;min-width:26%;padding-inline-start:12px;border-inline-start:1px solid #ffffff45;
+}
+body.premiumSolar .appContent .deskGrand.saleTotals>div span {color:#e0f1f0!important;font-size:15px!important}
+body.premiumSolar .appContent .deskGrand.saleTotals>div strong {
+ color:#ffda84!important;font-size:clamp(20px,5.6vw,25px)!important;overflow-wrap:anywhere;white-space:normal;
+}
+body.premiumSolar .appContent .deskGrand.saleTotals>div:last-child strong {color:white!important}
+body.premiumSolar .appContent .deskGrand.saleTotals strong small {color:#fff!important;font-size:13px!important}
+body.premiumSolar .appContent .receiptEditor .deskCheckout .deskActions {
+ display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;
+}
+body.premiumSolar .appContent .receiptEditor .deskCheckout .deskActions :is(.deskCancel,.deskClear) {
+ min-height:44px;border:1px solid #cfdee4!important;background:#fff!important;
+ color:#285361!important;font-size:15px!important;border-radius:11px;
+}
+body.premiumSolar .appContent .receiptEditor .deskCheckout .deskActions .deskClear {
+ color:#9c432c!important;
+}
+body.premiumSolar .appContent .receiptEditor .deskCheckout .deskActions:has(.deskCancel):has(.deskClear) {
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+body.premiumSolar .appContent .receiptEditor .deskCheckout .deskActions .deskSave {
+ grid-column:1/-1;color:white!important;min-height:48px!important;font-size:17px!important;
+}
+body.premiumSolar .appContent .receiptEditor .deskCheckout .deskActions .deskSave:disabled {color:#465d66!important}
+.receiptEditor :is(input,textarea,select) {scroll-margin-block:86px 90px}
+body.premiumSolar .smoothFrame.workspaceKeyboard .receiptEditor {
+ padding-block-end:calc(var(--workspace-viewport-bottom,0px) + 12px);
+}
+
+.premiumSolar .appContent main:has(.saleHeading)>.top {display:none!important}
+body.premiumSolar .appContent .deskGrand.saleTotals>div strong {
+ display:flex!important;direction:rtl;justify-content:flex-start;align-items:baseline;
+ flex-wrap:wrap;gap:2px 6px;
+}
+body.premiumSolar .appContent .deskGrand.saleTotals>div:last-child {justify-items:center}
+
+@media(max-width:900px) {
+ .receiptEditor .saleMaterials .deskCatalog .deskCatalogList,.receiptEditor .partySearch .partySearchResults {
+  min-height:0;max-height:var(--invoice-results-height, min(35dvh,240px))!important;
+  overflow-y:auto;overscroll-behavior:contain;
+ }
+}
+
+body.premiumSolar .appContent .receiptEditor :is(.saleCustomer .partySearchInput input,.warehouseLocationField select) {
+ font-size:16px!important;min-height:44px!important;
+}
+body.premiumSolar .appContent .receiptEditor .saleCustomer .partySearchInput button {
+ display:grid;place-items:center;background:#f1f6f8;border:1px solid #c9dce2;color:#315160;
+ width:42px;min-height:42px;border-radius:10px;
+}
+.receiptEditor .saleCustomer .partySearchInput {align-items:center}
+body.premiumSolar .appContent .receiptEditor .saleCustomer .partySearchInput input {padding-inline-end:8px!important}
+body.premiumSolar .appContent .saleTotals[data-long=true]>div {
+ flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:3px 12px;
+}
+body.premiumSolar .appContent .deskGrand.saleTotals[data-long=true]>div:last-child {
+ padding-inline-start:0;border-inline-start:none;padding-top:6px;border-top:1px solid #ffffff45;flex-basis:100%;
+}
+body.premiumSolar .appContent .saleTotals[data-long=true]>div strong {font-size:20px!important}
+body.premiumSolar .appContent .receiptEditor .saleCustomer .debtNotice,
+body.premiumSolar .appContent .receiptEditor .systemPricingSection .debtNotice {
+ margin:0;padding:8px 10px;gap:4px;
+}
+.receiptEditor .debtNotice header {margin:0}
+body.premiumSolar .appContent .receiptEditor .debtNotice .debtNoticeResult {padding-top:5px}

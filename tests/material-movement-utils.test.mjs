@@ -96,7 +96,7 @@ test('PDF keeps server warehouse anchors and every movement balance after filter
  assert.equal(materialPrice({pricing:{kind:'unknown',unitPrice:1234567}}).unit,'—');
 });
 test('signed quantities retain tiny fractions and both sides while decimal display totals avoid rounding artifacts',()=>{
- for(const [value,text] of [[0,'0'],[-0,'0'],[0.0004,'0.0004'],[-0.125,'−0.125'],[1.25e-7,'0.000000125'],['1.23004000','1.23004'],['1234.1234567890123456789','1,234.1234567890123456789'],[null,'—'],[undefined,'—']])assert.equal(materialQuantity(value),text);
+ for(const [value,text] of [[0,'0'],[-0,'0'],[0.0004,'0.0004'],[-0.125,'−0.125'],[1.25e-7,'0.000000125'],['.5','0.5'],['-.000011','−0.000011'],['1.23004000','1.23004'],['1234.1234567890123456789','1,234.1234567890123456789'],[null,'—'],[undefined,'—']])assert.equal(materialQuantity(value),text);
  assert.equal(materialSignedQuantity({inQty:.0004,outQty:0}).text,'+0.0004');
  assert.equal(materialSignedQuantity({inQty:0,outQty:.125}).text,'−0.125');
  assert.equal(materialSignedQuantity({inQty:5,outQty:3}).text,'+5 / −3');

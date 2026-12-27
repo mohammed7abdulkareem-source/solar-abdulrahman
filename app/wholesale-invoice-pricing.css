@@ -1,16 +1,19 @@
-.wholesaleInvoicePolicy{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:13px 15px;margin:8px 0 15px;border:1px solid #c5ddd6;background:#f0f8f4;border-radius:12px;color:#315d53;font-size:12px;line-height:1.8;min-width:0}
-.wholesaleInvoicePolicy>div{display:grid;gap:4px;min-width:0}.wholesaleInvoicePolicy strong{display:flex;align-items:center;gap:7px;font-size:13px}.wholesaleInvoicePolicy p{margin:0}.wholesaleInvoicePolicy button{flex:none;min-height:38px;padding:8px 12px;background:#fff;border:1px solid #aacfc2;border-radius:9px;color:#176b56;font:inherit;font-weight:700;cursor:pointer}.wholesaleInvoicePolicy button:disabled{opacity:.55;cursor:wait}
+.wholesaleInvoicePolicy {
+ display:inline-flex;align-items:center;gap:5px;padding:3px 8px;margin-inline-start:auto;
+ border:1px solid #c5ddd6;background:#eff8f5;border-radius:8px;
+ color:#115f54;font-size:14px;line-height:1.6;min-width:0;
+}
+.wholesaleInvoicePolicy svg {flex:none}
 .wholesaleInvoicePolicy.error{background:#fff3f1;border-color:#e5c5c0;color:#9b4339}.wholesaleInvoicePolicy.historical{background:#f1f5fa;border-color:#cbd9e8;color:#355e7a}.deskMaterial .deskWholesalePrice{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;color:#145c72!important;font-size:11px!important;line-height:1.8;margin-top:5px}.deskWholesalePrice strong{font-size:12px;white-space:nowrap}.deskWholesalePrice em{white-space:nowrap;font-size:10px;font-style:normal;color:#607f85;background:#eef5f5;border-radius:5px;padding:1px 5px}.deskWholesaleWarning{display:block;margin-top:5px;padding:5px 9px;border-radius:8px;color:#874708!important;background:#fff5de;font-size:11px;line-height:1.8}.deskUnitPrice input[aria-invalid=true]{border-color:#c8584b!important;background:#fff5f3!important}
 .invoiceWorkspace .deskUseWholesalePrice{min-height:30px;padding:3px 7px;border:1px solid #c4ddd3;border-radius:7px;background:#f1f8f4;color:#166c55;font:inherit;font-size:10px;cursor:pointer}
-@media(max-width:600px){.wholesaleInvoicePolicy{padding:12px;flex-wrap:wrap}.wholesaleInvoicePolicy button{margin-inline-start:auto}.deskWholesalePrice{font-size:12px!important}.deskWholesalePrice strong{font-size:13px}.deskWholesaleWarning{font-size:12px}}
+@media(max-width:600px){.deskWholesalePrice{font-size:12px!important}.deskWholesalePrice strong{font-size:13px}.deskWholesaleWarning{font-size:12px}}
 
 .wholesaleInvoicePolicy[data-tier=trade]:not(.error,.historical) {
  background:#eef6ff;border-color:#bad5ee;color:#164977
 }
-.wholesaleInvoicePolicy[data-tier=trade] button {border-color:#aecae7;color:#154b80}
 .premiumSolar .appContent .invoiceWorkspace .deskMaterial .deskWholesalePrice {
  --list-ink:#0b6251;--list-fill:#edf8f3;--list-line:#c4e3d4;
- width:100%;min-width:0;gap:6px 8px;padding:8px 10px;border:1px solid var(--list-line);
+ width:100%;min-width:0;gap:4px 8px;padding:5px 8px;border:1px solid var(--list-line);
  border-radius:10px;background:var(--list-fill);align-items:center;
  font-size:14px!important;line-height:1.65;color:var(--list-ink)!important;font-weight:600
 }
@@ -23,3 +26,14 @@
  color:var(--list-ink);background:#fff;border-color:var(--list-line);font-size:14px;min-height:42px
 }
 .premiumSolar .appContent .invoiceWorkspace .deskMaterial .deskWholesaleWarning {font-size:14px!important}
+
+body.premiumSolar .appContent .receiptEditor .saleMaterials .deskMaterial .deskWholesalePrice {
+ display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;margin-top:6px;line-height:1.5;
+ color:var(--list-ink)!important;
+}
+.receiptEditor .deskWholesalePrice .deskUseWholesalePrice {
+ margin-inline-start:auto;padding-inline:8px;min-height:40px;font-size:14px;
+}
+body.premiumSolar .appContent .receiptEditor .saleMaterials .deskMaterial .deskUnitCost {
+ color:#6f4b0a!important;border:none;background:none;padding:0;margin:3px 0 0;
+}

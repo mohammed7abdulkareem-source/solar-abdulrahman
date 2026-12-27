@@ -2,7 +2,7 @@
 // Format the decimal representation directly, retaining numeric-string precision.
 export function materialQuantity(value){
  if(value==null||String(value).trim()==='')return '—';
- const text=String(value).trim(),match=/^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text);
+ const text=String(value).trim().replace(/^([+-]?)\.(?=\d)/,(_,sign)=>sign+'0.'),match=/^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text);
  if(!match)return '—';
  const exponent=Number(match[4]||0);
  if(!Number.isFinite(exponent)||Math.abs(exponent)>100)return text;

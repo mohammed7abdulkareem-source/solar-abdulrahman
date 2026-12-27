@@ -39,7 +39,7 @@ export function useWholesaleSalePricing({userId,scope,expectedTier=null,saleMate
   if(!enabled||!userId){setLoading(false);return;}
   void reload();
   const refresh=()=>{if(document.visibilityState==='visible')void reload();};
-  const offline=()=>{++sequence.current;controller.current?.abort();setLoading(false);setError('الاتصال غير متاح. حدّث أسعار بيع الجملة عند عودة الاتصال.');};
+  const offline=()=>{++sequence.current;controller.current?.abort();setLoading(false);setError('الاتصال غير متاح. يُعاد التحقق من الأسعار تلقائيًا عند عودة الاتصال.');};
   document.addEventListener('visibilitychange',refresh);window.addEventListener(VALUATION_EVENT,refresh);window.addEventListener('focus',refresh);window.addEventListener('online',refresh);window.addEventListener('offline',offline);window.addEventListener('solar-wholesale-pricing',refresh);window.addEventListener('solar-notification',refresh);
   const timer=setInterval(refresh,30000);
   return()=>{++sequence.current;controller.current?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener(VALUATION_EVENT,refresh);window.removeEventListener('focus',refresh);window.removeEventListener('online',refresh);window.removeEventListener('offline',offline);window.removeEventListener('solar-wholesale-pricing',refresh);window.removeEventListener('solar-notification',refresh);};

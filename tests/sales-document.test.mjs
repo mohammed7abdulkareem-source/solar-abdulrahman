@@ -18,6 +18,16 @@ test('customer system copy shows system total without exposing material costs',(
 test('wholesale customer copy uses saved selling prices',()=>{
  const d=salesDocument({...row,kind:'sale'},true);assert.match(d.body,/80,000/);assert.match(d.body,/960,000/);
 });
+test('sale and installation copies retain small quantities and sum units, not lines',()=>{
+ const items=[{product_name:'لوح',qty:'2.00001',price:100000},{product_name:'محول',qty:'3',price:150000}];
+ for(const kind of ['sale','system'])for(const customer of [true,false]){
+  const result=salesDocument({...row,kind,items},customer);
+  assert.match(result.body,/عدد الفقرات: <b>2<\/b>/);
+  assert.match(result.body,/class="documentNumber">2\.00001<\/td>/);
+  assert.match(result.body,/مجموع الكميات: <b class="documentNumber">5\.00001<\/b>/);
+  if(!customer)assert.equal(result.total,'');
+ }
+});
 test('legacy global flags grant neither workflow nor sales archive access',()=>{
  const p={active:true,user_type:'admin_staff',permissions:{installationsAll:true}};
  assert.equal(canOpenPage(p,'installations'),false);assert.equal(canOpenPage(p,'salesHistory'),false);

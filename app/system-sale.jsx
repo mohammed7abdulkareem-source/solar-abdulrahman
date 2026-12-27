@@ -12,46 +12,25 @@ import {userDisplayName} from './user-name-utils.mjs';
 import {salesAuthorizationKey} from './sales-read-scope.mjs';
 import {currentSaleItems,hasHiddenSaleCost,usesPersonalSalePrices,newSaleItemWithApprovedPrice} from './inventory-valuation.mjs';
 import {useWarehouseInventory,WarehouseField} from './warehouse-data';
-import WarrantyEditor from './warranty-editor';
+import {SaleOptions,SaleStep,StepHeading,SaleTotals} from './sale-form';
 import {blankWarranty,warrantyPolicy,warrantyUrl} from './warranty-utils.mjs';
 import {useEffect,useMemo,useState} from 'react';
 import {systemSaleChecks} from './system-sale-readiness.mjs';
-import {materialItemTotal} from './material-quantity.mjs';
 import AppIcon from './app-icons';
-import './system-sale-form.css';
-import './system-materials.css';
 import {useInvoiceDraft} from './invoice-drafts';
 import PartySearch from './party-search';
 import {InvoiceShell,InvoiceField,InvoiceCatalog,InvoiceItems,InvoiceSummary,InvoiceActions} from './invoice-workspace';
 import {a4} from './document-template.mjs';
 import ReportActions from './report-actions';
 import {salesDocument} from './sales-document.mjs';
-import dynamic from 'next/dynamic';
+import SystemAppointment from './system-appointment';
 import {fmt,openA4,saveA4,shareA4} from './invoice-helpers';
-const InstallationCalendar=dynamic(()=>import('./installation-calendar'),{loading:()=> <div role="status">جاري تحميل المواعيد…</div>});
-
 const steps=['العميل','التنصيب','المواد','السعر','المراجعة'];
 
 function jumpToStep(number){
  const section=document.getElementById('system-step-'+number);
  section?.focus({preventScroll:true});
  section?.scrollIntoView({block:'start'});
-}
-
-function StepHeading({number,title,complete,priceWarning}){
- return <div className="systemFormHeading">
-  <span>{number}</span>
-  <h2 id={'system-title-'+number}>{title}</h2>
-  {priceWarning?<small className="systemPriceCaution"><AppIcon name="info" size={15}/>تنبيه</small>
-   :complete&&<small><AppIcon name="check" size={15}/>مكتمل</small>}
- </div>;
-}
-
-function SaleStep({number,title,complete,priceWarning,className,children}){
- return <section id={'system-step-'+number} tabIndex={-1} aria-labelledby={'system-title-'+number} className={'systemFormStep '+className}>
-  <StepHeading number={number} title={title} complete={complete} priceWarning={priceWarning}/>
-  {children}
- </section>;
 }
 
 export function SystemSale({contact,revision,products:catalogProducts,customers,installers:staff=[],onFollow,onSave,initialParty=''}){
@@ -128,7 +107,7 @@ export function SystemSale({contact,revision,products:catalogProducts,customers,
    localDraft.complete(clientDraft);inventory.refresh();
    if(ok.receiptNo){
     const d=salesDocument({kind:'system',...ok,installerName:userDisplayName(installer),installation_status:'pending',customer_address:address,customer_phone:customer?.phone,install_date:scheduleEnabled?installDate:'',install_time:scheduleEnabled?installTime:'',notes,warranty:ok.warranty||warrantyPolicy(warranty,items),party_name:party,created_at:ok.date||new Date().toISOString(),total:Number(salePrice),items:items.map(i=>({...i,product_name:i.name,brand_name:i.brand}))});
-    setSaved({id:ok.id,number:ok.receiptNo,token:ok.warrantyToken,html:a4(d.title,d.body,d.total,d.subtitle)});
+    setSaved({id:ok.id,number:ok.receiptNo,token:ok.warrantyToken,total:Number(salePrice),items,html:a4(d.title,d.body,d.total,d.subtitle)});
    }else setSaved(null);
    resetForm();
    if(!ok.receiptNo)alert('تم حفظ المنظومة وإسناد مهمة التنصيب للمهندس')
@@ -161,6 +140,7 @@ export function SystemSale({contact,revision,products:catalogProducts,customers,
   {saved&&<section id="system-step-saved" tabIndex={-1} className="warrantySaved systemSaleSaved">
    <h2>تم حفظ فاتورة المنظومة <bdi>#{saved.number}</bdi></h2>
    <p>أُسندت مهمة التنصيب إلى المهندس.</p>
+   <SaleTotals items={saved.items} total={saved.total}/>
    {saved.token&&<a href={warrantyUrl(saved.token)} target="_blank" rel="noopener noreferrer">فتح شهادة الضمان</a>}
    <ReportActions enabled html={saved.html} filename={'فاتورة-منظومة-'+saved.number}/>
    <div className="systemSavedActions">{saved.id&&onFollow&&<button type="button" onClick={()=>onFollow(String(saved.id))}>متابعة التجهيز والتنصيب</button>}
@@ -187,15 +167,12 @@ export function SystemSale({contact,revision,products:catalogProducts,customers,
    </SaleStep>
    <SaleStep number={2} title="بيانات التنصيب" className="deskInstall" complete={!checks[1]}>
     <div className="deskInstallGrid"><InvoiceField label="مهندس التنصيب"><select aria-label="مهندس التنصيب" required disabled={!installers.length} value={installerId} onChange={e=>setInstallerId(e.target.value)}><option value="">اختر مهندس التنصيب</option>{installers.map(u=><option key={u.id} value={u.id}>{userDisplayName(u)}</option>)}</select>{!installers.length?<small role="status">{contact.is_admin?'أضف مهندس تنصيب فعّالاً من المستخدمين والصلاحيات.':'لا يوجد مهندس تنصيب متاح لحسابك. راجع مدير البرنامج لتعيين مهندس.'}</small>:onlyAssigned&&<small>المهندس المخصّص لحسابك</small>}</InvoiceField><InvoiceField label="عنوان التنصيب"><input aria-label="عنوان التنصيب" value={address} onChange={e=>setAddress(e.target.value)} required placeholder="المنطقة، الشارع، أقرب نقطة دالة"/></InvoiceField></div>
-    <label className="deskSchedule">
-     <input aria-label="تحديد موعد التنصيب" disabled={!installers.length} type="checkbox" checked={scheduleEnabled} onChange={e=>{setScheduleEnabled(e.target.checked);setBooking(null);if(!e.target.checked){setInstallDate('');setInstallTime('')}}}/>
-     <span><b>تحديد موعد التنصيب</b> · اختياري
-      {!scheduleEnabled&&<small>دون موعد، تظهر المهمة يوميًا للمهندس حتى إنجازها.</small>}
-     </span>
-    </label>
-    {scheduleEnabled&&<div className="deskDates"><InvoiceField label="يوم التنصيب"><input aria-label="يوم التنصيب" required type="date" value={installDate} onChange={e=>setInstallDate(e.target.value)}/></InvoiceField><InvoiceField label="ساعة التنصيب"><input aria-label="ساعة التنصيب" required type="time" value={installTime} onChange={e=>setInstallTime(e.target.value)}/></InvoiceField></div>}{scheduleEnabled&&<InstallationCalendar date={installDate} selectedInstallerId={installerId} selectedTime={installTime} onAvailability={setBooking} onEngineerChange={setInstallerId} onPick={v=>{setInstallerId(v.installerId);setInstallDate(v.date);setInstallTime(v.time);}}/>}
+    <SystemAppointment enabled={scheduleEnabled} onEnabled={setScheduleEnabled} disabled={!installers.length}
+     installerId={installerId} date={installDate} time={installTime} onDate={setInstallDate} onTime={setInstallTime}
+     onAvailability={setBooking}
+     onPick={v=>{setInstallerId(v.installerId);setInstallDate(v.date);setInstallTime(v.time);}}/>
    </SaleStep>
-   <SaleStep number={3} title="المواد والكميات" className="systemMaterials" complete={!checks[2]}>
+   <SaleStep number={3} title="المواد والكميات" className="systemMaterials saleMaterials" complete={!checks[2]}>
     <div className="deskBody"><InvoiceCatalog placeholder="المادة أو الكود" availableOnly products={products} items={items} query={q} onQuery={setQ} onAdd={add}/><InvoiceItems products={products} items={items} kind="system" materialPricesReady={materialPrices.ready} materialPriceError={materialPrices.error} onEdit={(id,k,value)=>setItems(items.map(i=>i.id===id?{...i,[k]:value}:i))} onRemove={id=>setItems(items.filter(i=>i.id!==id))}/></div>
     {items.length>0&&checks[2]&&<p className="systemLineWarning" role="status">{checks[2]}</p>}
    </SaleStep>
@@ -211,18 +188,11 @@ export function SystemSale({contact,revision,products:catalogProducts,customers,
     <p className="systemExpenseNotice"><AppIcon name="info" size={17}/>
      <span>تُخصم مصاريف التنصيب من الربح عند اعتمادها وإغلاق الملف.</span>
     </p>
-    <div className="systemInvoiceOptions">
-     <InvoiceField label="ملاحظات الفاتورة · اختياري">
-      <textarea aria-label="ملاحظات الفاتورة" rows={2} placeholder="تعليمات التجهيز أو تفاصيل إضافية"
-       value={notes} onChange={e=>setNotes(e.target.value)}/>
-     </InvoiceField>
-     <WarrantyEditor value={warranty} items={items} onChange={setWarranty}/>
-    </div>
+    <SaleOptions items={items} warranty={warranty} onWarranty={setWarranty} notes={notes} onNotes={setNotes}/>
     <button type="button" className="systemReviewJump" onClick={()=>jumpToStep(5)}>التالي · مراجعة الفاتورة<AppIcon name="chevron" size={16}/></button>
    </SaleStep>
-   <InvoiceSummary entries={[
+   <InvoiceSummary saleItems={items} entries={[
     ['عدد الأصناف',items.length],
-    ['مجموع الكميات',items.length?materialItemTotal(items):'—'],
     ['مجموع أسعار المواد بالمفرد',preview.state==='ready'?formatWholeDinar(preview.total)+' د.ع':'—'],
     [personalPrices?'ربح المستخدم قبل مصاريف التنصيب':'ربح الشركة حسب الكلفة الفعلية',!linesReady||!Number(salePrice)?'—':preview.state==='hidden'||hiddenCost||cost===null?'يُحسب عند الحفظ':fmt(profit)+' د.ع']
    ]} label="سعر المنظومة" total={salePrice} empty={!Number(salePrice)}/>

@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {salesDocument} from './sales-document.mjs';
-import {formatMoney} from './money-format.mjs';
+import {SaleTotals} from './sale-form';
 import {warrantyUrl} from './warranty-utils.mjs';
 import ReportActions from './report-actions';
 import AppIcon from './app-icons';
@@ -13,7 +13,7 @@ export default function SavedSaleReceipt({invoice,profile,onPrepared,a4,onNew}){
  const customer=salesDocument(invoice),warehouse=salesDocument(invoice,false);
  return <section className="invoiceSavedReceipt" aria-label="الفاتورة المحفوظة">
   <header><span className="invoiceSavedCheck"><AppIcon name="check" size={22}/></span><div role="status"><h1>{invoice.warehouseStatus==='ready'?'تم حفظ الفاتورة وتجهيزها مباشرة':'تم حفظ الفاتورة وإرسالها للمخزن'}</h1><p>فاتورة بيع جملة <bdi>#{invoice.receiptNo}</bdi> · {invoice.warehouseName}</p></div></header>
-  <div className="invoiceSavedTotal"><span>مبلغ الفاتورة المحفوظة</span><strong><bdi>{formatMoney(invoice.total)} د.ع</bdi></strong></div>
+  <SaleTotals items={invoice.items} total={invoice.total}/>
   <div className="invoiceSavedPreparation"><WarehouseBadge status={invoice.warehouseStatus}/><SalePreparation invoice={invoice} profile={profile} onPrepared={onPrepared}/></div>
   <h2>نسخة الزبون</h2>
   <ReportActions enabled html={a4(customer.title,customer.body,customer.total,customer.subtitle)} filename={'فاتورة-بيع-'+invoice.receiptNo}/>
