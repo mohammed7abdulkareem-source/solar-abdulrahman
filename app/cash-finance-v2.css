@@ -140,5 +140,12 @@
 /* Four totals in the cash overview. Leave room for full dinar amounts. */
 .cfProfit .cfFinanceStats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cfProfit .cfFinanceStats>.cfPanel:last-child{grid-column:auto}
-.cfProfit .cfFinanceStats .cfPanel>strong{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-size:clamp(16px,4.3vw,23px)}
+.cfProfit .cfFinanceStats .cfPanel>strong{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-family:Arial,var(--p-font);font-size:clamp(16px,4.3vw,23px)}
+.cfProfit .cfFinanceStats .cfPanel>small{font-size:12px}
+.cfProfit .cfTabs>button{min-width:0;min-height:44px;white-space:normal;line-height:1.55;padding:5px 4px;text-wrap:balance}
+@media(max-width:359px){
+ .cfProfit .cfFinanceStats{grid-template-columns:minmax(0,1fr)}
+ .cfProfit .cfFinanceStats .cfPanel{grid-template-columns:max-content 1fr;gap:4px 6px;align-items:baseline}
+ .cfProfit .cfFinanceStats .cfPanel>span{grid-column:1/-1;font-size:12px}
+}
 @media(min-width:1060px){.cfProfit .cfFinanceStats{grid-template-columns:repeat(4,minmax(0,1fr))}}

@@ -126,6 +126,9 @@ try{
  const cash=await h.open('admin','/?section=cash&cashView=profits');
  const cashLink=cash.page.getByRole('tab',{name:'تفاصيل رأس المال'});
  await cashLink.waitFor();
+ await cash.page.setViewportSize({width:320,height:820});
+ await cash.page.evaluate(async()=>{document.body.dataset.solarText='large';await document.fonts.ready;});
+ assert.ok(await cashLink.evaluate(el=>el.parentElement.scrollWidth<=el.parentElement.clientWidth+1),'cash capital tab exceeds the viewport');
  await cash.page.locator('.cfProfit .cfFinanceStats').getByText('-201,350',{exact:true}).waitFor();
  await cashLink.click();
  await cash.page.locator('.capHero').waitFor();
