@@ -1,4 +1,3 @@
-.systemExpenseEditor,.cancelInstallationExpenses{margin:18px 0;padding:18px;border:1px solid #bddbd1;border-radius:14px;background:#f2faf6}.systemExpenseEditor h3{margin-top:0}.systemExpenseEditor p,.cancelInstallationExpenses p{font-size:13px;color:#4b6c64;line-height:1.8}.systemExpenseEditor .workflowSecondary{margin-top:10px}
 
 /* Period statement. Keep currency, direction and cashbox identity on screen. */
 .cashFinanceV2 .csStatement{--ink:#103749;--soft:#506a78;--line:#d4e3e9;--green:#006957;--red:#a02e25;min-width:0;color:var(--ink);scroll-margin-block-start:98px;outline:0}

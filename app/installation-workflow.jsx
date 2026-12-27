@@ -1,4 +1,7 @@
 'use client';
+import './installation-schedule.css';
+import './profit-settlements.css';
+import './pending-systems.css';
 import PhoneActions from './phone-actions';
 import MoneyInput from './money-input';
 import {installationProgress,installationApproval} from './installation-progress.mjs';
