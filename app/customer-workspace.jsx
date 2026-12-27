@@ -1,20 +1,22 @@
 'use client';
 import {userDisplayName} from './user-name-utils.mjs';
 
-import PhoneActions from './phone-actions';
+import dynamic from 'next/dynamic';
+import {documentSection} from './document-section';
+import CustomerDirectory from './customer-directory.jsx';
+import {directoryFailure} from './customer-directory.mjs';
 import {useEffect,useRef,useState} from 'react';
 import MoneyInput from './money-input';
 import AppIcon from './app-icons';
-import CustomerAccountView from './customer-account-view';
-import CustomerOwnerTransfer from './customer-owner-transfer';
-import {customerAccount,partyInitials} from './compact-party-utils.mjs';
+const CustomerAccountView=dynamic(()=>documentSection(import('./customer-account-view')),{loading:()=> <p className="miniEmpty" role="status">جارٍ فتح الحساب…</p>});
+const CustomerOwnerTransfer=dynamic(()=>import('./customer-owner-transfer'));
+import {customerAccount} from './compact-party-utils.mjs';
 import {salesRole} from './sales-roles.mjs';
 import {canOpenPage,representativeCustomerType} from './access-utils.mjs';
-import {CustomerAccountMatch} from './reconciliation-workspace';
+const CustomerAccountMatch=dynamic(()=>import('./reconciliation-workspace').then(m=>m.CustomerAccountMatch));
 import {checkCustomer,customerDirectory,customerRecord,saveCustomer} from './customer-store.mjs';
 import {customerMatches,customerNameKey,customerPhoneKey,filteredCustomers,validOpening} from './customer-utils.mjs';
-import {accountLabel,accountEffect,money} from './reconciliation-utils.mjs';
-import {warehouseDate} from './warehouse-utils.mjs';
+import {money} from './reconciliation-utils.mjs';
 
 const emptyForm=profile=>({name:'',phone:'',customerType:representativeCustomerType(profile)||'system',ownerId:profile.id,opening:false,amount:'',direction:'1'});
 function editForm(record,profile){
@@ -23,25 +25,30 @@ function editForm(record,profile){
   direction:record.openingBalance<0?'-1':'1'};
 }
 const typeLabel=type=>type==='wholesale'?'بيع جملة':'منظومات';
-export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],onChanged,a4,onPayment,onSale,onFollowInstallation,renderSaleEditor,onDeleteInvoice,initialAccountId=null,initialCreate=false}){
- const [records,setRecords]=useState([]),[form,setForm]=useState(()=>emptyForm(profile)),[editing,setEditing]=useState(null),[detail,setDetail]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[editingId,setEditingId]=useState(null),[query,setQuery]=useState(''),[type,setType]=useState('all'),[balance,setBalance]=useState('due'),[page,setPage]=useState(1),[error,setError]=useState(''),[notice,setNotice]=useState(''),[lookup,setLookup]=useState(null),[directoryError,setDirectoryError]=useState(''),[uncertain,setUncertain]=useState(false);
+export default function CustomerWorkspace({profile,staff=[],revision=0,onChanged,onPayment,onSale,onFollowInstallation,renderSaleEditor,onDeleteInvoice,initialAccountId=null,initialCreate=false}){
+ const [records,setRecords]=useState([]),[form,setForm]=useState(()=>emptyForm(profile)),[editing,setEditing]=useState(null),[detail,setDetail]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[editingId,setEditingId]=useState(null),[filters,setFilters]=useState({}),[error,setError]=useState(''),[notice,setNotice]=useState(''),[lookup,setLookup]=useState(null),[directoryError,setDirectoryError]=useState(''),[uncertain,setUncertain]=useState(false);
  const attempt=useRef(null),generation=useRef(0),panel=useRef(null),detailGeneration=useRef(0);
- const [editorOpen,setEditorOpen]=useState(()=>initialCreate&&!initialAccountId&&canOpenPage(profile,'customerCreate')),[filtersOpen,setFiltersOpen]=useState(false);
+ const [editorOpen,setEditorOpen]=useState(()=>initialCreate&&!initialAccountId&&canOpenPage(profile,'customerCreate'));
+ const directoryRead=useRef(null),listPosition=useRef(0);
+ const [openingInitial,setOpeningInitial]=useState(Boolean(initialAccountId));
  const repType=representativeCustomerType(profile),fixedRole=salesRole(profile);
  const isAdmin=!!profile.is_admin,canManage=isAdmin||(!fixedRole&&profile.permissions?.customers===true);
  const edited=editing&&Object.entries(editForm(editing,profile)).some(([key,value])=>form[key]!==value);
  async function load(){
+  directoryRead.current?.abort();
+  const controller=new AbortController();
+  directoryRead.current=controller;
   const n=++generation.current;setLoading(true);setDirectoryError('');
-  try{const data=await customerDirectory();if(n===generation.current)setRecords(data);}
-  catch(e){if(n===generation.current)setDirectoryError(e.message||'تعذر تحميل دليل الزبائن. أعد التحديث.');}
+  try{const data=await customerDirectory(controller.signal);if(n===generation.current)setRecords(data);}
+  catch(e){if(n===generation.current){setDirectoryError(directoryFailure(e));setRecords([]);}}
   finally{if(n===generation.current)setLoading(false);}
  }
- const needsDirectory=!editorOpen||!!editing||customerNameKey(form.name).length>=2;
+ const needsDirectory=!openingInitial&&!detail&&(!editorOpen||(!editing&&customerNameKey(form.name).length>=2));
  useEffect(()=>{
-  if(!needsDirectory){setLoading(false);return;}
+  if(!needsDirectory){setLoading(openingInitial);return;}
   void load();
-  return()=>{generation.current++;};
- },[sourceRows,needsDirectory]);
+  return()=>{generation.current++;directoryRead.current?.abort();};
+ },[revision,needsDirectory,openingInitial]);
  useEffect(()=>{if(initialAccountId)showAccount(initialAccountId);return()=>{detailGeneration.current++;};},[initialAccountId]);
  const checkName=editing&&customerNameKey(form.name)===customerNameKey(editing.name)?'':form.name;
  const checkPhone=editing&&customerPhoneKey(form.phone)===customerPhoneKey(editing.phone)?'':form.phone;
@@ -62,7 +69,6 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
  const exact=customerMatches(records,checkName,checkPhone,editing?.id);
  const duplicates=[...checked,...exact.filter(c=>!checked.some(x=>String(x.id)===String(c.id))).map(c=>({id:c.id,name:c.name,reason:'name'}))];
  const similar=form.name.trim().length>=2?filteredCustomers(records,form.name).filter(c=>String(c.id)!==String(editing?.id)&&!duplicates.some(x=>String(x.id)===String(c.id))).slice(0,3):[];
- const shown=filteredCustomers(records,query,type,balance),pages=Math.max(1,Math.ceil(shown.length/12)),currentPage=Math.min(page,pages),visible=shown.slice((currentPage-1)*12,currentPage*12);
  const signed=form.opening?Number(form.amount)*Number(form.direction):0;
  const proposedBalance=Number(editing?.balance||0)-Number(editing?.openingBalance||0)+signed;
  const change=(key,value)=>{setForm(f=>({...f,[key]:value}));setError('');setNotice('');};
@@ -70,7 +76,7 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
  function evictDeniedAccount(id){
   setRecords(current=>current.filter(row=>String(row.id)!==String(id)));
   setDetail(null);setEditing(null);setEditorOpen(false);setForm(emptyForm(profile));
-  void load();
+  if(needsDirectory)void load();
  }
  async function edit(id){
   if(busy||uncertain||!canManage)return;
@@ -95,9 +101,7 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
    const saved=await saveCustomer(attempt,editing?'update':'create',payload);
    if(!editing){
     setRecords(current=>[saved,...current.filter(row=>String(row.id)!==String(saved.id))]);
-    setPage(1);setQuery('');
-    if(type!=='all'&&saved.customerType!==type)setType('all');
-    if(!filteredCustomers([saved],'','all',balance).length)setBalance('all');
+    setFilters({});
    }
    setForm(emptyForm(profile));setEditing(null);setEditorOpen(false);setDetail(null);
    setNotice(editing?'تم حفظ بيانات الزبون وتعديل الرصيد الافتتاحي في الحساب.':'تم تسجيل الزبون «'+saved.name+'».');
@@ -108,18 +112,19 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
  }
  async function showAccount(id){
   if(busy)return;
+  if(!detail)listPosition.current=window.scrollY;
   const request=++detailGeneration.current;
   setEditingId(id);setEditorOpen(false);setError('');
   setDetail(current=>String(current?.id)===String(id)?current:null);
   try{
    const record=await customerRecord(id);
    if(String(record?.id)!==String(id))throw new Error('تعذر تأكيد حساب العميل المحدد. أعد المحاولة.');
-   if(request===detailGeneration.current)setDetail(record);
+   if(request===detailGeneration.current){setDetail(record);if(!detail)window.scrollTo({top:0,behavior:'instant'});}
   }catch(e){
    if(request===detailGeneration.current){if(e.code==='42501')evictDeniedAccount(id);else if(e.code)setDetail(null);setError(e.message||'تعذر فتح الحساب');}
-  }finally{if(request===detailGeneration.current)setEditingId(null);}
+  }finally{if(request===detailGeneration.current){setEditingId(null);setOpeningInitial(false);}}
  }
- function closeAccount(){detailGeneration.current++;setDetail(null);setEditingId(null);}
+ function closeAccount(){detailGeneration.current++;setDetail(null);setEditingId(null);requestAnimationFrame(()=>window.scrollTo({top:listPosition.current,behavior:'instant'}));}
  async function refreshAccountAfterSave(){
   const request=detailGeneration.current;
   await changed();
@@ -130,10 +135,11 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
   setBusy(true);setError('');try{const latest=await customerRecord(record.id);await saveCustomer(attempt,'delete',{id:latest.id,token:latest.token});if(editing?.id===record.id)cancel();setDetail(null);setNotice('تم حذف الزبون الخالي من الحركات.');await changed();}catch(e){setError(e.message||'تعذر الحذف');if(attempt.current){setUncertain(true);setError('لم يتأكد رد الحذف. حدّث الصفحة وتحقق من وجود الزبون قبل أي عملية جديدة.');}}finally{setBusy(false);}
  }
 
- const alerts=<>{directoryError&&!editorOpen&&!detail&&<p className="miniAlert" role="alert">تعذّر تحديث دليل الزبائن. {directoryError}</p>}{error&&<p className="miniAlert" role="alert">{error}</p>}{notice&&<p className="miniSuccess" role="status">{notice}</p>}</>;
+ const alerts=<>{error&&<p className="miniAlert" role="alert">{error}</p>}{notice&&<p className="miniSuccess" role="status">{notice}</p>}</>;
+ if(openingInitial)return <p className="miniEmpty" role="status">جارٍ فتح حساب العميل…</p>;
  if(detail&&!editorOpen){
   const wholesale=detail.customerType==='wholesale';
-  return <div>{alerts}<CustomerAccountView key={detail.id} profile={profile} account={customerAccount(detail)} a4={a4}
+  return <div>{alerts}<CustomerAccountView key={detail.id} profile={profile} account={customerAccount(detail)}
    balanceStatus={editingId!=null?'loading':error?'error':'ready'} backLabel="رجوع إلى العملاء" onBack={closeAccount}
    onRefresh={()=>showAccount(detail.id)} onAccountChanged={refreshAccountAfterSave}
    onFollowInstallation={onFollowInstallation} renderSaleEditor={renderSaleEditor} onDeleteInvoice={onDeleteInvoice} onEdit={canManage?()=>edit(detail.id):undefined}
@@ -161,10 +167,6 @@ export default function CustomerWorkspace({profile,staff=[],rows:sourceRows=[],o
     {edited&&<small>احفظ تعديلات العميل قبل تحويله.</small>}
    </div>}
    {editing&&Number(editing.balance)===0&&!(editing.rows||[]).length&&<button type="button" className="miniDelete" disabled={busy||uncertain} onClick={()=>remove(editing)}>حذف العميل</button>}</div></section>;
- return <section className="miniParty miniDirectory customerWorkspace"><header className="miniPageHead"><h1>العملاء</h1><button type="button" className="miniIcon" aria-label="تحديث العملاء" disabled={loading} onClick={refresh}><AppIcon name="refresh" size={18}/></button><button type="button" className="miniIcon add" aria-label="زبون جديد" disabled={busy||uncertain} onClick={()=>{cancel();setDetail(null);setEditorOpen(true);}}><AppIcon name="add" size={20}/></button></header>{alerts}
-  <div className="miniSearchBar"><div className="miniSearch"><AppIcon name="search" size={17}/><input aria-label="بحث الزبائن المسجلين" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}} placeholder="بحث بالاسم أو الهاتف…"/></div><button type="button" className={'miniIcon '+(filtersOpen?'selected':'')} aria-label="تصفية العملاء" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(v=>!v)}><AppIcon name="filter" size={18}/></button></div>
-  {filtersOpen&&<div className="miniDirectoryFilters"><label>النوع<select aria-label="تصفية نوع الزبون" value={type} onChange={e=>{setType(e.target.value);setPage(1);}}><option value="all">الكل</option><option value="system">مفرد</option><option value="wholesale">جملة</option></select></label><label>الحساب<select aria-label="تصفية رصيد الزبون" value={balance} onChange={e=>{setBalance(e.target.value);setPage(1);}}><option value="all">كل الأرصدة</option><option value="due">لنا على العميل</option><option value="credit">للعميل عندنا</option><option value="zero">مسدد</option></select></label></div>}
-  {loading&&!records.length?<p className="miniEmpty" role="status">جاري تحميل العملاء…</p>:<div className="miniPartyRows">{visible.map(c=><div className="miniDirectoryEntry" key={c.id}><button type="button" className="miniPartyRow customerCard" disabled={busy||editingId!==null} onClick={()=>showAccount(c.id)} aria-label={'حساب '+c.name}><span className="miniAvatar">{partyInitials(c.name)}</span><span className="miniRowIdentity"><b>{c.name}</b><small>{typeLabel(c.customerType)}{isAdmin&&c.ownerName?' · '+c.ownerName:''}</small></span><span className={'miniRowBalance '+(c.balance>0?'credit':c.balance<0?'debit':'neutral')}><bdi>{money(c.balance)} <small>د.ع</small></bdi></span><AppIcon name="chevron" size={14}/></button><PhoneActions phone={c.phone} label={c.name}/></div>)}{!visible.length&&<p className="miniEmpty">{query?'لا يوجد عميل مطابق ضمن التصفية.':balance==='due'?'لا توجد ديون على العملاء.':'لا يوجد عملاء ضمن التصفية.'}</p>}</div>}
-  {pages>1&&<nav className="miniPagination"><button disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>السابق</button><span>{currentPage} / {pages}</span><button disabled={currentPage===pages} onClick={()=>setPage(currentPage+1)}>التالي</button></nav>}
- </section>;
+ return <CustomerDirectory {...{records,isAdmin,busy,uncertain,editingId,loading,directoryError,alerts,
+  refresh,showAccount,filters,setFilters}} startCreation={()=>{cancel();setDetail(null);setEditorOpen(true);}}/>;
 }

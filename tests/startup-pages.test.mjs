@@ -15,10 +15,11 @@ test('only the columns dashboard needs shared balances and purchases request a n
  for(const page of ['purchase','sale','system'])assert.equal(workspaceSnapshotScope(page),page+'Form',page);
  assert.equal(workspaceSnapshotScope('supplierPayment'),'paymentSuppliers');
  for(const page of ['supplierStatement','suppliers'])assert.equal(workspaceSnapshotScope(page),'supplierAccounts',page);
- for(const page of ['salesHistory','customerStatement','customers','customerDebts'])assert.equal(workspaceSnapshotScope(page),'directory',page);
+ for(const page of ['salesHistory','customerStatement','customerDebts'])assert.equal(workspaceSnapshotScope(page),'directory',page);
  for(const page of ['cash','capital'])assert.equal(workspaceSnapshotScope(page),'finance',page);
  assert.equal(workspaceSnapshotScope('brands'),'brands');
  assert.equal(workspaceSnapshotScope('products'),'catalog');
+ assert.equal(workspaceSnapshotScope('customers'),'customerReport');
  assert.equal(workspaceSnapshotScope('customerCreate'),'newCustomer');
  assert.equal(workspaceSnapshotScope('profit'),'profit');
  assert.equal(workspaceSnapshotScope('tahseel'),'quote');

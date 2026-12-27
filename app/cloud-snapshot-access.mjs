@@ -62,6 +62,7 @@ export function cloudSnapshotAccess(profile,scope='full'){
    itemKinds:purchases?['purchase']:[],receiptContacts:allowed.length>0};
  }
  if(scope==='brands')return {...empty,brands:can('brands')};
+ if(scope==='customerReport')return {...empty,staff:admin};
  if(scope==='newCustomer')return {...empty,staff:admin,customers:full.customers};
  // Forms already read the selected warehouse, including prices and quantities.
  // Load archived receipts separately when the user expands the history.
@@ -89,6 +90,7 @@ export function cloudSnapshotAccess(profile,scope='full'){
 // having to download all cash entries. Keep the existing scoped subscriptions.
 export function workspaceChangeTables(profile,scope){
  if(scope==='none')return [];
+ if(scope==='customerReport'||scope==='newCustomer')return canOpenPage(profile,'customers')?['customers','transactions']:[];
  const access=cloudSnapshotAccess(profile,reportScope(scope)?'full':scope);
  // A sale or a payment changes the balances in the protected customer
  // directory. Invalidate those reads without retrieving the ledger itself.

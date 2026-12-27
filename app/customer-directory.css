@@ -1,0 +1,50 @@
+.clientBook{max-width:1120px;margin-inline:auto;display:grid;gap:12px;color:#103848}
+.clientBook :is(h1,p){margin:0}
+.clientBook :is(button,input,select){font:inherit;min-width:0;color:inherit}
+.clientBook button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 13px;background:white;border:1px solid #cbdfe6;border-radius:13px;font-weight:700;line-height:1.5;box-shadow:none}
+.clientBook button:disabled{cursor:default;opacity:.65}
+.clientBook button:hover:not(:disabled),.clientBook button.selected{border-color:#0b8476;background:#eef9f6}
+.clientBook :is(header,h1,.clientSearch,.clientSearch label,.clientCount,.clientPages,.clientFailure){display:flex;align-items:center;gap:10px;min-width:0}
+.clientBook header h1{flex:1;font-size:22px;color:#103848;line-height:1.5}
+.clientBook header h1 span{background:#dcecea;padding:2px 10px;border-radius:11px;color:#065d51;font-size:16px}
+.clientBook header .clientAdd,.clientBook header .clientAdd:hover:not(:disabled){background:#066b61;color:#fff;border-color:#066b61}
+.clientSearch label{border:1px solid #cbdde4;border-radius:13px;flex:1;background:white;color:#5b7685;padding-inline:13px}
+.clientSearch label:focus-within{border-color:#087368;box-shadow:0 0 0 3px #0873681a}
+.clientBook .clientSearch input[type=search]{min-width:0;width:100%;flex:1;background:transparent!important;font-size:16px;box-shadow:none!important;border:0!important;padding:7px 0!important;outline:none!important;min-height:45px}
+.clientFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px;padding:12px;background:white;border:1px solid #d4e2e8;border-radius:15px}
+.clientFilters label{font-weight:650;display:grid;gap:6px;font-size:14px}
+.clientFilters label select{width:100%;font-size:16px;border:1px solid #c6d7df;background:white;padding:7px;min-height:44px;border-radius:10px}
+.clientStates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.clientBook .clientStates button{padding:8px 3px;flex-direction:column;gap:4px;font-size:14px;color:#375f72}
+.clientBook .clientStates bdi{font-size:21px;line-height:1.4;font-weight:750}
+.clientBook .clientStates button[aria-pressed=true]{color:#125487;background:#e6f2fc;border-color:currentColor}
+.clientBook .clientStates [data-state=due][aria-pressed=true]{color:#85470a;background:#fff3dc}
+.clientBook .clientStates [data-state=credit][aria-pressed=true]{color:#096352;background:#def5ef}
+.clientCount,.clientPages{justify-content:space-between;color:#4c6876;scroll-margin-block-start:85px}
+.clientBook .clientCount button{min-height:40px;font-size:14px}
+.clientResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}
+.clientEntry{min-width:0;display:flex;flex-direction:column;border-radius:16px;background:white;border:1px solid #d3e1e6;box-shadow:0 3px 8px #113a4810;overflow:hidden}
+.clientEntry .customerCard{flex:1;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto 14px;gap:7px;width:100%;text-align:start;min-height:76px;padding:12px;border:0}
+.clientEntry .customerCard svg{width:16px!important;height:16px!important;color:#476b7b}
+.clientIdentity,.clientAmount{display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.clientIdentity b,.clientAmount strong{font-size:17px;line-height:1.6}
+.clientIdentity small{font-size:14px;color:#4c6675}
+.clientAmount{justify-items:end;font-variant-numeric:tabular-nums;max-width:12rem}
+.clientAmount strong small{font-size:12px}
+.clientAmount>small{color:#496472;background:#eaf0f4;border-radius:9px;font-size:12px;font-weight:700;padding:2px 7px}
+[data-balance=credit] .clientAmount>small{color:#086251;background:#e2f7ed}
+[data-balance=due] .clientAmount>small{color:#854705;background:#fff0d7}
+.clientPhone:empty{display:none}
+.clientPhone{margin-inline:14px;padding-block:7px;border-top:1px solid #e5eff2}
+.clientPhone .phoneContacts{justify-content:flex-start;flex-wrap:wrap}
+.clientOpening,.clientLoading{padding:8px;color:#176555;font-size:15px}
+.clientFailure{background:#fff0ef;color:#932e30;border:1px solid #eab9bc;border-radius:15px;flex-wrap:wrap;padding:14px}
+.clientFailure strong{flex:1;min-width:min(100%,190px)}
+.clientFailure button{flex:auto;border-color:#e3c5c5}
+@media(max-width:359px){
+ .clientBook header h1{font-size:19px}
+ .clientBook header button{padding:7px 10px}
+ .clientEntry .customerCard{grid-template-columns:minmax(0,1fr) 16px}
+ .clientEntry .customerCard>svg{grid-row:1;grid-column:2}
+ .clientAmount{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;max-width:none;flex-wrap:wrap}
+}

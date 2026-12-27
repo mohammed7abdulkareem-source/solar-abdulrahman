@@ -1,5 +1,11 @@
 import {supabase} from './supabase';
-export async function customerDirectory(){const {data,error}=await supabase.rpc('solar_customer_directory');if(error)throw error;return data;}
+export async function customerDirectory(signal){
+ const request=supabase.rpc('solar_customer_directory');
+ const {data,error}=await (signal?request.abortSignal(signal):request);
+ if(error)throw error;
+ if(!Array.isArray(data)||data.some(c=>!c?.id||typeof c.name!=='string'||c.balance==null||!Number.isFinite(Number(c.balance))))throw Error('directory');
+ return data;
+}
 export async function customerRecord(id){const {data,error}=await supabase.rpc('solar_customer_get',{customer_id:Number(id)});if(error)throw error;return data;}
 export async function customerTransferOptions(customerId){
  const [record,targets,candidates]=await Promise.all([

@@ -4,8 +4,8 @@ const standalone=new Set(['replacements','installations','userActivity','warehou
 const independentPages=new Set([...standalone,'home','salesHistory','cash','capital','profit','customerDebts','customerCreate','customers']);
 export const needsCloudSnapshot=page=>!independentPages.has(page);
 
-const directoryPages=new Set(['salesHistory','customerStatement','customers','customerDebts']);
-export const reportScope=scope=>scope==='finance'||scope==='profit';
+const directoryPages=new Set(['salesHistory','customerStatement','customerDebts']);
+export const reportScope=scope=>scope==='finance'||scope==='profit'||scope==='customerReport'||scope==='newCustomer';
 export const invoiceFormScope=scope=>['saleForm','systemForm','purchaseForm'].includes(scope);
 export function workspaceSnapshotScope(page,mode,purchaseEdit=false){
  if(page==='home')return mode==='columns'?'dashboard':'none';
@@ -13,6 +13,7 @@ export function workspaceSnapshotScope(page,mode,purchaseEdit=false){
  if(page==='purchasesHub'||page==='purchase'&&purchaseEdit)return 'purchases';
  if(['sale','system','purchase'].includes(page))return page+'Form';
  if(directoryPages.has(page))return 'directory';
+ if(page==='customers')return 'customerReport';
  if(page==='customerCreate')return 'newCustomer';
  if(page==='supplierPayment')return 'paymentSuppliers';
  if(page==='suppliers'||page==='supplierStatement')return 'supplierAccounts';
@@ -28,7 +29,7 @@ export function workspaceSnapshotScope(page,mode,purchaseEdit=false){
 // watcher. Historical receipts and reports already have a posted price basis.
 const livePrices=new Set(['products','sale','system','purchase','purchasesHub','suppliers','supplierPayment',
  'supplierStatement','supplierBalances','stock','stockMovement','cash','capital','wholesalePricing','tahseel',
- 'exchangeRate','salesHistory','customerStatement','customers','customerDebts','replacements']);
+ 'exchangeRate','salesHistory','customerStatement','customerDebts']);
 export function watchPageRate(page,mode){
  return page==='home'?mode==='columns':livePrices.has(page);
 }
