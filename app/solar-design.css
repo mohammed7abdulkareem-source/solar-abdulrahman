@@ -164,7 +164,7 @@
  }
 }
 @media screen and (max-width:640px){
- body.premiumSolar .smoothFrame .appContent > .premiumTopbar{column-gap:6px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar{column-gap:6px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
  body.premiumSolar .smoothFrame .appContent > main:not(.home){padding-top:12px}
  body.premiumSolar .smoothFrame .appContent > main>.top{margin-bottom:10px}
  body.premiumSolar .smoothFrame .appContent > main>.top h2{font-size:clamp(20px,5.4vw,24px)!important}

@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import AppIcon from './app-icons';
 import ProfitMovement from './profit-movement';
 import {cycleCaption,priceBasisNote,profitCycleLines,invoiceMargins,externalResetCaption,periodSettlementLines,companySettlementNote,resetLedgerNote} from './profit-insights.mjs';
@@ -49,9 +49,17 @@ export function PeriodSettlements({balance}){
  </section>;
 }
 
-function MovementGroup({title,rows,balance,a4,onTransferInvoice,expanded=false}){
+export function focusLedger(ref){
+ const element=ref.current;
+ if(!element)return;
+ element.open=true;
+ element.querySelector('summary')?.focus({preventScroll:true});
+ element.scrollIntoView({block:'start'});
+}
+
+function MovementGroup({title,rows,balance,a4,onTransferInvoice,expanded=false,ledgerRef}){
  const [open,setOpen]=useState(expanded),[limit,setLimit]=useState(20);
- return <details className="cycleMovements" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+ return <details ref={ledgerRef} className="cycleMovements" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
   <summary>{title}<small>{rows.length} حركة</small><AppIcon name="chevron" size={18}/></summary>
   {open&&<div className="cycleRows">{rows.length?rows.slice(-limit).reverse().map(row=>
    <div key={row.key}>
@@ -65,6 +73,7 @@ function MovementGroup({title,rows,balance,a4,onTransferInvoice,expanded=false})
 }
 
 export default function ProfitCycle({balance,ownerName,a4,onTransferInvoice}){
+ const ledgerRef=useRef(null);
  const {cycle,rows,lastExternalReset:reset}=balance;
  const previous=rows.filter(row=>row.cycleBucket==='carried'&&row.available!==0);
  const current=rows.filter(row=>row.cycleBucket!=='carried');
@@ -75,7 +84,9 @@ export default function ProfitCycle({balance,ownerName,a4,onTransferInvoice}){
  return <section className="profitCycle" aria-label="الربح من آخر تصفية">
   <div className="cycleStatement">
    <div className="insightHero">
-    <h2>{title}</h2><InsightMoney id="cycle-earned" value={cycle.earned}/>
+    <h2>{title}</h2><button type="button" className="profitValueLink" onClick={()=>focusLedger(ledgerRef)}>
+     <InsightMoney id="cycle-earned" value={cycle.earned}/><AppIcon name="chevron" size={18}/><span>عرض الحركات</span>
+    </button>
     <p>{cycleCaption(cycle)}{cycle.at?' بتوقيت بغداد':''}</p>
     {cycle.through&&<p>نهاية الفترة المصفّاة <bdi>{cycle.through}</bdi></p>}
    </div>
@@ -92,7 +103,7 @@ export default function ProfitCycle({balance,ownerName,a4,onTransferInvoice}){
    <p className="cyclePriceNote">{priceBasisNote}</p>
    <dl>{lines.map(([label,value])=><div key={label}><dt>{label}</dt><dd><InsightMoney value={value}/></dd></div>)}</dl>
   </section>
-  <MovementGroup title="حركات الكشف" rows={current} balance={balance} a4={a4} onTransferInvoice={onTransferInvoice} expanded/>
+  <MovementGroup ledgerRef={ledgerRef} title="حركات الكشف" rows={current} balance={balance} a4={a4} onTransferInvoice={onTransferInvoice} expanded/>
   {previous.length>0&&(!reset||cycle.carried!==0)&&<MovementGroup title="تفاصيل المرحّل" rows={previous} balance={balance} a4={a4} onTransferInvoice={onTransferInvoice}/>}
  </section>;
 }
