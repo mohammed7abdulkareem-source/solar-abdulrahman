@@ -136,7 +136,7 @@ function DailyWarehouseWorkspace({ReplacementWorkspace,profile,a4,openA4,shareA4
    {[
     ['invoices','receipt','فواتير البيع',!search&&showRows?result.statusCounts?.pending:null],
     ['transfers','truck','طلبات النقل',stock.pendingTransferCount],
-    ...(ReplacementWorkspace?[['replacements','battery','فواتير الاستبدال',Number(stock.replacementQueue?.pending||0)+Number(stock.replacementQueue?.awaiting||0)]]:[]),
+    ...(ReplacementWorkspace?[['replacements','batteryChange','فواتير الاستبدال',Number(stock.replacementQueue?.pending||0)+Number(stock.replacementQueue?.awaiting||0)]]:[]),
     ...(inboundQueue.canReview?[['inbound','warehouse','استلام المواد',inboundQueue.count]]:[])
    ].map(([id,icon,text,count])=><button key={id} type="button" aria-pressed={pane===id}
     aria-label={id==='transfers'?'طلبات نقل المخازن':text} onClick={()=>choosePane(id)}>

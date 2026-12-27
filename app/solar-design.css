@@ -84,3 +84,98 @@
 @media (prefers-reduced-motion:reduce){
  .premiumSolar :is(button,a,input,select,textarea){transition:none!important}
 }
+
+/* Shared navigation, type and controls. Preserve the user's reading size. */
+@media screen {
+ body.premiumSolar{
+  --azm-ink:#113748;--azm-muted:#486471;--azm-line:#d6e3e8;--azm-brand:#06695f;
+  --azm-header:linear-gradient(110deg,#0b2f46,#0b4450 72%,#0d4f55);
+  --azm-radius:15px;--azm-touch:44px;--azm-focus:#0b8177;--azm-page:#f2f6f8;
+  --p-bg:var(--azm-page);--p-green:var(--azm-brand);background-color:var(--azm-page)
+ }
+ body.premiumSolar :where(.smoothFrame,.noticeCenter,.loginCard){font-family:var(--p-font);font-kerning:normal}
+ body.premiumSolar :where(.smoothFrame,.noticeCenter,.loginCard) :is(button,input,select,textarea,summary,a){
+  -webkit-tap-highlight-color:#0f786415;touch-action:manipulation
+ }
+ body.premiumSolar :where(.smoothFrame,.noticeCenter,.loginCard) :is(a,button,input,select,textarea,summary):focus-visible{
+  outline:3px solid var(--azm-focus);outline-offset:2px
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar{
+  background:var(--azm-header)!important;border-bottom:1px solid #ffffff20!important;
+  box-shadow:0 3px 14px #0a314517;column-gap:clamp(8px,2vw,18px);color:#fff
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand{min-width:0;gap:10px}
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand>div{min-width:0}
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand b{
+  font-size:clamp(15px,4.2vw,17px)!important;font-weight:750;color:white!important;line-height:1.5;letter-spacing:normal
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand small{
+  display:block;margin-top:0;font-size:14px!important;line-height:1.5;letter-spacing:normal;overflow:hidden;
+  white-space:nowrap;text-overflow:ellipsis;color:#cce9e6!important
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand img{
+  flex:none;border-radius:12px;background:white;box-shadow:0 0 0 1px #ffffff30;width:39px;height:39px
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumTopTools{gap:9px;flex-shrink:0}
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar :is(.notificationBell,.workspaceAccountButton,.sectionsTopButton,.globalSearchTopButton){
+  background:#ffffff12!important;border:1px solid #ffffff47!important;color:#fff!important;
+  min-height:var(--azm-touch);border-radius:13px;box-shadow:none!important
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar :is(.notificationBell,.workspaceAccountButton){
+  width:var(--azm-touch);height:var(--azm-touch);min-width:var(--azm-touch);padding:0!important;border-radius:50%!important
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar :is(.notificationBell svg,.workspaceAccountButton span,.globalSearchTopButton span,.sectionsTopButton svg){
+  color:white!important
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .notificationBell>span{background:#c53540!important;color:#fff!important;border:2px solid #103d4c}
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar :is(a,button):focus-visible{outline-color:#f7d186}
+ body.premiumSolar .smoothFrame .appContent>main:not(.home)>.top{padding-block:0;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+ body.premiumSolar .smoothFrame .appContent>main>.top h2{color:var(--azm-ink);line-height:1.45;min-width:0;font-weight:800}
+ body.premiumSolar .smoothFrame .appContent>main>.top .workspaceBack{
+  min-height:var(--azm-touch);background:#fff;color:#185b5b;font-weight:700;
+  border:1px solid var(--azm-line);border-radius:13px;gap:7px;white-space:normal
+ }
+ body.premiumSolar .smoothFrame .appContent .uiButton:not(.icon):not(.tiny){
+  border-radius:13px;min-height:var(--azm-touch);font-weight:700;max-width:100%;
+  line-height:1.5;white-space:normal;overflow-wrap:anywhere
+ }
+ body.premiumSolar .smoothFrame .appContent .uiButton.primary:not(.danger):not(:disabled){
+  background:var(--azm-brand);color:white;border-color:var(--azm-brand)
+ }
+ body.premiumSolar .smoothFrame :where(.workspaceDialogBody,.uiPanel,.appContent) :where(input,select,textarea){
+  scroll-margin-block:88px 108px;accent-color:var(--azm-brand)
+ }
+ .premiumSolar .smoothFrame .appContent :where(button,a,summary,select) svg{flex-shrink:0}
+ .premiumSolar .smoothFrame .appContent :where(.uiPanel,.card,.workspaceDialogBody) :where(label,h2,h3,p){overflow-wrap:anywhere}
+ body.premiumSolar .smoothFrame .appContent :where(.profitNegative,.negative,.negativeBalance,.pdNumber[data-loss=true]){font-variant-numeric:tabular-nums}
+ body.premiumSolar .smoothFrame :where(.accountAlert,.workflowError,.rxAlert){line-height:1.7;overflow-wrap:anywhere}
+ body.premiumSolar .smoothFrame.appFrame>.appMobileBar{
+  background:#fff!important;box-shadow:0 -4px 17px #0f3e5009;border-top:1px solid #d6e4e8
+ }
+ body.premiumSolar .smoothFrame.appFrame>.appMobileBar>:is(a,button){
+  font-weight:700;line-height:1.5;font-size:clamp(12px,3.35vw,14px)!important;color:#375866;
+  min-width:0;min-height:54px;padding-inline:2px!important;white-space:normal
+ }
+ body.premiumSolar .smoothFrame.appFrame>.appMobileBar>:is([aria-current=page],[aria-expanded=true]){
+  color:#04594f!important;background:#e9f6f2!important;border-radius:14px
+ }
+ body.premiumSolar .smoothFrame.appFrame>.appMobileBar>:is([aria-current=page],[aria-expanded=true])>span:first-child{
+  background:var(--azm-brand)!important;color:white!important;border-radius:11px
+ }
+}
+@media screen and (max-width:640px){
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar{column-gap:6px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+ body.premiumSolar .smoothFrame .appContent > main:not(.home){padding-top:12px}
+ body.premiumSolar .smoothFrame .appContent > main>.top{margin-bottom:10px}
+ body.premiumSolar .smoothFrame .appContent > main>.top h2{font-size:clamp(20px,5.4vw,24px)!important}
+ body.premiumSolar :where(.smoothFrame,.noticeCenter) :is(input[type=search],input[type=tel],textarea,input:not([type]),input[type=text]){
+  font-size:max(16px,1rem)
+ }
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand small{font-size:13px!important}
+}
+@media screen and (max-width:359px){
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand img{width:34px;height:34px}
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumTopTools{gap:6px}
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand{gap:6px}
+ body.premiumSolar .smoothFrame .appContent > .premiumTopbar .premiumMobileBrand b{font-size:14px!important}
+}
