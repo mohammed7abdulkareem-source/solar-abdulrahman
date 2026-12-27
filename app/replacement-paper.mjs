@@ -23,11 +23,14 @@ export const paperStyle=`
 .sheet .replacementPaper th{color:#143647!important;background:#e3eff3!important;border-color:#bdd2d9!important;font-weight:700!important}
 .sheet .replacementPaper td{color:#183b47!important;border-color:#d4dfe5!important}
 .sheet .replacementPaper tr:nth-child(even) td{background:#f8fafb!important}
-.sheet .replacementPaper .paperItems th:nth-child(3){width:11%}
-.sheet .replacementPaper .paperItems td:nth-child(3){font-size:18px;font-weight:700}
-.sheet .replacementPaper .paperItems th:nth-child(2){width:33%}
-.sheet .replacementPaper .paperItems td:first-child{font-weight:700;color:#88530c!important;background:#fff8e9!important}
-.sheet .replacementPaper .paperItems tr+tr td:first-child{color:#075e53!important;background:#eaf8f2!important}
+.sheet .replacementPaper .paperItems th:first-child{width:6%}
+.sheet .replacementPaper .paperItems th:nth-child(4){width:12%}
+.sheet .replacementPaper .paperItems th:nth-child(5){width:30%}
+.sheet .replacementPaper .paperItems td:nth-child(4){font-size:16px;font-weight:700}
+.sheet .replacementPaper .paperItems td:nth-child(2){color:#174b73!important;background:#f0f6fb!important}
+.sheet .replacementPaper .paperItems td:nth-child(3){color:#075e53!important;background:#eaf8f2!important}
+.sheet .replacementPaper .paperItems td{overflow-wrap:anywhere}
+.sheet .replacementPaper .paperItems tr{break-inside:avoid}
 .sheet .replacementPaper td small,.sheet .replacementPaper .paperEventNote{color:#3c5a6a!important;font-size:12px}
 .sheet .replacementPaper .paperEventNote{padding:5px 10px!important;border-bottom:2px solid #bfcfd8!important}
 .sheet .replacementPaper .paperEvents th:nth-child(4){width:9%}

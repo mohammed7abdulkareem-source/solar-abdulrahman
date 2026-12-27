@@ -6,6 +6,11 @@ export function ReadState({loading,error,data,reload}){
  if(loading&&!data)return <div className="rxEmpty" role="status">جارٍ تحميل البيانات…</div>;
  return null;
 }
+import {warrantyCaption} from './replacement-invoice.mjs';
+export function Coverage({value,asOf}){
+ const {state,text}=warrantyCaption(value,asOf);
+ return <span className="rxCoverage" data-coverage={state}><AppIcon name="shield" size={16}/>{text}</span>;
+}
 export function Product({item}){
  return <span className="rxProduct"><bdi>{item.name}</bdi>
   <small>{[item.brand,item.category,item.code&&'كود '+item.code].filter(Boolean).join(' · ')}</small>
@@ -38,10 +43,10 @@ export function WarehouseSelect({rows,value,change,all=false}){
   </select>
  </label>;
 }
-export function Units({value,max,onChange,label}){
+export function Units({value,max,onChange,label,minimum=1}){
  return <label className="rxField rxUnits"><span>{label}</span>
   <input inputMode="numeric" maxLength={12} value={value} autoComplete="off" onChange={event=>onChange(event.target.value)} aria-label={label}/>
-  <small>من 1 إلى {numberText(max)}</small>
+  <small>من {minimum} إلى {numberText(max)}</small>
  </label>;
 }
 export function Pager({count,offset,setOffset,size}){
