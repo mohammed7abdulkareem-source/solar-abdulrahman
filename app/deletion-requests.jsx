@@ -1,4 +1,5 @@
 'use client';
+import './deletion-requests.css';
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from './supabase';
 import {isAdministrator} from './access-utils.mjs';

@@ -1,4 +1,5 @@
 'use client';
+import './profit-settlements.css';
 import {subscribeProfitChanges} from './profit-refresh.mjs';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import AppIcon from './app-icons';

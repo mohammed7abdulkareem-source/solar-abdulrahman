@@ -1,4 +1,5 @@
 'use client';
+import './invoice-attempt.css';
 import {useEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {formatMoney} from './money-format.mjs';

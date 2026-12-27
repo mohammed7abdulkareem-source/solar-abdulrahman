@@ -1,4 +1,5 @@
 'use client';
+import './cash-permissions.css';
 import {useEffect,useRef,useState} from 'react';
 import AppIcon from './app-icons';
 import {warehouseSummary,reviewAccount,describeAccess} from './account-access-review.mjs';

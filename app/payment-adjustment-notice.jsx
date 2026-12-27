@@ -1,4 +1,5 @@
 'use client';
+import './payment-adjustment.css';
 import {useState} from 'react';
 import dynamic from 'next/dynamic';
 import {adjustmentStatus,differenceReceipt} from './payment-adjustment.mjs';
