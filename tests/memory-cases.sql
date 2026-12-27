@@ -148,5 +148,47 @@ begin
  assert result@>'{"charged":700,"credited":0}';
  assert (select count(distinct value->>'id')=1 and count(distinct value->>'lineId')=2 from jsonb_array_elements(result->'events'));
 end $$;
+-- A second sale can be cancelled as one unit. Neither a cancelled bill nor
+-- a shared substitute shortage may leave one item reserved or posted.
+do $$
+declare
+ doc jsonb:='{"invoiceId":-42602,"warehouseId":-4262,"reason":"فحص البطارية","difference":-400,
+  "lines":[{"productId":-4261,"substituteId":-4262,"expectedRemaining":2,"qty":1},
+   {"productId":-4261,"substituteId":-4262,"expectedRemaining":2,"qty":1}]}';
+ bill jsonb; cancelled jsonb; ref bigint; lines jsonb; sent jsonb; complete jsonb; old_args jsonb;
+begin
+ perform pg_temp.rep_as(2);
+ perform pg_temp.rep_reject('create',doc,'PT409');
+ assert solar_private.replacement_quantity(-42602,-4261)=2;
+ assert not exists(select from solar_private.battery_replacements where invoice_id=-42602);
+ bill:=public.solar_replacements('create',gen_random_uuid(),jsonb_set(doc,'{lines,1,substituteId}','-4261'));
+ ref:=(bill->>'id')::bigint;
+ select jsonb_agg(jsonb_build_object('id',r.id) order by r.id) into lines
+  from solar_private.battery_replacements r where r.id=ref or r.invoice_parent=ref;
+ perform pg_temp.rep_as(4);
+ perform pg_temp.rep_reject('dispatch',bill||jsonb_build_object('lines',lines),'42501');
+ perform pg_temp.rep_as(2);
+ cancelled:=public.solar_replacements('cancel',gen_random_uuid(),
+  bill||jsonb_build_object('lines',lines,'note','أُلغي قبل تسليم المواد'));
+ assert cancelled->>'status'='cancelled';
+ assert solar_private.replacement_quantity(-42602,-4261)=2;
+ assert (select count(*)=2 and bool_and(status='cancelled') from solar_private.battery_replacements where invoice_id=-42602);
+ assert not exists(select from public.transactions where payment_mode='replacement_difference' and party_id=-4262);
+ assert (select qty=1 from solar_private.warehouse_stocks where warehouse_id=-4262 and product_id=-4262);
+ -- An older single-item client can still post a credit. An unstaffed store
+ -- is handled by the administrator. The credit is on this system, not cash.
+ old_args:=(doc-'lines')||(doc#>'{lines,0}');
+ bill:=public.solar_replacements('create',gen_random_uuid(),old_args);
+ perform pg_temp.rep_as(1);
+ sent:=public.solar_replacements('dispatch',gen_random_uuid(),bill||'{"serial":"D1"}'::jsonb);
+ assert sent @> '{"status":"awaiting","qty":1}';
+ assert (select count(*)=1 and sum(total)=400 and bool_and(not cash and kind='system_payment' and system_invoice_id=-42602)
+   from public.transactions where payment_mode='replacement_difference' and party_id=-4262);
+ complete:=public.solar_replacements('receive',gen_random_uuid(),sent||'{"qty":1}'::jsonb);
+ assert complete @> '{"status":"completed","returned":1}';
+ assert (select qty=0 from solar_private.warehouse_stocks where warehouse_id=-4262 and product_id=-4262);
+ assert (select qty=7 from solar_private.warehouse_stocks where warehouse_id=-4262 and product_id=-4261);
+ assert (select qty=9 from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-4261);
+end $$;
 set constraints all immediate;
 rollback;
