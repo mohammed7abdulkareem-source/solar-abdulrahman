@@ -54,7 +54,7 @@ export function warehouseReceiptDocument(row,transfer=false){
   (row.directInbound||row.inbound||row.expectsMainReceipt?field('طريقة الدخول',row.directInbound?'دخول مباشر':'بتأكيد مسؤول المخزن'):'')+
   field('مسؤول الدخول',row.inbound?.responsible)+field('وقت الدخول',row.inbound?.at?invoiceDate(row.inbound.at):null,true):
   field('مخزن التجهيز',row.warehouseName)+field('الزبون',row.party||'زبون نقدي')+
-  field('هاتف الزبون',row.phone,true)+field('عنوان التجهيز',row.address)+field('مسؤول الفاتورة',row.creatorName);
+  field('هاتف الزبون',row.phone,true)+field('عنوان التجهيز',row.address)+field('منشئ الوصل',row.creatorName);
  const preparation=prepared?field('جهّز الوصل',row.preparedBy||'اسم المجهّز غير مسجّل')+field('تاريخ التجهيز',row.preparedAt?invoiceDate(row.preparedAt):null,true):'';
  const cancelledDate=status==='cancelled'?row.cancelledAt:status==='reversed'?row.reversedAt:null;
  const changes=transfer?field('آخر تعديل للمواد',row.lastEdit?.actor)+

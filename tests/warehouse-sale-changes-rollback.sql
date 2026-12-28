@@ -39,12 +39,25 @@ do $$declare
 begin
  r:=public.solar_inventory('orders',null,jsonb_build_object('state','','search','@id:'||sale_id))->'rows'->0;
  if r is null or (r->>'canCancel')::boolean then raise exception 'staff cancellation control visible';end if;
+ if r ? 'creatorName' then raise exception 'added a field outside the warehouse or admin role';end if;
  foreach a in array array['00000000-0000-0000-0000-000000414901','00000000-0000-0000-0000-000000414904','00000000-0000-0000-0000-000000414905'] loop
   perform set_config('request.jwt.claim.sub',a,true);
   begin perform public.solar_warehouse_cancel_sale(sale_id,token,'ممنوع',gen_random_uuid());raise exception 'unauthorized cancellation %',a;
   exception when insufficient_privilege then null;end;
  end loop;
+ -- A user assigned to another warehouse must not see the receipt or its author.
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414905',true);
+ r:=public.solar_warehouse_orders('@id:'||sale_id,'');
+ if r->>'count' is distinct from '0' or r->'rows' is distinct from '[]'::jsonb then
+  raise exception 'warehouse access scope widened';
+ end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000414902',true);
+ -- The system invoice already has a different responsible employee.
+ r:=public.solar_inventory('orders',null,jsonb_build_object('state','pending','search','@id:'||current_setting('whsale.system')))->'rows'->0;
+ if r->>'creatorName' is distinct from 'صاحب الوصل' or r->>'preparedBy' is not null
+    or r ?| array['creatorId','created_by','username','creatorPhone'] then
+  raise exception 'wrong or excessive seller identity on pending system invoice';
+ end if;
  begin perform public.solar_sale_delete_preview(sale_id);raise exception 'private preview exposed';exception when insufficient_privilege then null;end;
  begin perform public.solar_sale_delete(sale_id,token);raise exception 'generic deletion allowed';exception when insufficient_privilege then null;end;
  begin perform public.solar_warehouse_cancel_sale(sale_id,token,E' \t',gen_random_uuid());raise exception 'blank cancellation reason';exception when invalid_parameter_value then null;end;
@@ -52,6 +65,9 @@ begin
  perform public.solar_warehouse_action(sale_id,token,'ready');
  begin perform public.solar_warehouse_cancel_sale(sale_id,token,'قديم',gen_random_uuid());raise exception 'stale cancellation';exception when sqlstate 'PT409' then null;end;
  r:=public.solar_inventory('orders',null,jsonb_build_object('state','ready','warehouseId',1,'search','@id:'||sale_id))->'rows'->0;
+ if r->>'creatorName' is distinct from 'صاحب الوصل' or r->>'preparedBy' is distinct from 'مسؤول التجهيز' then
+  raise exception 'wrong author or preparer on ready wholesale invoice';
+ end if;
  if r->>'canCancel' is distinct from 'true' or r->>'canEdit' is distinct from 'true' or r::text ~ '"(cost|price|total|profit)"' then raise exception 'unsafe/missing queue %',r;end if;
  perform public.solar_warehouse_action(sale_id,r->>'token','save',
     jsonb_build_array(jsonb_build_object('lineId',r#>'{items,0,lineId}','productId',-414901,'qty',3)));

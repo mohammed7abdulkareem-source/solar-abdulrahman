@@ -174,7 +174,13 @@ function DailyWarehouseWorkspace({ReplacementWorkspace,profile,a4,openA4,shareA4
     return <WarehouseQueueRow key={row.id} id={'warehouse-order-'+row.id} className="warehouseOrder" detailsClass="warehousePickList" selected={selected}
      state={ready?'ready':pricing?'pricing':'pending'} status={ready?'تم التجهيز':pricing?'بانتظار التسعير':'بانتظار التجهيز'}
      label={'تفاصيل وصل #'+row.receiptNo} identity={<>وصل <bdi>#{row.receiptNo}</bdi><span className="warehouseKind">{row.kind==='system'?'منظومة':'جملة'}</span></>}
-     title={row.party||'زبون نقدي'} context={<><span title="مخزن التجهيز"><AppIcon name="warehouse" size={14}/>{row.warehouseName||'مخزن غير محدد'}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(row.date)}</span></>}
+     title={<>
+      <bdi>{row.party||'زبون نقدي'}</bdi>
+      {canPrepare&&row.creatorName&&<small className="warehouseOrderCreator">
+       <AppIcon name="user" size={14}/><span>أنشأه <bdi>{row.creatorName}</bdi></span>
+      </small>}
+     </>}
+     context={<><span title="مخزن التجهيز"><AppIcon name="warehouse" size={14}/>{row.warehouseName||'مخزن غير محدد'}</span><span><AppIcon name="calendar" size={14}/>{warehouseDate(row.date)}</span></>}
      items={row.items} quantityLabel={ready?'المجهّز':'المطلوب'} quantityTestId={ready?'warehouse-prepared-quantity':'warehouse-required-quantity'}>
      {()=><>{editing?.id!==row.id&&<>
       <WarehouseMaterials items={row.items}/>

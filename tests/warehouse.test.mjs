@@ -40,12 +40,25 @@ test('picking slips keep exact quantities and identify the recorded preparer onl
  assert.match(pending,/بانتظار التجهيز/);
  assert.match(pending,/الكمية المطلوبة/);
  assert.match(pending,/1\.000003/);
- assert.doesNotMatch(pending,/موظف التجهيز|جهّز الوصل|مسؤول الفاتورة/);
+ assert.doesNotMatch(pending,/موظف التجهيز|جهّز الوصل|منشئ الوصل/);
  const ready=warehouseDocument({...row,status:'ready'});
  assert.match(ready,/الكمية المجهّزة/);
  assert.match(ready,/جهّز الوصل/);
  assert.match(ready,/موظف التجهيز/);
  assert.match(warehouseDocument({...row,status:'pending',pricingPending:true}),/بانتظار تسعير المواد/);
+});
+
+test('warehouse slips distinguish the original seller from the preparer for both sale channels',()=>{
+ for(const kind of ['sale','system']){
+  const row={kind,receiptNo:254,creatorName:'علي <المبيعات>',preparedBy:'مسؤول المخزن',items:[]};
+  for(const status of ['pending','ready']){
+   const doc=warehouseDocument({...row,status});
+   assert.match(doc,/منشئ الوصل/);
+   assert.match(doc,/علي &lt;المبيعات&gt;/);
+   assert.doesNotMatch(doc,/<المبيعات>/);
+   assert.equal(doc.includes('مسؤول المخزن'),status==='ready');
+  }
+ }
 });
 
 test('warehouse transfers disclose the route and status without exposing amounts or crediting a cancelled request as prepared',()=>{

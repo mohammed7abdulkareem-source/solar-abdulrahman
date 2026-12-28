@@ -64,6 +64,15 @@
 }
 .dailyWarehouse .warehouseRowMain {min-width:0;display:grid;gap:4px}
 .dailyWarehouse .warehouseRowTitle {font-size:19px;font-weight:700;color:var(--warehouse-ink);line-height:1.5}
+.dailyWarehouse .warehouseOrder .warehouseRowTitle {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;min-width:0;
+}
+.dailyWarehouse .warehouseOrderCreator {
+ display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 7px;
+ color:var(--warehouse-teal);background:var(--warehouse-wash);border-radius:7px;
+ font-size:14px;font-weight:500;line-height:1.5;white-space:normal;
+}
+.dailyWarehouse .warehouseOrderCreator bdi {font-weight:700}
 .dailyWarehouse .warehouseRoute {display:flex;align-items:baseline;gap:2px 7px;flex-wrap:wrap}
 .dailyWarehouse .warehouseRouteArrow {color:var(--warehouse-muted);font-weight:500;font-size:15px}
 .dailyWarehouse .warehouseRowContext {gap:3px 16px;flex-wrap:wrap;color:var(--warehouse-muted);font-size:15px}
