@@ -1,8 +1,8 @@
 'use client';
-import {prepareExchange} from './replacement-invoice.mjs';
+import {invoiceMaterials,prepareExchange} from './replacement-invoice.mjs';
 import {useEffect,useRef,useState} from 'react';
 import AppIcon from './app-icons';
-import {replacementProducts,wholeDigits,replacementKind,replacementDate,numberText,handlerLabel,wholeAmount} from './replacement-utils.mjs';
+import {materialFilter,replacementProducts,wholeDigits,replacementKind,replacementDate,numberText,handlerLabel,wholeAmount} from './replacement-utils.mjs';
 import {useDelayedValue,useReplacementCommand,useReplacementRead} from './replacement-service';
 import {ChannelFilter,Coverage,ExchangePair,Product,Difference,Finder,ReadState,Pager,WarehouseSelect,Units,ReturnHome} from './replacement-parts';
 
@@ -10,7 +10,7 @@ function ChooseInvoice({viewer,invoiceId,onPick}){
  const [search,setSearch]=useState(''),[kind,setKind]=useState(''),[offset,setOffset]=useState(0);
  const [target,setTarget]=useState(invoiceId);
  const query=useDelayedValue(search.trim());
- const read=useReplacementRead('sales',{search:wholeDigits(query),kind,offset,invoiceId:target||null},viewer);
+ const read=useReplacementRead('sales',{format:'materials',search:wholeDigits(query),kind,offset,invoiceId:target||null},viewer);
  const data=read.data;
  const [channels,setChannels]=useState(null);
  useEffect(()=>{if(data)setChannels(data.channels);},[data]);
@@ -18,24 +18,32 @@ function ChooseInvoice({viewer,invoiceId,onPick}){
   <h2>اختر فاتورة الزبون</h2>
   {target?<button type="button" className="rxLink" onClick={()=>setTarget(null)}>البحث في جميع الفواتير</button>:<>
    <ChannelFilter channels={channels} value={kind} change={k=>{setKind(k);setOffset(0);}}/>
-   <Finder label="الزبون، الهاتف، الوصل أو البطارية" value={search} onChange={text=>{setOffset(0);setSearch(text);}}/>
+   <Finder label="الزبون أو الوصل أو المادة" value={search} onChange={text=>{setOffset(0);setSearch(text);}}/>
+   <small className="rxSearchHelp">يمكن البحث أيضًا بالهاتف أو نوع المادة أو كودها.</small>
   </>}
   <ReadState {...read}/>
   {query===search.trim()&&data&&<>
-   <p className="rxHint">فواتير مجهّزة ببطاريات قابلة للاستبدال · {data.count}</p>
-    <div className="rxChoices">
-    {data.rows.map(row=><button type="button" className="rxInvoice" key={row.invoiceId}
-     onClick={()=>onPick(row,data.warehouses.filter(w=>w.active))}>
-     <div><span className="rxTag" data-kind={row.kind}>{replacementKind(row.kind)} <bdi>#{row.receiptNo}</bdi></span>
-      <time dir="ltr">{replacementDate(row.date,false)}</time></div>
-     <div className="rxLine"><strong>{row.customer}</strong><AppIcon name="chevron" size={16}/></div>
-     {row.batteries.map(b=><div className="rxChooseProduct" key={b.original.id}>
-      <AppIcon name="battery" size={19}/><Product item={b.original}/><bdi>× {numberText(b.remaining)}</bdi>
-     </div>)}
-    </button>)}
+   <p className="rxHint">فواتير مجهّزة بمواد قابلة للاستبدال · {numberText(data.count)}</p>
+   <div className="rxChoices">
+    {data.rows.map(row=>{
+     const materials=invoiceMaterials(row);
+     const shown=materials.slice(0,3);
+     return <button type="button" className="rxInvoice" key={row.invoiceId}
+      onClick={()=>onPick(row,data.warehouses.filter(w=>w.active))}>
+      <div><span className="rxTag" data-kind={row.kind}>{replacementKind(row.kind)} <bdi>#{row.receiptNo}</bdi></span>
+       <time dir="ltr">{replacementDate(row.date,false)}</time></div>
+      <div className="rxLine"><strong>{row.customer}</strong><AppIcon name="chevron" size={16}/></div>
+      {shown.map(({original,remaining})=><div className="rxChooseProduct" key={original.id}>
+       <AppIcon name="package" size={19}/><Product item={original}/><bdi>× {numberText(remaining)}</bdi>
+      </div>)}
+      {shown.length<materials.length&&<span className="rxMoreMaterials">
+       عرض جميع مواد الفاتورة ({numberText(materials.length)})
+      </span>}
+     </button>;
+    })}
    </div>
-   {!data.rows.length&&<div className="rxEmpty"><AppIcon name="battery" size={32}/>
-    <strong>{target?'لا توجد بطارية قابلة للاستبدال في هذه الفاتورة.':'لا توجد بطاريات مطابقة قابلة للاستبدال.'}</strong>
+   {!data.rows.length&&<div className="rxEmpty"><AppIcon name="replacements" size={32}/>
+    <strong>{target?'لا توجد مواد قابلة للاستبدال في هذه الفاتورة.':'لا توجد مواد مطابقة قابلة للاستبدال.'}</strong>
     <span>تأكّد من تجهيز الفاتورة ومن الكمية التي سبق استبدالها.</span></div>}
    <Pager count={data.count} offset={offset} setOffset={setOffset} size={15}/>
   </>}
@@ -45,17 +53,17 @@ function ChooseInvoice({viewer,invoiceId,onPick}){
 function SubstitutePicker({line,stock,substitute,onChange}){
  const [query,setQuery]=useState(''),[limit,setLimit]=useState(10);
  if(!stock)return null;
- const items=replacementProducts(stock.rows,query,line.original.id);
  if(substitute)return <div className="rxPicked">
-  <strong>{substitute.id===line.original.id?'نفس البطارية':'المادة البديلة'}</strong>
+  <strong>{substitute.id===line.original.id?'نفس المادة':'المادة البديلة'}</strong>
   <Product item={substitute}/>
   <div><span>المتاح <bdi>{numberText(substitute.qty)}</bdi></span>
    <button type="button" className="rxLink" onClick={()=>{setQuery('');onChange(null);}}>تغيير المادة</button></div>
  </div>;
- if(!stock.rows.length)return <div className="rxEmpty">لا توجد مواد متوفرة في هذا المخزن. اختر مخزناً آخر.</div>;
+ const items=replacementProducts(stock.rows,query,line.original.id);
+ if(!stock.rows.some(p=>p.qty>=1))return <div className="rxEmpty">لا توجد مواد متوفرة في هذا المخزن. اختر مخزناً آخر.</div>;
  return <div className="rxPicker">
   <h3>اختر المادة البديلة</h3>
-  {!stock.rows.some(p=>p.id===line.original.id)&&<p>البطارية الأصلية غير متوفرة. يمكنك اختيار مادة أخرى.</p>}
+  {!stock.rows.some(p=>p.id===line.original.id&&p.qty>=1)&&<p>المادة الأصلية غير متوفرة. يمكنك اختيار مادة أخرى.</p>}
   <Finder label="اسم المادة أو الكود أو البراند" value={query} onChange={v=>{setQuery(v);setLimit(10);}}/>
   <div className="rxItems">{items.slice(0,limit).map(item=><button type="button" key={item.id} onClick={()=>onChange(item)}>
    <Product item={item}/><span>متاح <bdi>{numberText(item.qty)}</bdi></span>
@@ -85,29 +93,50 @@ function PriceDifference({canAdjust,direction,setDirection,amount,setAmount}){
  </section>;
 }
 
-const reasons=['لا تقبل الشحن','ضعف السعة','توقّف التشغيل','خلل في نظام الحماية'];
+const generalReasons=['توقّف التشغيل','خلل في الأداء','عطل في التوصيل','عيب مصنعي'];
+const batteryReasons=['لا تقبل الشحن','ضعف السعة','توقّف التشغيل','خلل في نظام الحماية'];
+const isBattery=materialFilter('بطارية');
+
+function OriginalPicker({invoice,remaining,onSelect}){
+ const [search,setSearch]=useState('');
+ const options=invoiceMaterials(invoice);
+ const matches=materialFilter(search);
+ const visible=options.filter(({original})=>matches(original));
+ return <>
+  {options.length>4&&<Finder label="ابحث في مواد الفاتورة" value={search} onChange={setSearch}/>}
+  <div className="rxOriginals">
+   {visible.map(({original})=>{
+    const left=remaining.get(original.id);
+    return <button key={original.id} type="button" data-original={original.id} disabled={left===0}
+     onClick={()=>onSelect(original.id)}>
+     <Product item={original}/>
+     <span>{left?'متبقٍ '+numberText(left):'اختيرت الكمية كاملة'}</span>
+    </button>;
+   })}
+   {!visible.length&&<p className="rxHint">لا توجد مادة مطابقة في هذه الفاتورة.</p>}
+  </div>
+ </>;
+}
+
 const fresh=(key,productId)=>({key,productId,choice:'auto',qty:'1',serial:''});
-function ExchangeLine({entry,index,more,invoice,stock,patch,remove}){
+function ExchangeLine({entry,index,more,invoice,remaining,stock,patch,remove}){
  const {source,other,sourceLeft,productId,error}=entry;
  return <article className="rxPanel rxEditLine">
   <div className="rxLine"><h3><bdi>{index+1}</bdi> الأصل والبديل</h3>
    {more&&<button type="button" className="rxCancel" aria-label={'حذف الفقرة '+(index+1)} onClick={remove}>
     <AppIcon name="trash" size={16}/>حذف</button>}</div>
   <div className="rxSource">
-   <div className="rxLine"><b>البطارية الأصلية</b>
-    {source&&invoice.batteries.length>1&&<button className="rxLink" type="button" onClick={()=>patch(fresh(entry.key,null))}>تغيير الأصلية</button>}
+   <div className="rxLine"><b>المادة الأصلية</b>
+    {source&&invoiceMaterials(invoice).length>1&&<button className="rxLink" type="button" onClick={()=>patch(fresh(entry.key,null))}>تغيير المادة الأصلية</button>}
    </div>
-   {!source?<div className="rxOriginals">{invoice.batteries.map(b=>
-    <button key={b.original.id} type="button" data-original={b.original.id}
-     onClick={()=>patch({productId:b.original.id,choice:'auto'})}>
-     <Product item={b.original}/><span>متبقٍ {numberText(b.remaining)}</span>
-    </button>)}</div>:<>
+   {!source?<OriginalPicker invoice={invoice} remaining={remaining}
+    onSelect={id=>patch({productId:id,choice:'auto'})}/>:<>
     <Product item={source.original}/>
     <Coverage value={source.coverage}/>
-    <Units label="عدد البطاريات" value={entry.qty} max={sourceLeft} onChange={qty=>patch({qty})}/>
+    <Units label="الكمية المطلوبة" value={entry.qty} max={sourceLeft} onChange={qty=>patch({qty})}/>
     <details className="rxSerialInput">
-     <summary>تسلسل البطارية الأصلية · اختياري</summary>
-     <input maxLength={240} dir="auto" aria-label="تسلسل البطارية الأصلية" value={entry.serial}
+     <summary>تسلسل المادة الأصلية · اختياري</summary>
+     <input maxLength={240} dir="auto" aria-label="تسلسل المادة الأصلية" value={entry.serial}
       onChange={e=>patch({serial:e.target.value})} placeholder="الرقم التسلسلي إن وُجد"/>
     </details>
    </>}
@@ -127,13 +156,20 @@ export default function ReplacementForm({profile,invoiceId,onClose,onSaved}){
  const stock=useReplacementRead(warehouseId?'stock':null,{warehouseId:Number(warehouseId)},profile.id);
  const selected=stores.find(w=>String(w.id)===warehouseId);
  const view=prepareExchange({invoice,warehouseId,lines,stock:stock.data?.rows,reason,direction,amount});
+ const reasons=view.items.length&&view.items.every(i=>i.source&&isBattery(i.source.original))?batteryReasons:generalReasons;
  const payload=selected&&!stock.loading&&!stock.error?view.payload:null;
- const initial=doc=>doc.batteries.length===1?doc.batteries[0].original.id:null;
+ const canAdd=lines.length<300&&lines.every(line=>line.productId!=null)&&
+  Array.from(view.remaining.values()).some(n=>n>0);
+ const initial=doc=>{
+  const materials=invoiceMaterials(doc);
+  return materials.length===1?materials[0].original.id:null;
+ };
  const go=number=>{setStep(number);window.scrollTo({top:0,behavior:'instant'});};
  function pick(doc,warehouses){
   setInvoice(doc);setStores(warehouses);setReason('');setDirection('none');setAmount('');
   setWarehouse(String((warehouses.find(w=>w.id===doc.warehouseId)||warehouses[0])?.id||''));
-  setLines([fresh(0,initial(doc))]);go(1);
+  const matches=invoiceMaterials(doc).filter(line=>line.matched);
+  setLines([fresh(0,matches.length===1?matches[0].original.id:initial(doc))]);go(1);
  }
  function back(){
   if(saving)return;
@@ -153,7 +189,7 @@ export default function ReplacementForm({profile,invoiceId,onClose,onSaved}){
   {step===0?<ChooseInvoice viewer={profile.id} invoiceId={invoiceId} onPick={pick}/>:<>
    <section className="rxSummary">
     <div><span>{replacementKind(invoice.kind)} <bdi>#{invoice.receiptNo}</bdi></span><strong>{invoice.customer}</strong></div>
-    <div><span>{replacementDate(invoice.date,false)} · {selected?.name}</span><strong>{lines.length} فقرة · {view.qty} بطارية</strong></div>
+    <div><span>{replacementDate(invoice.date,false)} · {selected?.name}</span><strong>{lines.length} فقرة · {numberText(view.qty)} قطعة</strong></div>
    </section>
    {step===1?<form className="rxFormBody" onSubmit={e=>{e.preventDefault();if(payload)go(2);}}>
     <section className="rxPanel">
@@ -163,15 +199,15 @@ export default function ReplacementForm({profile,invoiceId,onClose,onSaved}){
      <ReadState {...stock}/>
     </section>
     {view.items.map((entry,index)=><ExchangeLine key={warehouseId+'-'+entry.key} entry={entry} index={index} more={lines.length>1}
-     invoice={invoice} stock={stock.data} patch={fields=>revise(entry.key,fields)}
+     invoice={invoice} remaining={view.remaining} stock={stock.data} patch={fields=>revise(entry.key,fields)}
      remove={()=>setLines(prev=>prev.filter(l=>l.key!==entry.key))}/>)}
-    {lines.length<300&&<button className="rxAdd" type="button" onClick={()=>setLines([...lines,fresh(nextKey.current++,initial(invoice))])}>
-     <AppIcon name="add" size={20}/>إضافة بطارية أخرى</button>}
+    {canAdd&&<button className="rxAdd" type="button" onClick={()=>setLines([...lines,fresh(nextKey.current++,initial(invoice))])}>
+     <AppIcon name="add" size={20}/>إضافة مادة أخرى</button>}
     <section className="rxPanel">
      <label className="rxField"><span>سبب الاستبدال <em>مطلوب</em></span>
       <textarea required rows={3} maxLength={500} placeholder="اكتب وصف العطل أو اختر سبباً أدناه" value={reason} onChange={e=>setReason(e.target.value)}/>
      </label>
-     <div className="rxReasons">{reasons.map(text=><button type="button" key={text} onClick={()=>setReason(text)}>{text}</button>)}</div>
+     <div className="rxReasons">{reasons.map(text=><button type="button" key={text} aria-pressed={reason===text} onClick={()=>setReason(text)}>{text}</button>)}</div>
     </section>
     <PriceDifference {...{canAdjust:invoice.canAdjust,direction,setDirection,amount,setAmount}}/>
     <button type="submit" className="rxPrimary" disabled={!payload}>مراجعة الفاتورة<AppIcon name="arrow" size={19}/></button>
@@ -186,7 +222,7 @@ export default function ReplacementForm({profile,invoiceId,onClose,onSaved}){
     </div>)}
     <div className="rxText"><strong>سبب الاستبدال</strong><p>{reason}</p></div>
     <Difference amount={view.difference}/>
-    <p className="rxNotice">يُخصم البديل ويُسجّل فرق الفاتورة مرة واحدة عند التسليم. تعود كل بطارية مستلمة إلى الرصيد المتاح للبيع بعد تأكيد استلامها.</p>
+    <p className="rxNotice">يُخصم البديل ويُسجّل فرق الفاتورة مرة واحدة عند التسليم. تعود كل مادة أصلية إلى الرصيد المتاح للبيع في المخزن نفسه بعد تأكيد استلامها.</p>
     {error&&<div className="rxAlert" role="alert">{error}</div>}
     <button type="button" className="rxPrimary" disabled={!payload||saving} onClick={()=>submit('create',payload)}><AppIcon name="warehouse" size={20}/>{saving?'جارٍ الإرسال…':'إرسال الفاتورة إلى المخزن'}</button>
     <button type="button" className="rxSecondary" disabled={saving} onClick={back}>تعديل الفاتورة</button>

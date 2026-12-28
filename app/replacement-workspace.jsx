@@ -13,7 +13,7 @@ import './replacements.css';
 const initial={status:'open',search:'',warehouseId:'',offset:0,fallbackOnly:false};
 const feedback={
  create:'أُرسل الطلب إلى المخزن بانتظار التجهيز.',
- dispatch:'سُلّم البديل وخُصم من المخزن. الطلب بانتظار إرجاع البطارية.',
+ dispatch:'سُلّم البديل وخُصم من المخزن. الطلب بانتظار إرجاع المواد الأصلية.',
  cancel:'أُلغي الطلب دون تغيير الرصيد.'
 };
 const goTop=()=>window.scrollTo({top:0,behavior:'instant'});
@@ -32,10 +32,10 @@ function ReplacementList({profile,a4,filter,setFilter,detail,onSaved,closeDetail
     <button type="button" aria-pressed={!filter.fallbackOnly} onClick={()=>change({fallbackOnly:false,warehouseId:''})}>كل المخازن</button>
     <button type="button" aria-pressed={filter.fallbackOnly} onClick={()=>change({fallbackOnly:true,warehouseId:''})}>مخازن دون مسؤول</button>
    </div>}
-   <div className="rxStats">{[['pending','package','بانتظار التجهيز','pendingQty'],['awaiting','battery','بانتظار الإرجاع','waitingQty']].map(([key,icon,title,units])=>
+   <div className="rxStats">{[['pending','package','بانتظار التجهيز','pendingQty'],['awaiting','warehouse','بانتظار الإرجاع','waitingQty']].map(([key,icon,title,units])=>
     <button type="button" key={key} data-stage={key} aria-pressed={filter.status===key} onClick={()=>change({status:filter.status===key?'open':key})}>
      <AppIcon name={icon} size={21}/><strong>{data?numberText(data[key]):'…'} <small>طلب</small></strong>
-     <span>{title}{data?.[units]>0&&<small>{numberText(data[units])} {key==='pending'?'قطعة':'بطارية'}</small>}</span>
+     <span>{title}{data?.[units]>0&&<small>{numberText(data[units])} قطعة</small>}</span>
     </button>)}</div>
    <section className="rxPanel rxFilters">
     <Finder label="الطلب أو الوصل أو الزبون أو المادة" value={filter.search} onChange={s=>change({search:s})}/>
@@ -60,7 +60,7 @@ function ReplacementList({profile,a4,filter,setFilter,detail,onSaved,closeDetail
   </>}
   <ReadState {...read}/>
   {data&&<>
-   {!data.rows.length&&<div className="rxEmpty"><AppIcon name="battery" size={36}/>
+   {!data.rows.length&&<div className="rxEmpty"><AppIcon name="replacements" size={36}/>
     <strong>{detail?'الطلب غير متاح ضمن صلاحياتك.':filter.status==='open'&&!filter.search?'لا توجد طلبات مفتوحة.':'لا توجد طلبات مطابقة.'}</strong>
     {!detail&&<button type="button" className="rxLink" onClick={()=>change({...initial,status:'all'})}>عرض جميع الطلبات</button>}
    </div>}
@@ -90,7 +90,7 @@ export default function ReplacementWorkspace({profile,a4,onBack,onChanged,target
  function onSaved(result,action){
   setTab('list');setDetail({id:result.id,source:detail?.source});setVersion(n=>n+1);
   setMessage(feedback[action]||(result.status==='completed'?'اكتمل الاستبدال. أُضيفت الكمية المستلمة إلى الرصيد المتاح.':
-   'ثُبّت الاستلام الجزئي. المتبقي '+numberText(result.qty-result.returned)+' من البطاريات.'));
+   'ثُبّت الاستلام الجزئي. المتبقي '+numberText(result.qty-result.returned)+' قطعة.'));
   window.dispatchEvent(new Event('solar-warehouse-queue-changed'));
   window.dispatchEvent(new Event('solar-warehouse-changed'));
   onChanged?.(true);goTop();

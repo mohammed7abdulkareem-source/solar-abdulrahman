@@ -10,7 +10,7 @@ import {Coverage,ExchangePair,Difference,Units} from './replacement-parts';
 import {replacementSlip} from './replacement-document.mjs';
 
 const ReportActions=dynamic(()=>import('./report-actions'));
-const labels={dispatch:'تأكيد تسليم البديل',receive:'تأكيد استلام البطاريات',cancel:'إلغاء الطلب'};
+const labels={dispatch:'تأكيد تسليم البديل',receive:'تأكيد استلام المواد الراجعة',cancel:'إلغاء الطلب'};
 
 function ConfirmAction({row,action,close,onSaved}){
  const receiving=action==='receive',cancelling=action==='cancel';
@@ -43,7 +43,7 @@ function ConfirmAction({row,action,close,onSaved}){
    {selected?<strong aria-live="polite">المستلم الآن {numberText(selected.count)} · المتبقي {numberText(row.qty-row.returned-selected.count)}</strong>:
     <span className="rxWarn">أدخل عدداً صحيحاً ضمن المتبقي. اترك الحقل فارغاً إن لم تصل المادة.</span>}
   </>:<>
-   <p>يُخصم عدد <bdi>{numberText(row.qty)}</bdi> من <b>{row.warehouse}</b> عند تأكيد التسليم. يبقى الطلب مفتوحاً حتى استلام جميع البطاريات الأصلية.</p>
+   <p>يُخصم عدد <bdi>{numberText(row.qty)}</bdi> من <b>{row.warehouse}</b> عند تأكيد التسليم. يبقى الطلب مفتوحاً حتى استلام جميع المواد الأصلية.</p>
    {lines.map(line=><label className="rxField" key={line.id}>
     <span><bdi>{line.substitute.name} × {numberText(line.qty)}</bdi></span>
     <span>تسلسل البديل <small>اختياري</small></span>
@@ -64,7 +64,7 @@ function ConfirmAction({row,action,close,onSaved}){
 function Timeline({row}){
  const items=[['أرسل الطلب',row.requester||row.requestedBy,row.requestedAt]];
  if(row.dispatchedAt)items.push(['سلّم البديل',row.dispatchedBy,row.dispatchedAt]);
- for(const b of row.returns)items.push(['استلم '+numberText(b.qty)+' · '+(b.product||'بطاريات'),b.by,b.at,b.note]);
+ for(const b of row.returns)items.push(['استلم '+numberText(b.qty)+' · '+(b.product||'مواد راجعة'),b.by,b.at,b.note]);
  if(row.cancelledAt)items.push(['ألغى الطلب',row.cancelledBy,row.cancelledAt,row.cancellationReason]);
  return <div className="rxTimeline"><h3>سجلّ الطلب</h3>
   <ol>{items.map(([action,name,at,note],i)=><li key={i}>
@@ -94,10 +94,10 @@ function OrderDetails({row,onSaved,a4}){
   {short&&<div className="rxAlert">رصيد بعض المواد البديلة غير كافٍ. يلزم توفير الكمية أو إلغاء الطلب واختيار بديل آخر.</div>}
   {action?<ConfirmAction row={row} action={action} onSaved={onSaved} close={()=>setAction('')}/>:<>
    {row.canHandle&&<button type="button" className="rxPrimary" disabled={short} onClick={()=>setAction(pending?'dispatch':'receive')}>
-    <AppIcon name={pending?'package':'battery'} size={20}/>{pending?labels.dispatch:labels.receive}
+    <AppIcon name={pending?'package':'warehouse'} size={20}/>{pending?labels.dispatch:labels.receive}
    </button>}
    {!row.canHandle&&['pending','awaiting'].includes(row.status)&&<p className="rxNotice">
-    {pending?'بانتظار تسليم البديل من ':'بانتظار تأكيد استلام البطارية من '}{handlerLabel(row.handler)} · {row.warehouse}
+    {pending?'بانتظار تسليم البديل من ':'بانتظار تأكيد استلام الراجع من '}{handlerLabel(row.handler)} · {row.warehouse}
    </p>}
    {row.canCancel&&<button type="button" className="rxCancel" onClick={()=>setAction('cancel')}>إلغاء طلب الاستبدال</button>}
   </>}
@@ -119,8 +119,8 @@ export default function ReplacementOrder({row,open,toggle,onSaved,a4}){
     <span>·</span><bdi>{replacementDate(row.requestedAt,false)}</bdi></span>
    <span className="rxMeta"><AppIcon name="warehouse" size={16}/>{row.warehouse} · {row.requestedBy}</span>
    <span className="rxOrderItem">
-    <AppIcon name={pending?'package':'battery'} size={22}/>
-    <span><small>{row.lines?.length>1?'فقرات الاستبدال':pending?'البديل المطلوب':'البطارية الأصلية'}</small>
+    <AppIcon name={pending?'package':'warehouse'} size={22}/>
+    <span><small>{row.lines?.length>1?'فقرات الاستبدال':pending?'البديل المطلوب':'المادة الأصلية'}</small>
      <strong><bdi>{row.lines?.length>1?numberText(row.lines.length)+' فقرات':pending?row.substitute.name:row.original.name}</bdi></strong></span>
     <bdi>× {numberText(row.qty)}</bdi>
    </span>

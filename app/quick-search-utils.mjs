@@ -85,7 +85,7 @@ const sectionAliases={
  customerStatement:'كشف حساب زبون',
  customerDebts:'ديون الزبائن',
  salesHistory:'فواتير البيع وصولات البيع',
- replacements:'بطارية بطاريات تبديل استبدال البطاريات العاطلة إرجاع بديل ضمان',
+ replacements:'استبدال مواد تبديل مادة راجعة إنفيرتر انفرتر ألواح بطارية بطاريات إرجاع بديل ضمان',
  installations:'تركيب المنظومات'
 };
 export function matchesSectionQuery(id,label,query){

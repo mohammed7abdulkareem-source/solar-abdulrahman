@@ -26,7 +26,7 @@ function MonthlyFigures({data,a4,scope,onOpen}){
    <h2>حركة {monthLabel(data.month)}</h2>
    <div className="rxMainStats">
     <div><AppIcon name="package" size={20}/><strong>{numberText(data.dispatched)}</strong><b>بدائل مسلّمة</b></div>
-    <div><AppIcon name="battery" size={20}/><strong>{numberText(data.received)}</strong><b>بطاريات مستلمة</b></div>
+    <div><AppIcon name="warehouse" size={20}/><strong>{numberText(data.received)}</strong><b>مواد مستلمة</b></div>
    </div>
    <div className="rxSalesSplit"><span>تسليم جملة <b>{numberText(data.sale)}</b></span><span>تسليم مفرد <b>{numberText(data.system)}</b></span></div>
   </section>

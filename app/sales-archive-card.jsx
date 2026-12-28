@@ -43,8 +43,8 @@ export default function SalesArchiveCard({onReplace,row,profile,warehouseStatus,
    </button>}
   </section>}
   <details className="saleHistoryMaterials"><summary><span><AppIcon name="package" size={19}/>تفاصيل المواد ({items.length})</span><AppIcon name="chevron" size={17}/></summary><div className="saleHistoryMaterialRows">{items.map((item,i)=><div className="archiveLine" key={item.id||i}><span>{item.product_name}<small>{[item.brand_name,item.category].filter(Boolean).join(' · ')}</small></span><b>× <bdi>{formatMoney(item.qty)}</bdi></b></div>)}</div></details>
-  {warehouseStatus==='ready'&&onReplace&&canOpenPage(profile,row.kind)&&items.some(i=>/^(بطارية|بطاريات|بطاريه|batter(?:y|ies))$/i.test(i.category?.trim()))&&
-   <button type="button" className="archiveReplace" onClick={()=>onReplace(row.id)}><AppIcon name="battery" size={19}/>استبدال بطارية</button>}
+  {warehouseStatus==='ready'&&onReplace&&canOpenPage(profile,row.kind)&&items.length>0&&
+   <button type="button" className="archiveReplace" onClick={()=>onReplace(row.id)}><AppIcon name="replacements" size={19}/>استبدال مواد</button>}
   <div className="saleHistoryCopies"><CopyActions {...{row,doc,openA4,saveA4,shareA4}} customer/><CopyActions {...{row,doc,openA4,saveA4,shareA4}} customer={false}/></div>
   {((profile?.is_admin||(row.created_by===profile?.id&&profile?.permissions?.[row.kind]))||onEdit)&&<div className="saleHistoryUtilities">{onEdit&&<button type="button" className="saleHistoryEdit" disabled={deleting!==null||editBusy} onClick={()=>onEdit(row)}><AppIcon name="edit" size={16}/>تعديل الفاتورة</button>}
    {historicalListRestricted(profile,row)&&<div className="saleHistoryPriceLimit"><AppIcon name="tag" size={18}/>صدرت هذه الفاتورة من قائمة سابقة. راجع الإدارة لتعديلها.</div>}

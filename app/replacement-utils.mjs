@@ -41,13 +41,26 @@ export function signedDifference(direction,value){
  if(!amount||!['charge','credit'].includes(direction))return null;
  return direction==='charge'?amount:-amount;
 }
+function materialKey(text){
+ return normalizeSearch(text).replaceAll('ڤ','ف')
+  .replace(/([0-9])\s+(kwh|kw|ah|w|v)\b/g,'$1$2')
+  .replace(/(?:ال)?انفي?رتر(?:ات)?|inverters?/g,'انفيرتر')
+  .replace(/(?:ال)?بطاري(?:ة|ه|ات)|batter(?:y|ies)/g,'بطارية')
+  .replace(/(?:ال)?الواح|panels?/g,'لوح');
+}
+export function materialFilter(query){
+ const words=materialKey(query).split(/\s+/).filter(Boolean);
+ return item=>{
+  if(!words.length)return true;
+  const text=materialKey([item.name,item.brand,item.code,item.category].join(' '));
+  return words.every(word=>/^\d+(?:\.\d+)?(?:kwh|kw|ah|w|v)$/.test(word)
+   ?text.split(/[^\p{L}\p{N}.]+/u).includes(word):text.includes(word));
+ };
+}
 export function replacementProducts(rows,query,originalId){
- const words=normalizeSearch(query).split(/\s+/).filter(Boolean);
- return rows.filter(item=>{
-  if(!(item.qty>0))return false;
-  const label=normalizeSearch([item.name,item.brand,item.code,item.category].join(' '));
-  return words.every(word=>label.includes(word));
- }).sort((a,b)=>Number(b.id===originalId)-Number(a.id===originalId));
+ const matches=materialFilter(query);
+ return rows.filter(item=>item.qty>=1&&matches(item))
+  .sort((a,b)=>Number(b.id===originalId)-Number(a.id===originalId));
 }
 export function replacementPayload({line,warehouseId,substitute,qty,reason,serial,direction,amount}){
  const difference=signedDifference(direction,amount);

@@ -124,6 +124,7 @@
 .rxWorkspace .rxPair>div>div>span:first-child {font-size:14px;font-weight:700}
 .rxWorkspace .rxPair>div>svg {margin-top:3px}
 .rxWorkspace .rxProduct {display:grid;gap:2px;font-size:16px;font-weight:750;color:var(--rx-ink)}
+.rxWorkspace .rxProduct>bdi,.rxWorkspace .rxReceive>bdi {text-align:right}
 .rxWorkspace .rxDifference {font-size:15px;border-top:1px solid var(--rx-line);padding-top:10px}
 .rxWorkspace .rxDifference[data-dir=charge] strong {color:var(--rx-warn)}
 .rxWorkspace .rxDifference[data-dir=credit] strong {color:var(--rx-accent)}
@@ -171,6 +172,7 @@
 .rxWorkspace .rxUnits input {grid-row:1/3;grid-column:2;text-align:center;font-size:19px;font-weight:750}
 .rxWorkspace .rxReasons {display:flex;gap:7px;flex-wrap:wrap}
 .rxWorkspace .rxReasons button {min-height:38px;padding:6px 10px;background:#f4f8f9;border-radius:10px;font-weight:550;color:#174c5c;font-size:14px}
+.rxWorkspace .rxReasons button[aria-pressed=true] {background:#dff4ed;color:#07594d;box-shadow:inset 0 0 0 1px #278773}
 .rxWorkspace .rxMonthControl {display:grid;grid-template-columns:45px minmax(0,1fr) 45px;align-items:end;gap:10px}
 .rxWorkspace .rxMonthControl label {display:grid;gap:4px;font-weight:700;font-size:15px;color:var(--rx-ink);margin:0}
 .rxWorkspace .rxMonthControl input[type=month] {text-align:center;padding:6px;width:100%;min-height:45px}
@@ -268,7 +270,7 @@ body.premiumSolar .smoothFrame .appContent .rxWorkspace .rxOrderToggle .rxCustom
  body.premiumSolar .smoothFrame .appContent .rxWorkspace .rxStats button {font-size:14px!important}
 }
 
-/* Battery invoice editor and the warehouse receiving list use the same pair. */
+/* Replacement invoice editor and the warehouse receiving list use the same pair. */
 .rxWorkspace[data-embedded=true]{width:100%;gap:10px}
 .rxWorkspace .rxFormBody,.rxWorkspace .rxForm{gap:12px}
 .rxWorkspace .rxEditLine{padding:clamp(11px,3.5vw,18px);gap:12px}
@@ -305,3 +307,15 @@ body.premiumSolar .smoothFrame .appContent .rxWorkspace .rxOrderToggle .rxCustom
  .rxWorkspace .rxUnits{grid-template-columns:minmax(0,1fr) 78px;gap:4px 8px}
  .rxWorkspace .rxOriginals button,.rxWorkspace .rxPicker .rxItems button{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Keep long mixed sales compact. The material picker lists every remaining SKU. */
+.rxWorkspace .rxSearchHelp {color:#436576;font-size:14px;line-height:1.6}
+.rxWorkspace .rxMoreMaterials {
+ display:block;min-width:0;padding-block:4px;color:var(--rx-blue);font-size:15px;font-weight:700;
+}
+.rxWorkspace .rxOriginals button:disabled {
+ background:#edf2f5;border-color:#cfdce1;cursor:default;opacity:1;
+}
+.rxWorkspace .rxOriginals button:disabled :is(.rxProduct,span:last-child) {color:#526970}
+.rxWorkspace .rxSource .rxOriginals {max-height:min(52vh,430px);overflow-y:auto}
+.rxWorkspace .rxSource .rxSearch {min-width:0}

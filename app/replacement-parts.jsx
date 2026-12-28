@@ -19,7 +19,7 @@ export function Product({item}){
 export function ExchangePair({original,substitute,qty}){
  return <div className="rxPair">
   <div data-flow="out"><AppIcon name="package" size={19}/><div><span>البديل للتسليم</span><Product item={substitute}/></div><bdi>× {numberText(qty)}</bdi></div>
-  <div data-flow="in"><AppIcon name="battery" size={19}/><div><span>البطارية المطلوب إرجاعها</span><Product item={original}/></div><bdi>× {numberText(qty)}</bdi></div>
+  <div data-flow="in"><AppIcon name="warehouse" size={19}/><div><span>المادة المطلوب إرجاعها</span><Product item={original}/></div><bdi>× {numberText(qty)}</bdi></div>
  </div>;
 }
 export function Difference({amount,posted=false}){

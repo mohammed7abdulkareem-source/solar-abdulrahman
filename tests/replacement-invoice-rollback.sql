@@ -195,5 +195,110 @@ begin
  assert (select qty=7 from solar_private.warehouse_stocks where warehouse_id=-4262 and product_id=-4261);
  assert (select qty=9 from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-4261);
 end $$;
+-- Mixed products, including a model with no category saved on its receipt.
+insert into public.products(id,name,category,code,qty,cost) values
+ (-46301,'12KW Hybrid','انفيرتر','INV-46301',5,600),
+ (-46302,'645W Double Glass','ألواح','PV-46302',8,100),
+ (-46303,'قاطع حماية','مستلزمات','AUX-46303',6,25);
+update solar_private.warehouse_stocks set qty=0 where product_id in(-46301,-46302,-46303);
+insert into solar_private.warehouse_stocks(warehouse_id,product_id,qty) values
+ (-4261,-46301,5),(-4261,-46302,8),(-4261,-46303,6);
+insert into public.transaction_items(id,transaction_id,product_id,product_name,category,qty,price,cost) values
+ (-463001,-42603,-46301,'12KW Hybrid',null,1,700,600),
+ (-463002,-42603,-46302,'645W Double Glass','ألواح',2,150,100),
+ (-463003,-42602,-46301,'12KW Hybrid','انفيرتر',1,700,600),
+ (-463004,-42607,-46303,'قاطع حماية','مستلزمات',1,40,25);
+-- Mirror the product-level deduction performed by invoice_save for the fixture.
+update public.products set qty=qty-case when id=-46303 then 1 else 2 end
+ where id in(-46301,-46302,-46303);
+update public.transactions set warranty='{"enabled":true,"items":[{"id":-46301,"duration":1,"unit":"years"}]}'
+ where id=-42603;
+-- Editing lines reopens fulfilment. Acknowledge these prepared test orders.
+update public.transactions set warehouse_status='ready',warehouse_prepared_at=clock_timestamp(),warehouse_prepared_by=pg_temp.rep_user(3)
+ where id in(-42603,-42602);
+do $mixed$
+declare
+ doc jsonb:='{"invoiceId":-42603,"warehouseId":-4261,"reason":"خلل في التشغيل","difference":450,
+  "lines":[{"productId":-46301,"expectedRemaining":1,"substituteId":-46303,"qty":1,"serial":"INV-A"},
+           {"productId":-46302,"expectedRemaining":2,"substituteId":-46302,"qty":2,"coverage":null}]}';
+ result jsonb; item jsonb; bill jsonb; sent jsonb; partial jsonb; done jsonb;
+ args jsonb; token uuid; head bigint; tail bigint; term text; opening numeric;
+ inv_qty numeric; panel_qty numeric; other_qty numeric;
+begin
+ assert not has_function_privilege('authenticated','solar_private.replacement_candidates(public.profiles,jsonb)','execute');
+ assert not has_function_privilege('anon','solar_private.replacement_candidates(public.profiles,jsonb)','execute');
+ select max(qty) filter(where product_id=-46301),max(qty) filter(where product_id=-46302),
+        max(qty) filter(where product_id=-46303) into inv_qty,panel_qty,other_qty
+   from solar_private.warehouse_stocks where warehouse_id=-4261;
+ assert inv_qty=3 and panel_qty=6 and other_qty=5;
+ perform pg_temp.rep_as(2);
+ foreach term in array array['إنفيرتر','انفرتر','inverter','INV-٤٦٣٠١','12KW','١٢ kw'] loop
+  result:=public.solar_replacements('sales',null,jsonb_build_object(
+    'format','materials','invoiceId',-42603,'search',term));
+  assert result->>'count'='1',term;
+  assert jsonb_array_length(result#>'{rows,0,materials}')=3;
+  item:=result#>'{rows,0,materials,0}';
+  assert item#>>'{original,id}'='-46301' and item#>>'{original,category}'='انفيرتر';
+  assert item#>>'{coverage,duration}'='1' and item->>'matched'='true';
+  assert not (item->'original' ?| array['cost','price','cost_basis']);
+ end loop;
+ assert (public.solar_replacements('invoices',null,'{"invoiceId":-42602,"search":"إنفيرتر"}')#>>'{rows,0,original,id}')='-46301';
+ assert public.solar_replacements('sales',null,'{"invoiceId":-42603,"search":"2KW"}') @> '{"count":0}';
+ assert (public.solar_replacements('sales',null,'{"invoiceId":-42603,"search":"لوح"}')#>>'{rows,0,batteries,0,original,id}')='-46302';
+ assert public.solar_replacements('sales',null,'{"invoiceId":-42607,"search":"قاطع"}') @> '{"count":0}';
+ perform pg_temp.rep_reject('create',jsonb_set(doc,'{lines,0,productId}','-46303'),'PT409');
+ perform pg_temp.rep_reject('create',jsonb_set(doc,'{lines,1,qty}','3'),'PT409');
+ perform pg_temp.rep_reject('create',doc||'{"warehouseId":-4263}','42501');
+ perform pg_temp.rep_as(6);
+ assert public.solar_replacements('sales',null,'{"invoiceId":-42603}') @> '{"count":0}';
+ perform pg_temp.rep_reject('create',doc,'42501');
+ perform pg_temp.rep_as(2);
+ opening:=solar_private.cash_balance(pg_temp.rep_user(2));
+ token:=gen_random_uuid();
+ bill:=public.solar_replacements('create',token,doc);
+ assert bill=public.solar_replacements('create',token,doc);
+ assert bill @> '{"status":"pending","qty":3}';
+ head:=(bill->>'id')::bigint;
+ select id into strict tail from solar_private.battery_replacements where invoice_parent=head;
+ assert solar_private.replacement_quantity(-42603,-46301)=0;
+ assert solar_private.replacement_quantity(-42603,-46302)=0;
+ assert solar_private.replacement_quantity(-42603,-4261)=2;
+ assert public.solar_replacements('sales',null,'{"invoiceId":-42603,"search":"انفيرتر"}') @> '{"count":0}';
+ perform pg_temp.rep_reject('create',doc,'PT409');
+ begin
+  update public.transaction_items set qty=1 where id=-463002;
+  set constraints solar_replacement_item_guard immediate;
+  raise exception 'Allowed shrinking a non-battery item below its reserved quantity';
+ exception when sqlstate 'PT409' then null;end;
+ perform pg_temp.rep_as(3);
+ foreach term in array array['ألواح','لوح','inverter','انفرتر','مستلزمات'] loop
+  result:=public.solar_replacements('list',null,jsonb_build_object('search',term,'warehouseId',-4261));
+  assert result#>>'{rows,0,id}'=head::text,term;
+ end loop;
+ assert not (result#>'{rows,0}' ?| array['difference','cost','price','movementNo']);
+ assert (select qty=other_qty from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-46303);
+ args:=jsonb_build_object('lines',jsonb_build_array(jsonb_build_object('id',head),jsonb_build_object('id',tail)));
+ token:=gen_random_uuid();
+ sent:=public.solar_replacements('dispatch',token,bill||args);
+ assert sent=public.solar_replacements('dispatch',token,bill||args);
+ assert exists(select from public.solar_notifications where event='replacement_waiting' and replacement_id=head
+  and title not like '%بطاري%' and body not like '%بطاري%');
+ assert (select count(*)=1 from public.transactions t join solar_private.battery_replacements r on t.id=r.movement_id
+   where r.id=head and t.total=-450 and not t.cash and t.notes not like '%بطاري%');
+ assert (select qty=other_qty-1 from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-46303);
+ assert (select qty=panel_qty-2 from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-46302);
+ assert (select qty=inv_qty from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-46301);
+ args:=jsonb_set(jsonb_set(args,'{lines,0,qty}','0'),'{lines,1,qty}','2');
+ partial:=public.solar_replacements('receive',gen_random_uuid(),sent||args);
+ assert partial @> '{"status":"awaiting","returned":2}';
+ assert (select qty=panel_qty from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-46302);
+ assert (select qty=inv_qty from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-46301);
+ args:=jsonb_set(jsonb_set(args,'{lines,0,qty}','1'),'{lines,1,qty}','0');
+ done:=public.solar_replacements('receive',gen_random_uuid(),partial||args);
+ assert done @> '{"status":"completed","returned":3}';
+ assert (select qty=inv_qty+1 from solar_private.warehouse_stocks where warehouse_id=-4261 and product_id=-46301);
+ assert solar_private.cash_balance(pg_temp.rep_user(2)) is not distinct from opening;
+ assert (select count(*)=4 from solar_private.replacement_movements where product_id in(-46301,-46302,-46303));
+end $mixed$;
 set constraints all immediate;
 rollback;
