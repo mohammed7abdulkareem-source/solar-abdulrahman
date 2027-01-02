@@ -1,4 +1,5 @@
 'use client';
+import {readNotificationPage} from './notification-badge.mjs';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {priceListLabels} from './price-lists.mjs';
@@ -85,22 +86,18 @@ function ScopedNotificationCenter({profile,userId,onOpen,onTransfer,onWarehouse,
   const request=++latestLoad.current,owner=userId,epoch=sessionEpoch.current,version=arrivalVersion.current;
   setLoading(true);
   try{
-   const [list,count]=await Promise.all([
-    supabase.from('solar_notifications').select(full?noticeColumns:'id,read_at').eq('user_id',owner).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(30),
-    supabase.from('solar_notifications').select('id',{count:'exact',head:true}).eq('user_id',owner).is('read_at',null)
-   ]);
+   const {rows,unread,countError}=await readNotificationPage(supabase,owner,full,noticeColumns);
    if(!current(owner,epoch)||request!==latestLoad.current)return;
-   if(list.error)throw list.error;
-   const rows=list.data||[],newer=[...arrivals.current.values()].filter(entry=>entry.version>version).map(entry=>entry.notice);
+   const newer=[...arrivals.current.values()].filter(entry=>entry.version>version).map(entry=>entry.notice);
    // Closed bell polling needs only identities and read states. Fetch the
    // protected contents when the user opens the inbox or an arrival was missed.
    if(!full&&!initial&&rows.some(n=>!n.read_at&&!tracker.current.has(n.id)))return void load(false,true);
    receive(rows,initial);
    if(full)setNotices(mergeNotificationRows(rows,newer,confirmedReads.current));
-   if(count.error||!Number.isFinite(count.count))throw count.error||new Error('Unread count unavailable');
+   if(countError||!Number.isFinite(unread))throw countError||new Error('Unread count unavailable');
    setLoadError('');
    if(arrivalVersion.current!==version){void load();return;}
-   arrivals.current.clear();setUnreadTotal(count.count);
+   arrivals.current.clear();setUnreadTotal(unread);
   }catch{if(current(owner,epoch)&&request===latestLoad.current){setUnreadTotal(null);setLoadError('تعذر تحديث الإشعارات وعدد غير المقروء. تحقق من الاتصال وأعد المحاولة.');}}
   finally{if(current(owner,epoch)&&request===latestLoad.current)setLoading(false);}
  }

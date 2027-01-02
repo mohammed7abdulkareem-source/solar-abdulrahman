@@ -33,7 +33,7 @@ function jumpToStep(number){
  section?.scrollIntoView({block:'start'});
 }
 
-export function SystemSale({contact,revision,products:catalogProducts,customers,installers:staff=[],onFollow,onSave,initialParty=''}){
+export function SystemSale({contact,revision,openingReads,products:catalogProducts,customers,installers:staff=[],onFollow,onSave,initialParty=''}){
  const installers=selectableInstallers(contact,staff);
  const onlyAssigned=Array.isArray(contact.permissions?.installerIds)&&installers.length===1&&!contact.is_admin;
  const [saving,setSaving]=useState(false),[warranty,setWarranty]=useState(blankWarranty),[saved,setSaved]=useState(null);
@@ -41,7 +41,7 @@ export function SystemSale({contact,revision,products:catalogProducts,customers,
  const [customerId,setCustomerId]=useState(null);
  const customer=customerId==null?customers.find(c=>c.name===party):customers.find(c=>String(c.id)===String(customerId));
  const catalogVersion=useMemo(()=>revision??JSON.stringify(catalogProducts||[]),[revision,catalogProducts]);
- const inventory=useWarehouseInventory({invoiceKind:'system',versionKey:catalogVersion}),products=inventory.products;
+ const inventory=useWarehouseInventory({invoiceKind:'system',openingStock:openingReads?.stock,authorization:salesAuthorizationKey(contact),versionKey:catalogVersion}),products=inventory.products;
  const personalPrices=usesPersonalSalePrices(contact);
  const valuedItems=currentSaleItems(draftItems,products,[],personalPrices);
  const materialPrices=useSystemMaterialPrices(valuedItems,null,salesAuthorizationKey(contact));

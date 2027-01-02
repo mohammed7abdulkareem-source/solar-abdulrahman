@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from './supabase';
+import {readInvoiceStock} from './invoice-opening.mjs';
 import {verifyBalancePrices} from './inventory-balance-prices.mjs';
 import {VALUATION_EVENT,watchStockPriceChanges} from './valuation-events.mjs';
 
@@ -21,31 +22,54 @@ export function useInventoryRequest(){
   catch(error){if(error.code)attempt.current=null;throw error;}
  };
 }
-export function useWarehouseInventory({aggregate=false,versionKey,initialWarehouseId,byWarehouse=false,balancePrices=false,viewerChannel=null,invoiceKind='',replacementQueue=false}={}){
+export function useWarehouseInventory({aggregate=false,versionKey,initialWarehouseId,byWarehouse=false,balancePrices=false,viewerChannel=null,invoiceKind='',replacementQueue=false,contextOnly=false,openingStock,authorization}={}){
  const [warehouseId,setWarehouse]=useState(()=>initialWarehouseId?String(initialWarehouseId):''),[version,setVersion]=useState(0),[data,setData]=useState(null),[loaded,setLoaded]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
- const scope=JSON.stringify([warehouseId,byWarehouse,balancePrices,viewerChannel,invoiceKind,replacementQueue,versionKey??null]);
- const generation=useRef(0);
+ const scopeFor=id=>JSON.stringify([id,aggregate,byWarehouse,balancePrices,viewerChannel,invoiceKind,replacementQueue,contextOnly,authorization,versionKey??null]);
+ const scope=scopeFor(warehouseId);
+ const generation=useRef(0),selectedScope=useRef(null);
  const refresh=useCallback(()=>setVersion(v=>v+1),[]);
  useEffect(()=>{
   if(balancePrices)return watchStockPriceChanges(refresh);
   window.addEventListener(VALUATION_EVENT,refresh);
   return()=>window.removeEventListener(VALUATION_EVENT,refresh);
  },[balancePrices,refresh]);
- useEffect(()=>{const id=++generation.current,controller=new AbortController();let live=true;setLoading(true);setError('');
-  // Invoice forms start by selecting the first permitted active warehouse.
-  // A context read avoids calculating and transferring every warehouse's
-  // combined stock only to immediately throw that catalog away.
+ useEffect(()=>{
+  // Accept the default selection and its stock in one render. Only skip
+  // the immediate state transition, never a refresh or a warehouse switch.
+  const selection=selectedScope.current;
+  selectedScope.current=null;
+  if(selection?.scope===scope&&selection.version===version)return;
+  const id=++generation.current,controller=new AbortController();
+  let live=true;
+  setLoading(true);setError('');
   const selectLocation=invoiceKind&&!aggregate&&!warehouseId&&!balancePrices&&!byWarehouse&&!replacementQueue;
-  inventoryCall(selectLocation?'context':'stock',{warehouseId:warehouseId?Number(warehouseId):null,...(replacementQueue?{replacementQueue:true}:{}),...(byWarehouse?{byWarehouse:true}:{}),...(balancePrices?{balancePrices:true}:invoiceKind?{invoiceKind}:{})},null,controller.signal).then(result=>{
+  const request=selectLocation?
+   openingStock?.take(invoiceKind,authorization,controller.signal)??readInvoiceStock(supabase,invoiceKind,controller.signal):
+   inventoryCall(contextOnly?'context':'stock',{
+   warehouseId:warehouseId?Number(warehouseId):null,...(replacementQueue?{replacementQueue:true}:{}),
+   ...(byWarehouse?{byWarehouse:true}:{}),...(balancePrices?{balancePrices:true}:invoiceKind?{invoiceKind}:{})
+  },null,controller.signal);
+  request.then(result=>{
    if(!live||id!==generation.current)return;
    if(byWarehouse&&!Array.isArray(result.warehouseBalances))throw new Error('تعذّر تحميل تفصيل الأرصدة حسب المخزن.');
    if(balancePrices)verifyBalancePrices(result,viewerChannel);
    setData(result);
-   if(!aggregate&&!warehouseId){const first=result.warehouses.find(w=>w.active);if(first){setWarehouse(String(first.id));return;}}
+   if(!aggregate&&!warehouseId){
+    const first=result.warehouses.find(w=>w.active);
+    if(first){
+     const next=String(first.id);
+     if(selectLocation&&String(result.selectedWarehouseId)===next&&Array.isArray(result.products)){
+      selectedScope.current={scope:scopeFor(next),version};
+      setLoaded(selectedScope.current.scope);setLoading(false);
+     }
+     setWarehouse(next);
+     return;
+    }
+   }
    setLoaded(scope);setLoading(false);
   }).catch(e=>{if(live&&id===generation.current){setError(e.message||'تعذر تحميل المخازن');setLoading(false);setLoaded(null);}});
   return()=>{live=false;controller.abort();};
- },[warehouseId,version,aggregate,byWarehouse,balancePrices,viewerChannel,invoiceKind,replacementQueue,scope]);
+ },[warehouseId,version,aggregate,byWarehouse,balancePrices,viewerChannel,invoiceKind,replacementQueue,contextOnly,scope,authorization]);
  const ready=!loading&&loaded===scope&&!error;
  const products=useMemo(()=>loaded===scope&&!error?(data?.products||emptyRows).map(p=>({...p,brand:p.brand||p.brands?.name||'',brandId:p.brand_id,costBasis:p.cost_basis||{},costingRevision:p.costing_revision||0})):emptyRows,[scope,loaded,data,error]);
  return {...data,products,warehouseBalances:ready&&byWarehouse?data.warehouseBalances:emptyRows,warehouses:data?.warehouses||emptyRows,warehouseId,warehouseName:data?.warehouses.find(w=>String(w.id)===warehouseId)?.name||'',setWarehouse,loading:loading||(!error&&loaded!==scope),error,ready,refresh};

@@ -36,7 +36,9 @@ export default function WarehouseWorkspace(props){
  return <DailyWarehouseWorkspace key={salesAuthorizationKey(props.profile)} {...props}/>;
 }
 function DailyWarehouseWorkspace({ReplacementWorkspace,profile,a4,openA4,shareA4,onChanged,onBack,selectedInvoice='',onClearSelection,selectedTransfer='',onClearTransfer,selectedInbound=''}){
- const stock=useWarehouseInventory({aggregate:true,replacementQueue:true}),[query,setQuery]=useState(''),[search,setSearch]=useState(selectedInvoice?'@id:'+selectedInvoice:''),[state,setState]=useState(selectedInvoice?'':'pending'),[offset,setOffset]=useState(0),[result,setResult]=useState({rows:[],count:0}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[editing,setEditing]=useState(null);
+ // Lists use permitted locations and queue counts. The order editor reads
+ // stock for its own warehouse when opened.
+ const stock=useWarehouseInventory({aggregate:true,replacementQueue:true,contextOnly:true}),[query,setQuery]=useState(''),[search,setSearch]=useState(selectedInvoice?'@id:'+selectedInvoice:''),[state,setState]=useState(selectedInvoice?'':'pending'),[offset,setOffset]=useState(0),[result,setResult]=useState({rows:[],count:0}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[editing,setEditing]=useState(null);
  useEffect(()=>{if(selectedInvoice){stock.setWarehouse('');setState('');setQuery('');setSearch('@id:'+selectedInvoice);setOffset(0)}},[selectedInvoice]);
  const canPrepare=profile?.user_type==='warehouse'||profile?.is_admin;
  const inboundQueue=useInboundQueue(canPrepare);

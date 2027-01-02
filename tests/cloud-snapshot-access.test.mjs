@@ -283,12 +283,13 @@ test('finance reads its own report and retains realtime invalidations without lo
  for(const profile of [admin,seller,office({cash:true})]){
   const data=cloudSnapshotAccess(profile,'finance');
   for(const key of ['transactions','items','catalog','cashEntries','cashBalances','fxHistory','customers','suppliers'])assert.ok(!data[key],key);
-  for(const scope of ['finance','profit']){
+  for(const scope of ['finance','capital','profit']){
    assert.deepEqual(workspaceChangeTables(profile,scope),workspaceChangeTables(profile,'full'));
    assert.ok(workspaceChangeTables(profile,scope).includes('solar_cash_entries'));
   }
  }
  assert.equal(cloudSnapshotAccess(admin,'finance').staff,true);
+ assert.equal(cloudSnapshotAccess(admin,'capital').staff,false);
  assert.equal(cloudSnapshotAccess(admin,'profit').staff,false);
  assert.equal(cloudSnapshotAccess(admin,'full').cashBalances,true);
  assert.deepEqual(workspaceChangeTables(admin,'none'),[]);

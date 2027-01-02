@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {needsCloudSnapshot,workspaceSnapshotScope,watchPageRate,readsInitialRate} from '../app/startup-pages.mjs';
 test('sections backed by scoped APIs open independently; editors wait for their required directory',()=>{
- for(const page of ['home','profit','salesHistory','paymentHistory','systemPayment','customerPayment','deletionRequests','cash','installations','warehouse','capital','userActivity','customers','customerCreate'])assert.equal(needsCloudSnapshot(page),false,page);
- for(const page of ['sale','system','purchase','products','customerStatement'])assert.equal(needsCloudSnapshot(page),true,page);
+ for(const page of ['home','profit','salesHistory','paymentHistory','systemPayment','customerPayment','deletionRequests','cash','installations','warehouse','capital','userActivity','customers','customerCreate','customerDebts','customerStatement'])assert.equal(needsCloudSnapshot(page),false,page);
+ for(const page of ['sale','system','purchase','products'])assert.equal(needsCloudSnapshot(page),true,page);
 });
 
 test('only the columns dashboard needs shared balances and purchases request a narrow snapshot',()=>{
@@ -15,8 +15,10 @@ test('only the columns dashboard needs shared balances and purchases request a n
  for(const page of ['purchase','sale','system'])assert.equal(workspaceSnapshotScope(page),page+'Form',page);
  assert.equal(workspaceSnapshotScope('supplierPayment'),'paymentSuppliers');
  for(const page of ['supplierStatement','suppliers'])assert.equal(workspaceSnapshotScope(page),'supplierAccounts',page);
- for(const page of ['salesHistory','customerStatement','customerDebts'])assert.equal(workspaceSnapshotScope(page),'directory',page);
- for(const page of ['cash','capital'])assert.equal(workspaceSnapshotScope(page),'finance',page);
+ assert.equal(workspaceSnapshotScope('salesHistory'),'directory');
+ for(const page of ['customerStatement','customerDebts'])assert.equal(workspaceSnapshotScope(page),'none',page);
+ assert.equal(workspaceSnapshotScope('cash'),'finance');
+ assert.equal(workspaceSnapshotScope('capital'),'capital');
  assert.equal(workspaceSnapshotScope('brands'),'brands');
  assert.equal(workspaceSnapshotScope('products'),'catalog');
  assert.equal(workspaceSnapshotScope('customers'),'customerReport');
@@ -41,7 +43,7 @@ test('initial exchange-rate probe avoids a duplicate fetch and real changes inva
 });
 
 test('historical reports and the default home have no live exchange-rate timer',()=>{
- for(const name of ['home','profit','users','userActivity','warehouse','updates','installations','paymentHistory']){
+ for(const name of ['home','profit','users','userActivity','warehouse','updates','installations','paymentHistory','customerStatement','customerDebts']){
   assert.equal(watchPageRate(name,'general'),false,name);
  }
  for(const name of ['purchase','supplierPayment','exchangeRate']){

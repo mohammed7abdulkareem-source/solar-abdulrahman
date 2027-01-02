@@ -115,7 +115,7 @@ function PurchaseDetails({inventory,change,primaryPurchase,directInbound,editing
 }
 
 const blank=kind=>({... (kind==='sale'?{expensesOnCustomer:true}:{}),directPreparation:false,party:'',currency:'IQD',exchangeRate:'',cashCurrency:'IQD',mode:'credit',notes:'',expenses:'',warranty:blankWarranty()});
-export default function CurrencyInvoice({contact,revision,onChanged,kind,products:catalogProducts,parties:allParties,items:draftItems,setItems,search,setSearch,onSave,onUpdateInvoice,onEditSaved,history=[],renderHistory,initialInvoice,initialParty='',onCancel,canEditRate=false,a4,openA4,saveA4,shareA4}){
+export default function CurrencyInvoice({contact,revision,openingReads,onChanged,kind,products:catalogProducts,parties:allParties,items:draftItems,setItems,search,setSearch,onSave,onUpdateInvoice,onEditSaved,history=[],renderHistory,initialInvoice,initialParty='',onCancel,canEditRate=false,a4,openA4,saveA4,shareA4}){
  const parties=useMemo(()=>kind==='purchase'?allParties.filter(row=>canAccessSupplier(contact,row)):allParties,[allParties,kind,contact]);
  const [meta,setMeta]=useState(()=>{const party=parties.find(p=>p.name===initialParty);return {...blank(kind),party:kind==='purchase'?party?.name||'':initialParty,...(kind==='purchase'&&party?{currency:party.accountCurrency||'IQD',cashCurrency:party.accountCurrency||'IQD'}:{})};}),[saving,setSaving]=useState(false),[editing,setEditing]=useState(null),[backup,setBackup]=useState(null),[error,setError]=useState(''),[settings,setSettings]=useState(null),[saved,setSaved]=useState(null);
  const expenseHintId=useId();
@@ -125,13 +125,13 @@ export default function CurrencyInvoice({contact,revision,onChanged,kind,product
  const correction=usePurchaseCorrection({enabled:purchaseEditing,scope:contact?.id?correctionScope:'',invoiceId:editing?.id,originalProductIds:correctionOriginalIds});
  const correctionRef=useRef(null),correctionFailureRef=useRef(null),errorRef=useRef(null),liveCorrection=useRef(null);
  const catalogVersion=useMemo(()=>revision??JSON.stringify(catalogProducts||[]),[revision,catalogProducts]);
- const inventory=useWarehouseInventory({invoiceKind:kind,versionKey:catalogVersion}),products=inventory.products;
+ const inventory=useWarehouseInventory({invoiceKind:kind,openingStock:openingReads?.stock,authorization:correctionScope,versionKey:catalogVersion,initialWarehouseId:initialInvoice?.warehouseId||initialInvoice?.warehouse_id}),products=inventory.products;
  const primaryPurchase=kind==='purchase'&&isPrimaryReceiptWarehouse(inventory);
  const directInbound=primaryPurchase&&!editing&&meta.directInbound===true;
  const purchaseStatus=usePurchaseInbound(purchaseEditing?[editing.id]:[],correctionScope);
  const inboundReceipt=purchaseEditing?purchaseStatus.get(editing.id):primaryPurchase?{status:directInbound?'draft_direct':'draft_pending',issuerName:userDisplayName(contact)}:null;
  const newReceiptForIncrease=purchaseEditing&&primaryPurchase&&(inboundReceipt==null||inboundReceipt.status==='accepted'||(inboundReceipt.status==='direct'&&inboundReceipt.issuerId!==contact?.id));
- const wholesale=useWholesaleSalePricing({userId:contact?.id,scope:correctionScope,expectedTier:editing?null:assignedWholesaleList(contact?.permissions),saleMaterialPrices:canOpenPage(contact,'sale'),invoiceId:editing?.id,enabled:kind==='sale'});
+ const wholesale=useWholesaleSalePricing({openingPrices:openingReads?.prices,userId:contact?.id,scope:correctionScope,expectedTier:editing?null:assignedWholesaleList(contact?.permissions),saleMaterialPrices:canOpenPage(contact,'sale'),invoiceId:editing?.id,enabled:kind==='sale'});
  const wholesaleHistorical=kind==='sale'&&!!editing&&!wholesaleEconomicsChanged(draftItems,editing.items);
  const wholesaleRules=kind==='sale'&&wholesale.ready?new Map(draftItems.map(item=>[String(item.id),wholesaleLinePricing(wholesale.data,item.id,{historical:wholesaleHistorical})])):null;
  const valuedItems=kind==='sale'?currentSaleItems(draftItems,products,editing?.items,usesPersonalSalePrices(contact),!!editing):refreshMaterialBrands(draftItems,products);
